@@ -1,46 +1,19 @@
-EVE PLAYER v2.8
+EVE PLAYER v3.4
 
-内容：
-- v2.7までの機能を引き継ぎ
-- 再生キュー：曲一覧の＋で追加、次へボタン／自動再生終了時にキューを優先
-- キューはブラウザに保存
-- お気に入りハート：未登録は空洞、登録済みは白く塗りつぶし
-- iOS風スワイプ削除：左スワイプで削除ボタンを表示し、ボタンを押した後に確認画面
+Contents:
+- index.html
+- data/songs.json
 
-使い方：
-1. ZIPを展開し、index.html と data/songs.json の構成を維持してください。
-2. フォルダの内容をGitHubへアップロードし、Vercelで再デプロイしてください。
-3. 既存ブラウザの曲・お気に入り・プレイリスト・キューはlocalStorageに保存されます。
+Update:
+1. Upload index.html and data/songs.json to the GitHub repository, keeping the data folder.
+2. Commit/push the changes.
+3. Vercel will redeploy automatically (or redeploy manually).
 
-注意：YouTube / ニコニコ動画の埋め込み再生可否は各動画の設定やサービス側の仕様に依存します。
+Playback settings added:
+- Repeat OFF / repeat one / repeat all (infinite)
+- Shuffle ON/OFF
+- Shuffle ON creates a preview of up to 10 upcoming tracks in the queue.
+- Shuffle OFF removes auto-generated preview entries and continues in library order.
+- Volume control and playback speed control (YouTube support; NicoNico may not support remote control).
 
---- v2.9 update ---
-- 曲一覧の追加操作を1つの「追加」ボタンにまとめ、再生キュー／プレイリストを選べる追加シートを追加。
-- 左スワイプ中は指に追従し、離すと自然な動きで開閉。削除ボタンはスワイプ後だけ表示。
-- 曲をタップすると独立した曲詳細画面を表示。詳細画面から再生・キュー追加・プレイリスト追加・お気に入り操作が可能。
-- 曲詳細画面と再生画面は別画面。詳細画面から再生を選んだ場合のみ再生画面へ移動。
-
-更新時は index.html と data/songs.json を同じフォルダ構成で配置してください。
-
---- v2.9.1 bug fix ---
-- 曲一覧で通常タップしたとき、スワイプ判定用のクリック抑制が誤って働き、詳細画面へ進めない問題を修正。
-- 横スワイプした場合だけ、直後の誤クリックを抑制するよう変更。
-
-
---- v3.0 update ---
-- 再生設定パネルを追加。
-- 自動で次の曲へ：ON/OFFを切り替え可能。OFFの場合、曲の終了時に停止状態となり、手動で次の曲へ進めます。
-- リピート：OFF／1曲リピートを選択可能。キューに曲が残っている場合はキューを優先し、キューが空になった後に1曲リピートします。
-- 設定はブラウザのlocalStorageに保存され、次回アクセス時も引き継がれます。
-
-更新時は index.html と data/songs.json の構成を維持してください。
-
---- v3.1 ---
-- すべてのプルダウンをEVE PLAYER専用のガラス調メニューに統一。
-- ふわっと滑らかな開閉、選択中のチェック表示、キーボード操作に対応。
-
-
---- v3.3 update ---
-- 再生キュー内の曲を上下ボタンで並べ替えられるようにしました。
-- 先頭の曲では上移動、末尾の曲では下移動が無効になります。
-- 並べ替えた順番は自動保存され、次回起動時やバックアップにも引き継がれます。
+Settings are saved in browser localStorage and included in JSON backup.
