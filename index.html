@@ -201,6 +201,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .queue-list { display:flex; flex-direction:column; gap:6px; max-height:210px; overflow:auto; }
 .queue-row { display:flex; align-items:center; gap:9px; padding:8px 9px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.025); }
 .queue-row .song-info { flex:1; min-width:0; }
+.queue-order-controls { display:flex; flex-direction:column; gap:2px; }
+.queue-move { width:25px; height:20px; border:1px solid var(--line); border-radius:6px; background:rgba(255,255,255,.035); color:var(--muted); cursor:pointer; font-size:10px; line-height:1; padding:0; transition:background .18s,color .18s,border-color .18s; }
+.queue-move:hover:not(:disabled) { color:var(--text); border-color:rgba(var(--accent-rgb),.6); background:rgba(var(--accent-rgb),.13); }
+.queue-move:disabled { opacity:.22; cursor:default; }
 .queue-remove { border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; padding:4px 7px; }
 .queue-clear { margin-top:9px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); padding:7px 11px; font-size:9px; letter-spacing:.1em; cursor:pointer; }
 .confirm-backdrop { position:fixed; inset:0; z-index:50; display:none; place-items:center; padding:20px; background:rgba(2,4,10,.72); backdrop-filter:blur(8px); }
@@ -428,7 +432,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.0</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.3</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -883,10 +887,23 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       const title=document.createElement("span"); title.className="song-title"; title.textContent=item.title;
       const meta=document.createElement("span"); meta.className="song-id"; meta.textContent=getPlatform(item)==="niconico"?"NICONICO":"YOUTUBE";
       info.append(title,meta);
+      const order=document.createElement("div"); order.className="queue-order-controls";
+      const up=document.createElement("button"); up.className="queue-move"; up.type="button"; up.textContent="▲"; up.disabled=index===0; up.setAttribute("aria-label",`${item.title}を1つ上へ移動`);
+      up.addEventListener("click",()=>moveQueueItem(index,index-1));
+      const down=document.createElement("button"); down.className="queue-move"; down.type="button"; down.textContent="▼"; down.disabled=index===playQueue.length-1; down.setAttribute("aria-label",`${item.title}を1つ下へ移動`);
+      down.addEventListener("click",()=>moveQueueItem(index,index+1));
+      order.append(up,down);
       const remove=document.createElement("button"); remove.className="queue-remove"; remove.type="button"; remove.textContent="×"; remove.setAttribute("aria-label","キューから削除");
       remove.addEventListener("click",()=>{playQueue.splice(index,1);saveQueue();renderQueue();});
-      row.append(num,info,remove); root.append(row);
+      row.append(num,info,order,remove); root.append(row);
     });
+  }
+  function moveQueueItem(from,to) {
+    if (to<0 || to>=playQueue.length || from===to) return;
+    const [item]=playQueue.splice(from,1);
+    playQueue.splice(to,0,item);
+    saveQueue(); renderQueue();
+    showToast("再生キューの順番を変更しました");
   }
   function savePlaybackSettings() {
     try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode})); }
