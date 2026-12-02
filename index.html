@@ -287,6 +287,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .eve-select-option[aria-selected="true"]{background:linear-gradient(90deg,rgba(142,157,255,.19),rgba(142,157,255,.055));color:#fff;}
 .eve-select-check{color:#aebaff;font-size:12px;opacity:0;}.eve-select-option[aria-selected="true"] .eve-select-check{opacity:1;}
 .range-setting input[type="range"]{width:145px;accent-color:var(--accent);cursor:pointer}.settings-extra-grid{margin-top:10px}.settings-note{font-size:10px;margin-top:8px}
+.sleep-timer{margin-top:12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+.sleep-timer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sleep-timer-row select{min-width:150px;flex:1}.sleep-timer-row button{white-space:nowrap}.sleep-timer-status{font-size:11px;color:var(--muted);margin:8px 0 0;min-height:1.4em}
+@media(max-width:420px){.sleep-timer-row{align-items:stretch}.sleep-timer-row select,.sleep-timer-row button{width:100%}}
 .setting-item .eve-select{min-width:132px;width:145px;}
 .action-card .eve-select{width:100%;margin-top:8px;}
 @media(prefers-reduced-motion:reduce){.eve-select-trigger,.eve-select-chevron,.eve-select-menu,.eve-select-option{transition:none!important;}}
@@ -445,6 +448,16 @@ body.has-mini-player .app-shell{padding-bottom:100px}
                 <label class="setting-item"><span class="setting-copy"><strong>再生速度</strong><small>YouTubeのみ対応</small></span><select id="speed-mode"><option value="1">1.0x</option><option value="0.75">0.75x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></label>
               </div>
               <p class="player-message settings-note">音量・速度の変更はYouTubeで利用できます。ニコニコ動画ではプレイヤー側の仕様により反映されない場合があります。</p>
+              <div class="sleep-timer" aria-label="スリープタイマー">
+                <div class="settings-heading"><span>SLEEP TIMER</span><span class="panel-count">AUTO STOP</span></div>
+                <div class="sleep-timer-row">
+                  <select id="sleep-timer-duration" aria-label="停止までの時間"><option value="5">5分後に停止</option><option value="10">10分後に停止</option><option value="15" selected>15分後に停止</option><option value="30">30分後に停止</option><option value="45">45分後に停止</option><option value="60">60分後に停止</option><option value="90">90分後に停止</option><option value="120">120分後に停止</option></select>
+                  <button type="button" id="sleep-timer-start">タイマー開始</button>
+                  <button type="button" id="sleep-timer-end-track">曲の終了時に停止</button>
+                  <button type="button" id="sleep-timer-cancel" disabled>解除</button>
+                </div>
+                <p class="sleep-timer-status" id="sleep-timer-status" role="status" aria-live="polite">タイマーは設定されていません。</p>
+              </div>
             </section>
             <section class="playback-settings backup-panel" aria-label="保存とバックアップ">
               <div class="settings-heading"><span>DATA & BACKUP</span><span class="panel-count">LOCAL DATA</span></div>
@@ -630,6 +643,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   let shuffleEnabled = true;
   let volumeLevel = 80;
   let playbackSpeed = 1;
+  let sleepTimerInterval = null;
+  let sleepTimerDeadline = 0;
+  let sleepTimerEndOfTrack = false;
   const SHUFFLE_PREVIEW_SIZE = 10;
 
   function safeRead(key, fallback) {
@@ -1145,6 +1161,54 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     saveQueue(); renderQueue();
     showToast("再生キューの順番を変更しました");
   }
+  function stopForSleepTimer(message) {
+    clearSleepTimer(false);
+    if (activePlatform === "niconico") {
+      sendNicoCommand("pause");
+      isPlaying = false;
+      updateMiniPlayer();
+    } else if (player && apiReady) {
+      try { player.pauseVideo(); } catch {}
+    }
+    isPlaying = false;
+    $("play-pause-button").textContent = "▶";
+    $("play-status").textContent = "SLEEP TIMER STOPPED";
+    $("player-message").textContent = message;
+    updateMiniPlayer();
+    showToast("スリープタイマー：再生を停止しました");
+  }
+  function clearSleepTimer(updateMessage=true) {
+    if (sleepTimerInterval !== null) clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
+    sleepTimerDeadline = 0;
+    sleepTimerEndOfTrack = false;
+    $("sleep-timer-cancel").disabled = true;
+    if (updateMessage) $("sleep-timer-status").textContent = "タイマーを解除しました。";
+  }
+  function updateSleepTimerStatus() {
+    const remaining = Math.max(0, sleepTimerDeadline - Date.now());
+    const minutes = Math.floor(remaining / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+    $("sleep-timer-status").textContent = `あと ${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")} で再生を停止します。`;
+    if (remaining <= 0) stopForSleepTimer("スリープタイマーにより再生を停止しました。");
+  }
+  function startSleepTimer(minutes) {
+    if (!Number.isFinite(minutes) || minutes < 1) return;
+    clearSleepTimer(false);
+    sleepTimerDeadline = Date.now() + minutes * 60000;
+    $("sleep-timer-cancel").disabled = false;
+    updateSleepTimerStatus();
+    sleepTimerInterval = setInterval(updateSleepTimerStatus, 1000);
+    showToast(`スリープタイマーを ${minutes} 分に設定しました`);
+  }
+  function setSleepTimerForTrackEnd() {
+    clearSleepTimer(false);
+    sleepTimerEndOfTrack = true;
+    $("sleep-timer-cancel").disabled = false;
+    $("sleep-timer-status").textContent = "現在の曲が終わったら再生を停止します。";
+    showToast("現在の曲の終了時に停止します");
+  }
+
   function savePlaybackSettings() {
     try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode, shuffleEnabled, volumeLevel, playbackSpeed})); }
     catch { showToast("再生設定を保存できませんでした"); }
@@ -1160,6 +1224,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     if (shuffleEnabled) fillShufflePreview();
   }
   function handleTrackEnded() {
+    if (sleepTimerEndOfTrack) { stopForSleepTimer("曲の終了に合わせて再生を停止しました。"); return; }
     if (!autoNextEnabled) {
       isPlaying = false;
       $("play-pause-button").textContent = "▶";
@@ -1464,7 +1529,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
     const typing = tag === "input" || tag === "textarea" || tag === "select" ||
       (target && (target.isContentEditable || target.closest("[contenteditable='true'], [role='textbox']")));
-    if (typing) return;
+    const nativeControl = target && target.closest("button, a, summary, [role='button'], [role='link']");
+    if (typing || (nativeControl && (event.code === "Space" || event.key === " "))) return;
     if ($("menu-backdrop").classList.contains("open") || $("confirm-backdrop").classList.contains("open") || $("song-actions-backdrop").classList.contains("open")) return;
     if (event.code === "Space" || event.key === " ") {
       event.preventDefault();
@@ -1541,6 +1607,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     const speed=Number(event.target.value); playbackSpeed=[0.75,1,1.25,1.5,2].includes(speed)?speed:1; applyVolumeAndSpeed(); savePlaybackSettings();
     if(activePlatform==="niconico") showToast("再生速度はYouTubeでのみ変更できます"); else showToast(`再生速度：${playbackSpeed.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}x`);
   });
+  $("sleep-timer-start").addEventListener("click",()=>startSleepTimer(Number($("sleep-timer-duration").value)));
+  $("sleep-timer-end-track").addEventListener("click",setSleepTimerForTrackEnd);
+  $("sleep-timer-cancel").addEventListener("click",()=>clearSleepTimer(true));
   $("backup-export").addEventListener("click",exportBackup);
   $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
   $("backup-import-file").addEventListener("change",event=>{importBackup(event.target.files && event.target.files[0]);event.target.value="";});

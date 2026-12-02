@@ -25,3 +25,9 @@ EVE PLAYER v4.1
 【公開】
 従来どおり、GitHubにファイル一式を配置し、Vercelからデプロイしてください。
 PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+
+
+EVE PLAYER v4.2
+- Added sleep timer: stop after 5–120 minutes or at the end of the current track.
+- Timer is temporary and is cleared when the page is reloaded.
+- Existing library, playlists, favorites, queue, playback settings, and PWA files are preserved.
