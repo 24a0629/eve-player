@@ -263,6 +263,17 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .action-card .eve-select{width:100%;margin-top:8px;}
 @media(prefers-reduced-motion:reduce){.eve-select-trigger,.eve-select-chevron,.eve-select-menu,.eve-select-option{transition:none!important;}}
 
+
+.backup-description{color:var(--muted);font-size:10px;line-height:1.7;margin:10px 0 12px}
+.backup-actions{display:flex;flex-wrap:wrap;gap:8px}
+.backup-actions button,.backup-restore button{border:1px solid rgba(var(--accent-rgb),.42);border-radius:10px;background:rgba(var(--accent-rgb),.10);color:var(--text);padding:10px 13px;font-size:10px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.backup-actions button:hover,.backup-restore button:hover{background:rgba(var(--accent-rgb),.2);border-color:var(--accent)}
+.backup-actions button:active,.backup-restore button:active{transform:scale(.98)}
+.backup-restore{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025)}
+.backup-restore span{font-size:10px;color:var(--muted);line-height:1.5}
+.backup-restore[hidden]{display:none}
+@media(max-width:480px){.backup-restore{align-items:stretch;flex-direction:column}.backup-actions button{flex:1}}
+
 </style>
 </head>
 <body>
@@ -321,6 +332,19 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
               <div class="settings-grid">
                 <label class="setting-item"><span class="setting-copy"><strong>自動で次の曲へ</strong><small>曲の終了後に次の曲を再生</small></span><input id="auto-next-toggle" type="checkbox" checked></label>
                 <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>キュー再生後の動作</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="one">1曲リピート</option></select></label>
+              </div>
+            </section>
+            <section class="playback-settings backup-panel" aria-label="保存とバックアップ">
+              <div class="settings-heading"><span>DATA & BACKUP</span><span class="panel-count">LOCAL DATA</span></div>
+              <p class="backup-description">お気に入り・プレイリスト・キュー・再生履歴・設定をJSONファイルに保存できます。</p>
+              <div class="backup-actions">
+                <button type="button" id="backup-export">↓　バックアップを書き出す</button>
+                <button type="button" id="backup-import-trigger">↑　バックアップを読み込む</button>
+                <input type="file" id="backup-import-file" accept=".json,application/json" hidden>
+              </div>
+              <div class="backup-restore" id="last-playback-restore" hidden>
+                <span id="last-playback-label">前回の曲を復元できます。</span>
+                <button type="button" id="restore-last-track">前回の曲を復元</button>
               </div>
             </section>
             <p class="player-message" id="player-message">曲の再生中に終了すると、再生キューの次の曲へ進みます。</p>
@@ -436,7 +460,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     favorites: "eve_player_v2_favorites",
     playlists: "eve_player_v2_playlists",
     queue: "eve_player_v2_queue",
-    settings: "eve_player_v3_settings"
+    settings: "eve_player_v3_settings",
+    playback: "eve_player_v3_playback"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -917,6 +942,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     showScreen("player");
     currentId = id;
     currentTitle = title || track.title || "読み込み中…";
+    try { localStorage.setItem(STORAGE.playback, JSON.stringify({id, title:currentTitle, platform, savedAt:new Date().toISOString()})); } catch {}
     activePlatform = platform;
     const token = ++playbackToken;
     $("now-title").textContent = currentTitle;
@@ -1133,6 +1159,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     repeatMode = event.target.value === "one" ? "one" : "off"; savePlaybackSettings();
     showToast(repeatMode === "one" ? "1曲リピートをONにしました" : "リピートをOFFにしました");
   });
+  $("backup-export").addEventListener("click",exportBackup);
+  $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
+  $("backup-import-file").addEventListener("change",event=>{importBackup(event.target.files && event.target.files[0]);event.target.value="";});
   $("confirm-cancel").addEventListener("click",closeConfirm);
   $("confirm-delete").addEventListener("click",confirmSongDelete);
   $("confirm-backdrop").addEventListener("click",event=>{if(event.target.id==="confirm-backdrop")closeConfirm();});
@@ -1209,6 +1238,66 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   document.addEventListener("click",event=>{if(!event.target.closest(".eve-select"))closeEveSelects();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closeEveSelects();});
 
+  function exportBackup() {
+    const payload = {
+      app: "EVE PLAYER", formatVersion: 1, exportedAt: new Date().toISOString(),
+      data: {
+        tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
+        theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
+        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []),
+        queue: safeRead(STORAGE.queue, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off"}),
+        playback: safeRead(STORAGE.playback, null)
+      }
+    };
+    const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href=url; link.download=`eve-player-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    showToast("バックアップを書き出しました");
+  }
+  function validateBackup(value) {
+    if (!value || value.app !== "EVE PLAYER" || value.formatVersion !== 1 || !value.data || typeof value.data !== "object") return false;
+    const d=value.data;
+    if (d.tracks !== null && (!Array.isArray(d.tracks) || d.tracks.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
+    if (d.history !== undefined && (!Array.isArray(d.history) || d.history.some(x=>!x || typeof x.id!=="string"))) return false;
+    if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
+    if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds)))) return false;
+    if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
+    if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one"].includes(d.settings.repeatMode))) return false;
+    if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
+    return true;
+  }
+  async function importBackup(file) {
+    if (!file) return;
+    if (file.size > 2*1024*1024) { showToast("ファイルが大きすぎます（2MBまで）"); return; }
+    try {
+      const parsed=JSON.parse(await file.text());
+      if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
+      if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
+      const d=parsed.data;
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,settings:STORAGE.settings,playback:STORAGE.playback};
+      Object.entries(mapping).forEach(([key,storageKey])=>{
+        if (Object.prototype.hasOwnProperty.call(d,key)) {
+          const value=d[key];
+          if (value===null) localStorage.removeItem(storageKey);
+          else localStorage.setItem(storageKey,typeof value==="string"?value:JSON.stringify(value));
+        }
+      });
+      showToast("復元しました。画面を再読み込みします");
+      setTimeout(()=>location.reload(),700);
+    } catch { showToast("バックアップを読み込めませんでした"); }
+  }
+  function setupLastPlaybackRestore() {
+    const saved=safeRead(STORAGE.playback,null);
+    const box=$("last-playback-restore");
+    const song=saved && songs.find(item=>item.id===saved.id);
+    if (!song) { box.hidden=true; return; }
+    box.hidden=false;
+    $("last-playback-label").textContent=`前回の曲：${saved.title || song.title}`;
+    $("restore-last-track").onclick=()=>playTrack(song.id,saved.title || song.title,true);
+  }
+
   async function initialize() {
     // First load the external song list. User-added tracks saved in this browser are then merged in.
     let builtInTracks = [];
@@ -1252,6 +1341,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
     catch { setTheme("#8e9dff"); }
     renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue();
+    setupLastPlaybackRestore();
     if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
   }
   initialize();
