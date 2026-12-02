@@ -122,6 +122,16 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .remove-btn { border:0; color:#b7bbca; background:transparent; cursor:pointer; font-size:10px; padding:5px; }
 .remove-btn:hover { color:#ff9d9d; }
 .library-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:300px; overflow:auto; }
+.search-tools { display:flex; flex-direction:column; gap:11px; margin:0 0 15px; }
+.search-input-wrap { position:relative; }
+.search-input-wrap input { width:100%; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.22); color:var(--text); padding:12px 42px 12px 14px; font-size:12px; }
+.search-input-wrap input::placeholder { color:#747c91; }
+.search-clear { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:pointer; font-size:17px; }
+.search-clear:hover { color:var(--text); background:rgba(255,255,255,.08); }
+.platform-filters { display:flex; flex-wrap:wrap; gap:7px; }
+.filter-chip { border:1px solid var(--line); border-radius:999px; padding:7px 12px; background:rgba(255,255,255,.025); color:var(--muted); cursor:pointer; font-size:10px; letter-spacing:.05em; }
+.filter-chip.active { border-color:rgba(var(--accent-rgb),.7); background:rgba(var(--accent-rgb),.13); color:var(--text); }
+.search-summary { color:var(--muted); font-size:10px; margin:0 0 10px; }
 .content-page { padding-top:42px; min-height:calc(100vh - 150px); }
 .page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
 .page-heading h2 { margin:0; font-size:clamp(23px,4vw,34px); font-weight:500; letter-spacing:.12em; }
@@ -226,6 +236,18 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           <input id="video-input" type="text" placeholder="YouTube / ニコニコ動画 URL または動画IDを追加" autocomplete="off">
           <button type="submit">＋ ADD TRACK</button>
         </form>
+        <div class="search-tools">
+          <div class="search-input-wrap">
+            <input id="song-search" type="search" placeholder="曲名・動画ID・カテゴリで検索" autocomplete="off" aria-label="曲を検索">
+            <button class="search-clear" id="search-clear" type="button" aria-label="検索をクリア" hidden>×</button>
+          </div>
+          <div class="platform-filters" role="group" aria-label="配信サービスで絞り込み">
+            <button class="filter-chip active" type="button" data-platform-filter="all" aria-pressed="true">ALL</button>
+            <button class="filter-chip" type="button" data-platform-filter="youtube" aria-pressed="false">YOUTUBE</button>
+            <button class="filter-chip" type="button" data-platform-filter="niconico" aria-pressed="false">NICONICO</button>
+          </div>
+        </div>
+        <p class="search-summary" id="search-summary" aria-live="polite"></p>
         <div class="library-list" id="song-list"></div>
       </section>
     </section>
@@ -278,6 +300,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let isPlaying = false;
   let failedThisRun = new Set();
   let toastTimer = null;
+  let songSearchQuery = "";
+  let platformFilter = "all";
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -364,18 +388,34 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     $("home-track-count").textContent = `${songs.length} TRACKS · YOUTUBE + NICONICO`;
     const root = $("song-list");
     root.replaceChildren();
+    const query = songSearchQuery.trim().toLocaleLowerCase();
+    const filtered = songs.map((song,index) => ({song,index})).filter(({song}) => {
+      const platform = getPlatform(song);
+      if (platformFilter !== "all" && platform !== platformFilter) return false;
+      if (!query) return true;
+      return [song.title, song.id, song.category, platform].some(value => String(value || "").toLocaleLowerCase().includes(query));
+    });
+    $("search-summary").textContent = query || platformFilter !== "all"
+      ? `${filtered.length} / ${songs.length} TRACKS FOUND`
+      : `${songs.length} TRACKS IN YOUR LIBRARY`;
+    $("search-clear").hidden = !songSearchQuery;
     if (!songs.length) {
-      root.innerHTML = '<div class="empty">楽曲がありません。YouTube URLを追加してください。</div>';
+      root.innerHTML = '<div class="empty">楽曲がありません。YouTubeまたはニコニコ動画のURLを追加してください。</div>';
       return;
     }
-    songs.forEach((song,index) => {
+    if (!filtered.length) {
+      root.innerHTML = '<div class="empty">該当する曲が見つかりませんでした。検索語やサービスの絞り込みを変更してみてください。</div>';
+      return;
+    }
+    filtered.forEach(({song,index}) => {
       const row = document.createElement("div"); row.className = "song-row"; row.style.cursor = "pointer";
       const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
       const info = document.createElement("div"); info.className = "song-info";
       const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
-      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.id}`;
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.category || ""} · ${song.id}`;
       const remove = document.createElement("button"); remove.className = "remove-btn"; remove.textContent = "削除";
-      remove.addEventListener("click", () => {
+      remove.addEventListener("click", event => {
+        event.stopPropagation();
         songs = songs.filter(item => item.id !== song.id);
         save(); renderSongs(); showToast("ライブラリから削除しました");
       });
@@ -383,6 +423,15 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       row.addEventListener("click", event => { if (event.target !== remove) playTrack(song.id,song.title,true); });
       root.append(row);
     });
+  }
+  function setPlatformFilter(value) {
+    platformFilter = value;
+    document.querySelectorAll("[data-platform-filter]").forEach(button => {
+      const active = button.dataset.platformFilter === value;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderSongs();
   }
   function renderHistory() {
     const root = $("history-list"); root.replaceChildren();
@@ -629,6 +678,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     playRandom();
   });
   $("add-form").addEventListener("submit",event => { event.preventDefault(); addTrack($("video-input").value); });
+  $("song-search").addEventListener("input", event => { songSearchQuery = event.target.value; renderSongs(); });
+  $("search-clear").addEventListener("click", () => { $("song-search").value = ""; songSearchQuery = ""; renderSongs(); $("song-search").focus(); });
+  document.querySelectorAll("[data-platform-filter]").forEach(button => button.addEventListener("click", () => setPlatformFilter(button.dataset.platformFilter)));
   $("back-button").addEventListener("click",() => showScreen("home"));
   document.querySelectorAll("[data-go-home]").forEach(button => button.addEventListener("click",() => showScreen("home")));
   $("brand-home").addEventListener("click",() => showScreen("home"));
