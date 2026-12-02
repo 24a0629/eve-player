@@ -1,4 +1,4 @@
-EVE PLAYER v3.4
+EVE PLAYER v3.5
 
 Contents:
 - index.html
@@ -9,11 +9,16 @@ Update:
 2. Commit/push the changes.
 3. Vercel will redeploy automatically (or redeploy manually).
 
-Playback settings added:
-- Repeat OFF / repeat one / repeat all (infinite)
-- Shuffle ON/OFF
+Playback settings:
+- Repeat OFF / repeat current track once / repeat current track infinitely.
+- Shuffle ON/OFF.
 - Shuffle ON creates a preview of up to 10 upcoming tracks in the queue.
 - Shuffle OFF removes auto-generated preview entries and continues in library order.
 - Volume control and playback speed control (YouTube support; NicoNico may not support remote control).
 
-Settings are saved in browser localStorage and included in JSON backup.
+Queue controls:
+- Touch devices: swipe a queue item left far enough to remove it.
+- Desktop: drag and drop a queue item to change its order.
+- Up/down buttons and the remove button are also available.
+
+Settings and queue are saved in browser localStorage. Settings are included in JSON backup.

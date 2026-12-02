@@ -199,7 +199,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .toast.show { opacity:1; transform:translate(-50%,0); }
 .queue-panel { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
 .queue-list { display:flex; flex-direction:column; gap:6px; max-height:210px; overflow:auto; }
-.queue-row { display:flex; align-items:center; gap:9px; padding:8px 9px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.025); }
+.queue-row { display:flex; align-items:center; gap:9px; padding:8px 9px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.025); position:relative; transition:transform .18s,border-color .18s,background .18s; touch-action:pan-y; user-select:none; }
+.queue-row.queue-dragging { opacity:.45; border-color:rgba(var(--accent-rgb),.8); }
+.queue-row.queue-drop-target { border-color:rgba(var(--accent-rgb),.75); background:rgba(var(--accent-rgb),.12); }
+.queue-row.queue-swiping { transition:none; background:rgba(255,105,155,.12); border-color:rgba(255,105,155,.6); }
 .queue-row .song-info { flex:1; min-width:0; }
 .queue-order-controls { display:flex; flex-direction:column; gap:2px; }
 .queue-move { width:25px; height:20px; border:1px solid var(--line); border-radius:6px; background:rgba(255,255,255,.035); color:var(--muted); cursor:pointer; font-size:10px; line-height:1; padding:0; transition:background .18s,color .18s,border-color .18s; }
@@ -336,7 +339,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
               <div class="settings-heading"><span>PLAYBACK SETTINGS</span><span class="panel-count">PREFERENCES</span></div>
               <div class="settings-grid">
                 <label class="setting-item"><span class="setting-copy"><strong>自動で次の曲へ</strong><small>曲の終了後に次の曲を再生</small></span><input id="auto-next-toggle" type="checkbox" checked></label>
-                <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>曲または全曲を繰り返す</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="one">1曲リピート</option><option value="all">全曲リピート（無限）</option></select></label>
+                <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>現在の曲を指定回数くり返す</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="once">1曲リピート（1回）</option><option value="infinite">1曲リピート（無限）</option></select></label>
               </div>
               <div class="settings-grid settings-extra-grid">
                 <label class="setting-item"><span class="setting-copy"><strong>シャッフル</strong><small>次の曲をランダムに予約</small></span><input id="shuffle-toggle" type="checkbox" checked></label>
@@ -505,6 +508,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let actionSongId = null;
   let autoNextEnabled = true;
   let repeatMode = "off";
+  let repeatOncePending = false;
   let shuffleEnabled = true;
   let volumeLevel = 80;
   let playbackSpeed = 1;
@@ -892,7 +896,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     root.replaceChildren(); $("queue-count").textContent = `${playQueue.length} TRACKS`;
     if (!playQueue.length) { root.innerHTML = '<div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div>'; return; }
     playQueue.forEach((item,index) => {
-      const row=document.createElement("div"); row.className="queue-row";
+      const row=document.createElement("div"); row.className="queue-row"; row.draggable=true; row.dataset.queueIndex=String(index);
       const num=document.createElement("span"); num.className="song-index"; num.textContent=String(index+1).padStart(2,"0");
       const info=document.createElement("div"); info.className="song-info";
       const title=document.createElement("span"); title.className="song-title"; title.textContent=item.title;
@@ -905,9 +909,27 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       down.addEventListener("click",()=>moveQueueItem(index,index+1));
       order.append(up,down);
       const remove=document.createElement("button"); remove.className="queue-remove"; remove.type="button"; remove.textContent="×"; remove.setAttribute("aria-label","キューから削除");
-      remove.addEventListener("click",()=>{playQueue.splice(index,1);saveQueue();renderQueue();});
+      remove.addEventListener("click",()=>removeQueueItem(index));
       row.append(num,info,order,remove); root.append(row);
+
+      // Desktop: native drag-and-drop reordering.
+      row.addEventListener("dragstart",event=>{ row.classList.add("queue-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(index)); });
+      row.addEventListener("dragover",event=>{ event.preventDefault(); event.dataTransfer.dropEffect="move"; row.classList.add("queue-drop-target"); });
+      row.addEventListener("dragleave",()=>row.classList.remove("queue-drop-target"));
+      row.addEventListener("drop",event=>{ event.preventDefault(); row.classList.remove("queue-drop-target"); const from=Number(event.dataTransfer.getData("text/plain")); const to=Number(row.dataset.queueIndex); if(Number.isInteger(from)&&Number.isInteger(to)) moveQueueItem(from,to); });
+      row.addEventListener("dragend",()=>{ row.classList.remove("queue-dragging"); root.querySelectorAll(".queue-drop-target").forEach(el=>el.classList.remove("queue-drop-target")); });
+
+      // Touch: swipe left far enough to remove; vertical scrolling remains available.
+      let sx=0,sy=0,dx=0,tracking=false,horizontal=false;
+      row.addEventListener("pointerdown",event=>{ if(event.pointerType!=="touch" || event.target.closest("button")) return; sx=event.clientX; sy=event.clientY; dx=0; tracking=true; horizontal=false; });
+      row.addEventListener("pointermove",event=>{ if(!tracking) return; const mx=event.clientX-sx, my=event.clientY-sy; if(!horizontal && Math.abs(mx)>10 && Math.abs(mx)>Math.abs(my)*1.25) horizontal=true; if(horizontal){ dx=Math.min(0,Math.max(-140,mx)); row.classList.add("queue-swiping"); row.style.transform=`translateX(${dx}px)`; event.preventDefault(); } });
+      const finishSwipe=()=>{ if(!tracking)return; tracking=false; row.classList.remove("queue-swiping"); row.style.transform=""; if(horizontal && dx < -95) removeQueueItem(index); };
+      row.addEventListener("pointerup",finishSwipe); row.addEventListener("pointercancel",finishSwipe);
     });
+  }
+  function removeQueueItem(index) {
+    if(index<0 || index>=playQueue.length) return;
+    playQueue.splice(index,1); saveQueue(); renderQueue(); showToast("キューから削除しました");
   }
   function moveQueueItem(from,to) {
     if (to<0 || to>=playQueue.length || from===to) return;
@@ -938,21 +960,20 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       $("player-message").textContent = "曲が終了しました。自動で次の曲へ進む設定はOFFです。";
       return;
     }
-    // Queued tracks always take priority. Repeat-one applies after the queue is empty.
-    if (playQueue.length) { playNextTrack(); return; }
-    if (repeatMode === "one" && currentId) { playTrack(currentId, currentTitle, true); return; }
-    if (repeatMode === "all" && !playQueue.length) {
-      failedThisRun.clear();
-      if (shuffleEnabled) fillShufflePreview(true);
-      playNextTrack();
+    if (repeatMode === "infinite" && currentId) { playTrack(currentId, currentTitle, true); return; }
+    if (repeatMode === "once" && currentId && !repeatOncePending) {
+      repeatOncePending = true;
+      playTrack(currentId, currentTitle, true);
       return;
     }
+    if (repeatMode === "once" && repeatOncePending) repeatOncePending = false;
+    if (playQueue.length) { playNextTrack(); return; }
     playRandom();
   }
   function playNextTrack() {
     while (playQueue.length) {
       const next=playQueue.shift(); saveQueue(); renderQueue();
-      if (songs.some(song=>song.id===next.id)) { if (shuffleEnabled) fillShufflePreview(); playTrack(next.id,next.title,false); return; }
+      if (songs.some(song=>song.id===next.id)) { playTrack(next.id,next.title,false); if (shuffleEnabled) fillShufflePreview(); return; }
     }
     playRandom();
   }
@@ -1011,6 +1032,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (!track) { showToast("この曲はライブラリにありません"); return; }
     const platform = getPlatform(track);
     showScreen("player");
+    if (!replay && id !== currentId) repeatOncePending = false;
     currentId = id;
     currentTitle = title || track.title || "読み込み中…";
     try { localStorage.setItem(STORAGE.playback, JSON.stringify({id, title:currentTitle, platform, savedAt:new Date().toISOString()})); } catch {}
@@ -1230,8 +1252,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     showToast(autoNextEnabled ? "自動で次の曲へ：ON" : "自動で次の曲へ：OFF");
   });
   $("repeat-mode").addEventListener("change", event => {
-    repeatMode = ["off","one","all"].includes(event.target.value) ? event.target.value : "off"; savePlaybackSettings();
-    showToast(repeatMode === "one" ? "1曲リピートをONにしました" : repeatMode === "all" ? "全曲リピート（無限）をONにしました" : "リピートをOFFにしました");
+    repeatMode = ["off","once","infinite"].includes(event.target.value) ? event.target.value : "off"; repeatOncePending = false; savePlaybackSettings();
+    showToast(repeatMode === "once" ? "1曲リピート（1回）をONにしました" : repeatMode === "infinite" ? "1曲リピート（無限）をONにしました" : "リピートをOFFにしました");
   });
   $("shuffle-toggle").addEventListener("change", event => setShuffle(event.target.checked));
   $("volume-control").addEventListener("input", event => {
@@ -1346,7 +1368,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
     if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds)))) return false;
     if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
-    if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","all"].includes(d.settings.repeatMode))) return false;
+    if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
     return true;
   }
@@ -1415,7 +1437,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
     const savedSettings = safeRead(STORAGE.settings, {});
     autoNextEnabled = savedSettings && typeof savedSettings.autoNextEnabled === "boolean" ? savedSettings.autoNextEnabled : true;
-    repeatMode = savedSettings && ["off","one","all"].includes(savedSettings.repeatMode) ? savedSettings.repeatMode : "off";
+    repeatMode = savedSettings && savedSettings.repeatMode === "one" ? "infinite" : savedSettings && ["off","once","infinite"].includes(savedSettings.repeatMode) ? savedSettings.repeatMode : "off";
     shuffleEnabled = savedSettings && typeof savedSettings.shuffleEnabled === "boolean" ? savedSettings.shuffleEnabled : true;
     volumeLevel = savedSettings && Number.isFinite(savedSettings.volumeLevel) ? Math.max(0,Math.min(100,savedSettings.volumeLevel)) : 80;
     playbackSpeed = savedSettings && [0.75,1,1.25,1.5,2].includes(savedSettings.playbackSpeed) ? savedSettings.playbackSpeed : 1;
