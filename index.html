@@ -2,318 +2,472 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090d1b">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#11131d">
 <title>EVE PLAYER</title>
 <style>
-:root{
-  --bg:#090d1b;--panel:#11182b;--panel2:#17213a;--text:#f3f5ff;--muted:#8d9ab8;
-  --accent:#526DCE;--glow:rgba(82,109,206,.34);--line:rgba(180,195,255,.13);
-  --danger:#df6379;--radius:22px;
+:root {
+  color-scheme: dark;
+  --accent: #8e9dff;
+  --accent-rgb: 142,157,255;
+  --glow: rgba(142,157,255,.22);
+  --bg: #0b0d14;
+  --panel: rgba(22,25,38,.76);
+  --line: rgba(255,255,255,.1);
+  --muted: #9298aa;
+  --text: #f4f5fb;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--text);background:
- radial-gradient(ellipse at 50% 0%,var(--glow),transparent 42%),
- radial-gradient(ellipse at 90% 75%,rgba(85,63,145,.10),transparent 35%),var(--bg);
- font-family:Inter,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em}
-button,input{font:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.app{width:min(1120px,calc(100% - 36px));margin:auto;min-height:100vh;display:flex;flex-direction:column}
-header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none}
-.brand-mark{width:38px;height:38px;filter:drop-shadow(0 0 12px var(--glow))}
-.brand-name{font-size:13px;font-weight:800;letter-spacing:.22em}
-.brand-sub{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;margin-top:3px}
-.theme-tools{display:flex;align-items:center;gap:9px}
-.swatches{display:flex;gap:7px}
-.swatch{width:19px;height:19px;border:2px solid rgba(255,255,255,.25);border-radius:50%;padding:0;transition:.2s}
-.swatch:hover,.swatch.active{transform:scale(1.18);outline:2px solid var(--text);outline-offset:3px}
-.color-label{width:30px;height:30px;border-radius:50%;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center;background:var(--panel2);color:var(--text);font-size:15px}
-.color-label input{position:absolute;width:1px;height:1px;opacity:0}
-main{flex:1}
-.screen{display:none}
-.screen.active{display:block;animation:fade .35s ease}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.hero{min-height:590px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:65px 12px 80px;position:relative;overflow:hidden}
-.hero:before,.hero:after{content:"";position:absolute;pointer-events:none;border:1px solid rgba(150,170,255,.10);border-radius:50%;width:min(70vw,650px);height:min(70vw,650px);transform:rotate(-22deg)}
-.hero:after{width:min(52vw,470px);height:min(52vw,470px);border-color:rgba(150,170,255,.07);transform:rotate(28deg)}
-.hero-logo{width:116px;height:116px;margin-bottom:28px;filter:drop-shadow(0 0 28px var(--glow));z-index:1}
-h1{font-size:clamp(32px,7vw,62px);letter-spacing:.23em;margin:0 0 13px 0;font-weight:800}
-.eyebrow{font-size:10px;letter-spacing:.42em;color:var(--muted);margin:0 0 38px}
-.hero-note{color:var(--muted);font-size:13px;margin:0 0 28px}
-.primary,.secondary,.ghost,.icon-btn{border:0;color:var(--text);transition:.2s}
-.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#202744 32%));padding:15px 35px;border-radius:999px;font-weight:750;letter-spacing:.15em;box-shadow:0 8px 30px var(--glow)}
-.primary:hover{transform:translateY(-2px);filter:brightness(1.12)}
-.secondary{background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:13px}
-.secondary:hover,.ghost:hover{background:rgba(255,255,255,.08)}
-.ghost{background:transparent;color:var(--muted);padding:10px 14px;border-radius:10px}
-.section{padding:28px 0 48px}
-.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:17px}
-.section-title{font-size:15px;letter-spacing:.16em;margin:0}
-.section-caption{font-size:11px;color:var(--muted);margin:6px 0 0}
-.panel{background:linear-gradient(145deg,rgba(24,34,59,.88),rgba(14,20,37,.92));border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 16px 50px rgba(0,0,0,.13)}
-.add-row{display:flex;gap:10px}
-.field{min-width:0;width:100%;background:#090f20;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:13px 14px}
-.field::placeholder{color:#66718c}
-.song-list,.history-list{display:flex;flex-direction:column;gap:8px}
-.song-row,.history-row{display:flex;align-items:center;gap:12px;padding:11px 12px;background:rgba(255,255,255,.025);border:1px solid transparent;border-radius:13px}
-.song-row:hover,.history-row:hover{border-color:var(--line);background:rgba(255,255,255,.045)}
-.song-index{color:var(--muted);font-size:11px;width:23px;text-align:center}
-.song-info{min-width:0;flex:1}
-.song-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.song-id{font-size:10px;color:var(--muted);margin-top:4px}
-.remove{color:var(--muted);background:transparent;border:0;padding:7px}
-.remove:hover{color:var(--danger)}
-.empty{color:var(--muted);font-size:12px;text-align:center;padding:25px 8px}
-.player-top{display:flex;justify-content:space-between;align-items:center;padding:28px 0 18px}
-.back{color:var(--muted);background:transparent;border:0;padding:8px 0}
-.player-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr);gap:20px;padding-bottom:50px}
-.now-card{display:flex;flex-direction:column;gap:18px}
-.video-frame{width:100%;aspect-ratio:16/9;border-radius:17px;overflow:hidden;background:#050811;border:1px solid var(--line)}
-#youtube-player{width:100%;height:100%}
-.now-label{font-size:10px;color:var(--muted);letter-spacing:.2em}
-.now-title{font-size:20px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
-.controls{display:flex;justify-content:center;align-items:center;gap:14px;padding:6px 0}
-.play-control{width:54px;height:54px;border-radius:50%;background:var(--accent);color:white;border:0;font-size:20px;box-shadow:0 0 25px var(--glow)}
-.next-control{width:44px;height:44px;border-radius:50%;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:17px}
-.queue-panel{min-height:260px}
-.queue-panel .section-head{margin-bottom:12px}
-.status{font-size:11px;color:var(--muted);line-height:1.7}
-footer{border-top:1px solid var(--line);padding:20px 0 25px;text-align:center;color:#65718c;font-size:10px;letter-spacing:.12em}
-.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#202b48;color:var(--text);border:1px solid var(--line);padding:11px 17px;border-radius:999px;font-size:12px;transition:.25s;z-index:10}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:720px){
- .app{width:min(100% - 26px,560px)}header{height:70px}.brand-name{font-size:11px}.swatches{gap:6px}.swatch{width:16px;height:16px}
- .hero{min-height:520px}.hero-logo{width:95px;height:95px}.hero:before{width:95vw;height:95vw}.hero:after{width:72vw;height:72vw}
- .player-layout{grid-template-columns:1fr}.panel{padding:17px}.now-title{font-size:17px}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  font-family: Inter, "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 5%, var(--glow), transparent 42%),
+    radial-gradient(ellipse at 85% 80%, rgba(55,69,112,.12), transparent 38%),
+    linear-gradient(145deg,#0b0d14 0%,#111522 55%,#0b0d14 100%);
+  transition: background .35s ease;
 }
-@media(max-width:420px){.brand-sub{font-size:8px}.theme-tools{gap:7px}.swatch{width:14px;height:14px}.add-row{flex-direction:column}.add-row .primary{width:100%}}
+button, input { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.app-shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 26px 0 54px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:18px; }
+.brand { display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; border:0; background:none; cursor:pointer; padding:0; }
+.brand-mark { width:38px; height:38px; position:relative; display:grid; place-items:center; }
+.brand-mark:before { content:""; width:24px; height:24px; border:1.5px solid var(--accent); border-radius:50%; box-shadow:0 0 22px var(--glow); }
+.brand-mark:after { content:""; position:absolute; width:36px; height:1px; background:var(--accent); transform:rotate(-42deg); opacity:.9; }
+.brand-name { font-size:12px; letter-spacing:.28em; font-weight:700; }
+.top-label { color:var(--muted); font-size:10px; letter-spacing:.22em; }
+.screen { display:none; }
+.screen.active { display:block; animation:appear .5s ease both; }
+@keyframes appear { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+.home-hero { min-height: min(650px, calc(100vh - 120px)); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:50px 0 36px; position:relative; }
+.orbit-art { width:190px; height:190px; position:relative; margin-bottom:36px; filter:drop-shadow(0 0 35px var(--glow)); }
+.orbit-art .planet { position:absolute; width:112px; height:112px; left:39px; top:35px; border:1px solid rgba(var(--accent-rgb),.8); border-radius:50%; background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.18),transparent 26%),linear-gradient(135deg,rgba(var(--accent-rgb),.18),rgba(13,17,30,.1) 65%); }
+.orbit-art .ring { position:absolute; width:188px; height:58px; left:1px; top:64px; border:1px solid rgba(var(--accent-rgb),.75); border-radius:50%; transform:rotate(-32deg); }
+.orbit-art .star { position:absolute; width:6px; height:6px; border-radius:50%; background:var(--accent); right:17px; top:35px; box-shadow:0 0 16px var(--accent); }
+.orbit-art .spark { position:absolute; width:3px; height:3px; background:#fff; left:21px; bottom:39px; border-radius:50%; opacity:.8; }
+.eyebrow { color:var(--accent); letter-spacing:.34em; font-size:10px; margin:0 0 15px; }
+h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margin:0 0 14px; padding-left:.2em; }
+.hero-sub { color:var(--muted); letter-spacing:.24em; font-size:10px; margin:0 0 36px; }
+.primary-btn { border:1px solid rgba(var(--accent-rgb),.65); background:linear-gradient(120deg,rgba(var(--accent-rgb),.2),rgba(var(--accent-rgb),.07)); border-radius:999px; padding:15px 34px; min-width:190px; cursor:pointer; letter-spacing:.16em; box-shadow:0 0 30px var(--glow); transition:transform .2s,background .2s; }
+.primary-btn:hover { transform:translateY(-2px); background:rgba(var(--accent-rgb),.24); }
+.track-total { color:var(--muted); font-size:11px; margin-top:18px; letter-spacing:.12em; }
+.theme-panel { position:absolute; bottom:4px; display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid var(--line); border-radius:999px; background:rgba(10,12,20,.55); }
+.theme-label { color:var(--muted); font-size:9px; letter-spacing:.15em; }
+.swatches { display:flex; gap:8px; align-items:center; }
+.swatch { width:17px; height:17px; border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer; padding:0; }
+.swatch[aria-pressed="true"] { outline:1px solid white; outline-offset:3px; }
+.color-input { width:22px; height:22px; padding:0; border:0; background:none; cursor:pointer; }
+.color-input::-webkit-color-swatch-wrapper { padding:0; }
+.color-input::-webkit-color-swatch { border:1px solid rgba(255,255,255,.5); border-radius:50%; }
+.player-layout { padding-top:48px; }
+.player-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; }
+.back-btn,.subtle-btn { border:1px solid var(--line); border-radius:999px; padding:9px 14px; background:rgba(255,255,255,.035); cursor:pointer; font-size:11px; color:#dce0ef; }
+.back-btn:hover,.subtle-btn:hover { border-color:rgba(var(--accent-rgb),.6); }
+.player-heading .eyebrow { margin:0; }
+.player-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr); gap:18px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(18px); }
+.now-panel { padding:18px; }
+.now-top { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:14px; }
+.status { color:var(--accent); font-size:9px; letter-spacing:.18em; }
+.now-title { font-size:16px; line-height:1.6; font-weight:600; overflow-wrap:anywhere; }
+.now-category { color:var(--muted); font-size:10px; margin-top:5px; }
+.video-frame { width:100%; aspect-ratio:16/9; background:#05060a; border-radius:12px; overflow:hidden; margin-top:16px; }
+#youtube-player { width:100%; height:100%; }
+.controls { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; }
+.control-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.04); cursor:pointer; font-size:16px; }
+.control-btn.main { width:54px; height:54px; color:#0c1020; background:var(--accent); border-color:var(--accent); font-size:19px; box-shadow:0 0 24px var(--glow); }
+.control-btn:hover { transform:translateY(-1px); border-color:var(--accent); }
+.player-message { min-height:18px; color:var(--muted); font-size:10px; text-align:center; margin:13px 0 0; }
+.side-column { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.side-panel { padding:17px; min-height:180px; }
+.panel-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 14px; font-size:11px; letter-spacing:.16em; }
+.panel-count { color:var(--muted); font-size:9px; }
+.list { display:flex; flex-direction:column; gap:7px; max-height:290px; overflow:auto; }
+.empty { color:var(--muted); font-size:11px; line-height:1.8; padding:12px 0; }
+.history-row,.song-row { display:flex; align-items:center; gap:10px; width:100%; border:1px solid transparent; border-radius:10px; padding:9px; background:rgba(255,255,255,.025); text-align:left; min-width:0; }
+.history-row { cursor:pointer; }
+.history-row:hover { border-color:rgba(var(--accent-rgb),.45); background:rgba(var(--accent-rgb),.07); }
+.song-index { color:var(--accent); font-size:10px; font-variant-numeric:tabular-nums; }
+.song-info { flex:1; min-width:0; }
+.song-title { display:block; font-size:11px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.song-id { display:block; color:var(--muted); font-size:9px; margin-top:2px; }
+.library-panel { margin-top:18px; padding:18px; }
+.add-form { display:flex; gap:8px; margin-bottom:14px; }
+.add-form input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px 12px; font-size:11px; }
+.add-form button { border:1px solid rgba(var(--accent-rgb),.5); border-radius:9px; background:rgba(var(--accent-rgb),.12); padding:0 15px; cursor:pointer; font-size:11px; }
+.remove-btn { border:0; color:#b7bbca; background:transparent; cursor:pointer; font-size:10px; padding:5px; }
+.remove-btn:hover { color:#ff9d9d; }
+.library-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:300px; overflow:auto; }
+.toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,15px); opacity:0; pointer-events:none; padding:11px 16px; border:1px solid var(--line); border-radius:999px; background:#191d2b; color:var(--text); font-size:11px; transition:.25s; z-index:5; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.footer { text-align:center; color:#666d80; font-size:9px; letter-spacing:.12em; margin-top:35px; }
+@media(max-width:760px) {
+ .app-shell { width:min(100% - 26px,560px); padding-top:18px; }
+ .top-label { display:none; }
+ .home-hero { min-height:calc(100vh - 100px); padding-bottom:90px; }
+ .orbit-art { width:160px; height:160px; transform:scale(.85); margin-bottom:20px; }
+ .theme-panel { bottom:8px; }
+ .player-layout { padding-top:28px; }
+ .player-grid { grid-template-columns:1fr; }
+ .side-column { display:grid; grid-template-columns:1fr 1fr; }
+ .side-panel { min-height:150px; }
+ .library-list { grid-template-columns:1fr; }
+}
+@media(max-width:420px) {
+ .side-column { grid-template-columns:1fr; }
+ .player-heading { align-items:flex-start; }
+ .add-form { flex-wrap:wrap; }
+ .add-form button { min-height:38px; }
+}
 </style>
 </head>
 <body>
-<div class="app">
-<header>
-  <a class="brand" href="#" id="brand-home" aria-label="EVE PLAYER ホーム">
-    <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="49" cy="50" r="31" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="145 55" transform="rotate(-42 49 50)"/>
-      <path d="M22 66 70 20M35 76 82 29" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".8"/>
-      <circle cx="73" cy="24" r="4" fill="var(--accent)"/><circle cx="20" cy="68" r="2.5" fill="currentColor"/>
-      <path d="M49 31 62 50 49 69 36 50Z" fill="var(--accent)" opacity=".18" stroke="var(--accent)" stroke-width="1.4"/>
-    </svg>
-    <span><span class="brand-name">EVE PLAYER</span><span class="brand-sub">RANDOM MUSIC EXPERIENCE</span></span>
-  </a>
-  <div class="theme-tools" aria-label="テーマカラー">
-    <div class="swatches">
-      <button class="swatch active" data-color="#526DCE" style="background:#526DCE" aria-label="ブルー"></button>
-      <button class="swatch" data-color="#8060B8" style="background:#8060B8" aria-label="パープル"></button>
-      <button class="swatch" data-color="#C65368" style="background:#C65368" aria-label="レッド"></button>
-      <button class="swatch" data-color="#D39A48" style="background:#D39A48" aria-label="アンバー"></button>
-    </div>
-    <label class="color-label" title="自由な色を選択">✳<input id="color-picker" type="color" value="#526DCE" aria-label="自由なテーマカラー"></label>
-  </div>
-</header>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="brand" id="brand-home" aria-label="ホームへ戻る">
+      <span class="brand-mark" aria-hidden="true"></span><span class="brand-name">EVE PLAYER</span>
+    </button>
+    <span class="top-label">A RANDOM MUSIC JOURNEY</span>
+  </header>
 
-<main>
-<section class="screen active" id="home-screen">
-  <div class="hero">
-    <svg class="hero-logo" viewBox="0 0 120 120" aria-label="抽象的な軌道のロゴ">
-      <circle cx="60" cy="60" r="42" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="194 70" transform="rotate(-48 60 60)"/>
-      <circle cx="60" cy="60" r="29" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/>
-      <path d="M24 88 88 24M39 99 99 39" stroke="currentColor" stroke-width="1.2" opacity=".65"/>
-      <path d="M60 38 76 60 60 82 44 60Z" fill="var(--accent)" opacity=".18" stroke="var(--accent)" stroke-width="1.5"/>
-      <circle cx="91" cy="28" r="5" fill="var(--accent)"/><circle cx="24" cy="89" r="3" fill="currentColor"/>
-    </svg>
-    <h1>EVE PLAYER</h1>
-    <p class="eyebrow">RANDOM MUSIC PLAYER</p>
-    <p class="hero-note">登録した楽曲を、ランダムに、途切れることなく。</p>
-    <button class="primary" id="start-button">▶　START LISTENING</button>
-  </div>
-  <section class="section">
-    <div class="section-head"><div><h2 class="section-title">YOUR LIBRARY</h2><p class="section-caption">YouTubeのURLまたは動画IDを登録</p></div><span id="song-count" class="status">0 TRACKS</span></div>
-    <div class="panel">
-      <form class="add-row" id="add-form">
-        <input class="field" id="video-input" type="text" placeholder="YouTube URL または動画IDを入力" autocomplete="off" aria-label="YouTube URLまたは動画ID">
-        <button class="primary" type="submit">ADD TRACK</button>
-      </form>
-      <p class="status" style="margin:12px 2px 18px">例：https://www.youtube.com/watch?v=xxxxxxxxxxx</p>
-      <div class="song-list" id="song-list"></div>
-    </div>
-  </section>
-</section>
-
-<section class="screen" id="player-screen">
-  <div class="player-top"><button class="back" id="back-button">← HOME</button><span class="status" id="play-status">READY</span></div>
-  <div class="player-layout">
-    <section class="panel now-card">
-      <div><div class="now-label">NOW PLAYING</div><div class="now-title" id="now-title">まだ曲が選択されていません</div></div>
-      <div class="video-frame"><div id="youtube-player"></div></div>
-      <div class="controls">
-        <button class="next-control" id="prev-button" title="前の曲（履歴）" aria-label="前の曲">↶</button>
-        <button class="play-control" id="play-pause-button" title="再生 / 一時停止" aria-label="再生">▶</button>
-        <button class="next-control" id="next-button" title="次の曲" aria-label="次の曲">▶▶</button>
+  <main>
+    <section class="screen active" id="home-screen">
+      <div class="home-hero">
+        <div class="orbit-art" aria-hidden="true"><span class="planet"></span><span class="ring"></span><span class="star"></span><span class="spark"></span></div>
+        <p class="eyebrow">MUSIC LIBRARY / RANDOM PLAY</p>
+        <h1>EVE PLAYER</h1>
+        <p class="hero-sub">ランダムに、途切れずに。</p>
+        <button class="primary-btn" id="start-button">▶　PLAY RANDOM</button>
+        <div class="track-total" id="home-track-count">YOUTUBE TRACKS</div>
+        <div class="theme-panel" aria-label="テーマカラー">
+          <span class="theme-label">COLOR</span>
+          <div class="swatches">
+            <button class="swatch" data-color="#8e9dff" style="background:#8e9dff" aria-label="ブルー" aria-pressed="true"></button>
+            <button class="swatch" data-color="#d58cff" style="background:#d58cff" aria-label="パープル" aria-pressed="false"></button>
+            <button class="swatch" data-color="#70d8c2" style="background:#70d8c2" aria-label="ミント" aria-pressed="false"></button>
+            <button class="swatch" data-color="#f0a56e" style="background:#f0a56e" aria-label="オレンジ" aria-pressed="false"></button>
+            <input class="color-input" id="color-picker" type="color" value="#8e9dff" aria-label="好きな色を選択">
+          </div>
+        </div>
       </div>
-      <div class="status" id="player-message">START LISTENING を押すとランダム再生を開始します。</div>
     </section>
-    <aside class="panel queue-panel">
-      <div class="section-head"><div><h2 class="section-title">RECENTLY PLAYED</h2><p class="section-caption">直近20曲・選ぶと再生</p></div></div>
-      <div class="history-list" id="history-list"><div class="empty">再生履歴はまだありません</div></div>
-    </aside>
-  </div>
-</section>
-</main>
-<footer>UNOFFICIAL PERSONAL MUSIC PLAYER · NOT AFFILIATED WITH EVE</footer>
+
+    <section class="screen" id="player-screen">
+      <div class="player-layout">
+        <div class="player-heading">
+          <div><p class="eyebrow">NOW PLAYING</p><div class="now-title" id="now-title">曲を選択してください</div><div class="now-category" id="now-category">—</div></div>
+          <button class="back-btn" id="back-button">← HOME</button>
+        </div>
+        <div class="player-grid">
+          <section class="panel now-panel">
+            <div class="now-top"><span class="status" id="play-status">PLAYER STANDBY</span><span class="panel-count">YOUTUBE IFRAME PLAYER</span></div>
+            <div class="video-frame"><div id="youtube-player"></div></div>
+            <div class="controls">
+              <button class="control-btn" id="prev-button" aria-label="ひとつ前の履歴">↶</button>
+              <button class="control-btn main" id="play-pause-button" aria-label="再生または一時停止">Ⅱ</button>
+              <button class="control-btn" id="next-button" aria-label="次の曲">↠</button>
+            </div>
+            <p class="player-message" id="player-message">曲の再生中に終了すると、自動で次の曲へ進みます。</p>
+          </section>
+          <div class="side-column">
+            <section class="panel side-panel">
+              <h2 class="panel-title">PLAY HISTORY <span class="panel-count">LAST 20</span></h2>
+              <div class="list" id="history-list"><div class="empty">再生履歴はまだありません。</div></div>
+            </section>
+            <section class="panel side-panel">
+              <h2 class="panel-title">PLAY QUEUE <span class="panel-count" id="queue-count">0 TRACKS</span></h2>
+              <p class="empty">登録された楽曲からランダムに次の曲を選びます。現在の曲と同じ動画は、ほかに候補がある場合は連続しません。</p>
+            </section>
+          </div>
+        </div>
+        <section class="panel library-panel">
+          <h2 class="panel-title">YOUR LIBRARY <span class="panel-count" id="song-count">0 TRACKS</span></h2>
+          <form class="add-form" id="add-form">
+            <input id="video-input" type="text" placeholder="YouTube URL または動画IDを追加" autocomplete="off">
+            <button type="submit">＋ ADD TRACK</button>
+          </form>
+          <div class="library-list" id="song-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (() => {
   "use strict";
-  const $ = (id) => document.getElementById(id);
-  const STORAGE = {songs:"eve_player_songs_v1",theme:"eve_theme_color",history:"eve_player_history_v1"};
-  const presets = ["#526DCE","#8060B8","#C65368","#D39A48"];
-  let songs = readJSON(STORAGE.songs, []);
-  let history = readJSON(STORAGE.history, []);
-  let player = null, apiReady = false, currentId = null, currentTitle = "";
-  let isPlaying = false, lastHistoryId = null;
+  const BUILT_IN_TRACKS = [{"id":"2rhLKnWCo6Y","title":"AIYOU - Eve Music Video","category":"MV・歌ってみた"},{"id":"8T_1lis5pFo","title":"あびすいんざわーるど（Abyss in the world） - Eve Music Video","category":"MV・歌ってみた"},{"id":"Bfe5atW2J34","title":"風のアンセム feat.suis from ヨルシカ (Wind's Anthem) – Eve 「とんがり帽子のアトリエ」SPECIAL MV","category":"MV・歌ってみた"},{"id":"ySpIrrCmiCU","title":"風のアンセム feat. suis from ヨルシカ (Wind's Anthem) - Eve Music Video","category":"MV・歌ってみた"},{"id":"aQ0HdJmlLRM","title":"Underdog - Eve (Live ver)","category":"MV・歌ってみた"},{"id":"UfTpKaKXbG4","title":"Underdog - Eve Music Video","category":"MV・歌ってみた"},{"id":"l96CCKCktOU","title":"アイオライト (Iolite) - Eve Music Video","category":"MV・歌ってみた"},{"id":"fm7INtTR5Pk","title":"lazy cat - Eve (Live ver)","category":"MV・歌ってみた"},{"id":"PysVvOp0jiU","title":"ゴーストアベニュー(Ghost Avenue) - Eve Music Video","category":"MV・歌ってみた"},{"id":"AGfC3lCFPRM","title":"feel like - Eve Music Video","category":"MV・歌ってみた"},{"id":"VOChndxKi6U","title":"さよならエンドロール – Eve MV","category":"MV・歌ってみた"},{"id":"PW7VH5bPdj4","title":"ティーンエイジブルー (Teenage Blue) – Eve 「アオのハコ」SPECIAL MV","category":"MV・歌ってみた"},{"id":"I0jHbsidh1g","title":"lazy cat – Eve MV","category":"MV・歌ってみた"},{"id":"eYqSJhpNIYY","title":"ティーンエイジブルー (Teenage Blue) – Eve Music Video","category":"MV・歌ってみた"},{"id":"CNeKh1YxQio","title":"ティーンエイジブルー (Teenage Blue) – Eve Official Audio","category":"MV・歌ってみた"},{"id":"CaW5teT0oLc","title":"スイートメモリー - Eve ×「小市民シリーズ」 MV","category":"MV・歌ってみた"},{"id":"35nV_M3asRs","title":"インソムニア (INSOMNIA) – Eve Music Video","category":"MV・歌ってみた"},{"id":"Kt491Acrw1c","title":"フラットウッズのモンスターみたいに – Eve × Deu MV","category":"MV・歌ってみた"},{"id":"ABQvefYR9ec","title":"Glorious Day feat. 初音ミク - Eve Music Video","category":"MV・歌ってみた"},{"id":"bF3-gwXKdwI","title":"pray - Eve MV","category":"MV・歌ってみた"},{"id":"aAdQcg8CO_c","title":"pray - Eve Official Audio","category":"MV・歌ってみた"},{"id":"uWZ6VyQ-cMI","title":"逃避行 - Eve MV","category":"MV・歌ってみた"},{"id":"m6CFrfKw60w","title":"アヴァン(Avant) - Eve MV","category":"MV・歌ってみた"},{"id":"I3ZozsgDDqI","title":"花嵐 - Eve MV","category":"MV・歌ってみた"},{"id":"Gw96jPDtoDQ","title":"虎狼来 (Kororon) - Eve Music Video","category":"MV・歌ってみた"},{"id":"z9c5tlQHXWM","title":"冒険録 (Adventure Log) - Eve Music Video","category":"MV・歌ってみた"},{"id":"PLXVIDm1ahg","title":"⻁狼来 (Kororon) - Eve Official Audio","category":"MV・歌ってみた"},{"id":"exOi_zsOHwM","title":"ぼくらの (Bokurano) - Eve Music Video","category":"MV・歌ってみた"},{"id":"2eOg5DoYuwU","title":"ファイトソング (Fight Song) - Eve Music Video","category":"MV・歌ってみた"},{"id":"Kvceyq9o0rY","title":"白雪 (White Snow) - Eve MV","category":"MV・歌ってみた"},{"id":"E5hX30d5lAE","title":"廻廻奇譚 - Eve CGMV(Adam by Eve ver.)","category":"MV・歌ってみた"},{"id":"8McISUEXb9g","title":"暴徒 - Eve MV","category":"MV・歌ってみた"},{"id":"Vao7eDMtrro","title":"Bubble feat.Uta - MV Eve","category":"MV・歌ってみた"},{"id":"w6G7Yfp1pVE","title":"YOKU - Eve MV","category":"MV・歌ってみた"},{"id":"Pv56oBAfRhY","title":"退屈を再演しないで - Eve MV","category":"MV・歌ってみた"},{"id":"lw51UR6Qoy8","title":"藍才 - Eve MV","category":"MV・歌ってみた"},{"id":"sgZjbk9eH6g","title":"群青讃歌 - Eve MV","category":"MV・歌ってみた"},{"id":"roh_p2l8DHo","title":"遊生夢死 - Eve MV","category":"MV・歌ってみた"},{"id":"O8IhTEi3U9U","title":"ドラマツルギー - Eve MV(Live Film ver.)","category":"MV・歌ってみた"},{"id":"9Y0_CVX1hok","title":"夜は仄か - Eve MV","category":"MV・歌ってみた"},{"id":"ijXeGqSRNJc","title":"廻廻奇譚 - Eve MV(Live Film ver)","category":"MV・歌ってみた"},{"id":"lxw4Y8qzq4w","title":"平行線 - Eve × suis from ヨルシカ MV","category":"MV・歌ってみた"},{"id":"pyDCubgU57g","title":"蒼のワルツ - Eve MV","category":"MV・歌ってみた"},{"id":"vRPCAAUBMms","title":"心海 - Eve MV","category":"MV・歌ってみた"},{"id":"1tk1pqwrOys","title":"廻廻奇譚 - Eve MV","category":"MV・歌ってみた"},{"id":"PTDYDxWvPHo","title":"約束 - Eve MV","category":"MV・歌ってみた"},{"id":"U7L-3VXAkSA","title":"いのちの食べ方 - Eve MV","category":"MV・歌ってみた"},{"id":"X8TCB9s1kRs","title":"白銀 - Eve MV","category":"MV・歌ってみた"},{"id":"J3K3V36mlLM","title":"LEO - Eve MV","category":"MV・歌ってみた"},{"id":"dJf4wCdLU18","title":"心予報 - Eve MV","category":"MV・歌ってみた"},{"id":"ulfY8WQE_HE","title":"レーゾンデートル - Eve MV","category":"MV・歌ってみた"},{"id":"D_v8oX5s51g","title":"バウムクーヘンエンド - Eve MV","category":"MV・歌ってみた"},{"id":"BEEFXAltoqo","title":"闇夜 - Eve MV \"Dark night\"","category":"MV・歌ってみた"},{"id":"B3vsRXOSBqc","title":"君に世界 - Eve MV","category":"MV・歌ってみた"},{"id":"nBteO-bU78Y","title":"僕らまだアンダーグラウンド - Eve MV","category":"MV・歌ってみた"},{"id":"CLdeykXCZX4","title":"ラストダンス - Eve MV","category":"MV・歌ってみた"},{"id":"vNa83RXmZdg","title":"アンビバレント - Eve MV","category":"MV・歌ってみた"},{"id":"PvzBWFGEz8M","title":"トーキョーゲットー - Eve MV","category":"MV・歌ってみた"},{"id":"AC98Q39t4HY","title":"ガランド / ピコン(cover) - Eve","category":"MV・歌ってみた"},{"id":"GMPjNA_fCj4","title":"アウトサイダー - Eve MV","category":"MV・歌ってみた"},{"id":"4C0PMc7wvsM","title":"ロキ - みきとP(cover) / Eve×Sou","category":"MV・歌ってみた"},{"id":"nsx7NbfsPqM","title":"明星ギャラクティカ - ナユタン星人 / Eve×Sou","category":"MV・歌ってみた"},{"id":"JhoK7chbpZ0","title":"sister - Eve MV","category":"MV・歌ってみた"},{"id":"nROvY9uiYYk","title":"お気に召すまま - Eve MV","category":"MV・歌ってみた"},{"id":"NRGagjUJyOI","title":"い〜やい〜やい〜や / Neru & z’5(cover) - Eve×Sou","category":"MV・歌ってみた"},{"id":"jJzw1h5CR-I","title":"ドラマツルギー - Eve MV","category":"MV・歌ってみた"},{"id":"5CjA4W6BJeU","title":"命ばっかり / ぬゆり(cover) - Eve","category":"MV・歌ってみた"},{"id":"UEddxBXBWqM","title":"ハイタ / ルワン(cover) - Eve×Sou","category":"MV・歌ってみた"},{"id":"qqZcuEoqJbU","title":"砂の惑星 / ハチ(cover) - Eve","category":"MV・歌ってみた"},{"id":"sgdPlDG1-8k","title":"あの娘シークレット - Eve MV","category":"MV・歌ってみた"},{"id":"3DXHoabfsoM","title":"レディーレ / バルーン(cover) - Eve","category":"MV・歌ってみた"},{"id":"OskXF3s0UT8","title":"ナンセンス文学 - Eve MV","category":"MV・歌ってみた"},{"id":"jrVDM9Ujp4c","title":"彗星ハネムーン / ナユタン星人(cover) - Eve","category":"MV・歌ってみた"},{"id":"jU1Kl2e08wM","title":"雨とペトラ / バルーン(cover) - Eve","category":"MV・歌ってみた"},{"id":"kA6PnEstyhM","title":"ストラトステラ / ナユタン星人(cover) - Eve","category":"MV・歌ってみた"},{"id":"X_uefh0Etao","title":"メーベル / バルーン(cover) - Eve","category":"MV・歌ってみた"},{"id":"CQc1c3Xt3qM","title":"太陽系デスコ / ナユタン星人(cover) - Eve","category":"MV・歌ってみた"},{"id":"o_L_Yky8M30","title":"ないものねだり / KANA-BOON (cover) - Eve","category":"MV・歌ってみた"},{"id":"Bmqg7naxfvo","title":"惑星ループ - Eve feat.ナユタン星人","category":"MV・歌ってみた"},{"id":"BLgqyQMjd5s","title":"デーモンダンストーキョー - Eve MV","category":"MV・歌ってみた"},{"id":"Ta_--m3I8Zo","title":"【君の名は。】 スパークル / RADWIMPS (cover) - Eve","category":"MV・歌ってみた"},{"id":"t1KXm6IQ9Hs","title":"ラブ＆デストロイ / MI8k(cover) - Eve","category":"MV・歌ってみた"},{"id":"36qTEi2rOS8","title":"飛行少女 / ナユタン星人(cover) - Eve","category":"MV・歌ってみた"},{"id":"Ofwn_P_RKAk","title":"エイリアンエイリアン / ナユタン星人(cover) - Eve","category":"MV・歌ってみた"},{"id":"ikjjk5Kdjfs","title":"アンドロメダアンドロメダ 歌ってみた Sou×Eve","category":"MV・歌ってみた"},{"id":"vzIirH4CPWk","title":"パーフェクト生命 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"-R-3j1sdy0s","title":"ベリーメリークリスマス 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"8LTR4mZkiNM","title":"アイソワライ 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"xFbv40GfF2k","title":"いかないで - Arrange Ver.- 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"qYPA1JF3etg","title":"浮遊感 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"0n45vIPhiF0","title":"頓珍漢の宴 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"EVg8orAhz4g","title":"このふざけた素晴らしき世界は、僕の為にある 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"qhaBv9RS7ys","title":"不完全な処遇 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"EULmzmfBE4E","title":"右に曲ガール 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"guqN8rFKIno","title":"ていていしんじゃえ 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"IyeXxpZ7UQQ","title":"妄想税 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"3e5vO1JlMfk","title":"【３８番】故にユーエンミー 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"CUcVkIBWM2A","title":"ドーナツホール 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"9xohNdXZdtM","title":"新宿シック 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"3uyGM64fqzk","title":"ウミユリ海底譚 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"xxtyNlWKuLY","title":"アルカリ成人 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"zVNCCyJLciA","title":"胸いっぱいのダメを 歌ってみた【Eve】","category":"MV・歌ってみた"},{"id":"urOAZLvT9tA","title":"Asa Ga Furu - Eve","category":"Topic音源"},{"id":"AJGHz79AQiE","title":"どうしようもないくらいに君が好き - Eve","category":"Topic音源"},{"id":"j8wOrsD6Q24","title":"キャラバン - Eve","category":"Topic音源"},{"id":"LRLEgTpfmTg","title":"惑星ループ - Eve","category":"Topic音源"},{"id":"nNOk17m43QU","title":"デーモンダンストーキョー - Eve","category":"Topic音源"},{"id":"L6oerXg-VlI","title":"浮遊感 - Eve","category":"Topic音源"},{"id":"7ThOnTuTbeE","title":"ショートアンブレラ - Eve","category":"Topic音源"},{"id":"bkTo7HKLfLw","title":"ラビットグレイ - Eve","category":"Topic音源"},{"id":"e3s2m2Nq1CM","title":"パーフェクト生命 - Eve","category":"Topic音源"},{"id":"XyFWHKdgtDQ","title":"メルファクトリー - Eve","category":"Topic音源"},{"id":"P56NYpXjvBc","title":"sister - Eve","category":"Topic音源"},{"id":"yUrCyVnfBes","title":"明星ギャラクティカ - Eve","category":"Topic音源"},{"id":"YceX-TgRxP4","title":"ナンセンス文学 - Eve","category":"Topic音源"},{"id":"jsDGb3if9bw","title":"雨とペトラ - Eve","category":"Topic音源"},{"id":"7ZHpIYHOWCE","title":"チョコレートタウン - Eve","category":"Topic音源"},{"id":"Nm7VvOxNt2o","title":"Dr. - Eve","category":"Topic音源"},{"id":"zI1erK7L244","title":"おどりゃんせ - Eve","category":"Topic音源"},{"id":"a_DHZ96utm8","title":"帝国少女 - Eve","category":"Topic音源"},{"id":"Ne_cr5Is4aw","title":"メーベル - Eve","category":"Topic音源"},{"id":"PAex1wT0meM","title":"tig-hug - Eve","category":"Topic音源"},{"id":"ZyjcvvIp3Yw","title":"命ばっかり - Eve","category":"Topic音源"},{"id":"NkMRyn0DL5I","title":"フェイク - Eve","category":"Topic音源"},{"id":"sZPdzQjmMKk","title":"はくしの春 - Eve","category":"Topic音源"},{"id":"oJh4PiYq1-g","title":"ハイタ - Eve","category":"Topic音源"},{"id":"2zNIrrDL8bg","title":"あの娘シークレット - Eve","category":"Topic音源"},{"id":"Gc3K-y_KW6U","title":"fanfare (instrumental) - Eve","category":"Topic音源"},{"id":"b2oc4ZG807s","title":"ナンセンス文学 - Eve","category":"Topic音源"},{"id":"zOiidX9xoSc","title":"ドラマツルギー - Eve","category":"Topic音源"},{"id":"chjrVswBFCE","title":"ホームシック - Eve","category":"Topic音源"},{"id":"oEIln_ABzv8","title":"あの娘シークレット - Eve","category":"Topic音源"},{"id":"4Lh3o914ztk","title":"会心劇 - Eve","category":"Topic音源"},{"id":"8RGpI8I9upE","title":"ふりをした。 - Eve","category":"Topic音源"},{"id":"WqPKStYOL0s","title":"羊を数えて - Eve","category":"Topic音源"},{"id":"LKZ3k-qe97E","title":"お気に召すまま - Eve","category":"Topic音源"},{"id":"xCiw21OIoZU","title":"paradigm (instrumental) - Eve","category":"Topic音源"},{"id":"lB-a2gOt4V8","title":"Slumber - Eve","category":"Topic音源"},{"id":"TYh_duE9HMI","title":"Tokyo Ghetto - Eve","category":"Topic音源"},{"id":"uVVfVjuKaEs","title":"Outsider - Eve","category":"Topic音源"},{"id":"_MuyjI_e0NI","title":"Mayoigo - Eve","category":"Topic音源"},{"id":"t7_roQDeTPg","title":"Yadorigi - Eve","category":"Topic音源"},{"id":"ppGF5_XsRn0","title":"Ambivalent - Eve","category":"Topic音源"},{"id":"334b85PGQuM","title":"Kaede - Eve","category":"Topic音源"},{"id":"Efxo2u2rhdg","title":"Last Dance - Eve","category":"Topic音源"},{"id":"-Pr0TvS8Pgg","title":"Bokuramadaunderground - Eve","category":"Topic音源"},{"id":"DgzIm0viRYo","title":"Kiminisekai - Eve","category":"Topic音源"},{"id":"cFLXRpsAH_c","title":"Dawn - Eve","category":"Topic音源"},{"id":"pRwW3AIVEWA","title":"Yamiyo - Eve","category":"Topic音源"},{"id":"jrkgUcRnXRM","title":"Raison Detre - Eve","category":"Topic音源"},{"id":"3Otc5ffwL28","title":"Hakugin - Eve","category":"Topic音源"},{"id":"V9kPtkiLuks","title":"Doublet - Eve","category":"Topic音源"},{"id":"a3BuAAjAEZU","title":"Leo - Eve","category":"Topic音源"},{"id":"EYF8WTxtToc","title":"Raison Detre - Eve","category":"Topic音源"},{"id":"H6Ha_XFcZzA","title":"Kara No Kioku - Eve","category":"Topic音源"},{"id":"aJ15uVCURVU","title":"Inochi No Tabekata - Eve","category":"Topic音源"},{"id":"-3c0l6ItqUg","title":"Yamiyo - Eve","category":"Topic音源"},{"id":"E1eiEE3dPro","title":"Kokoroyohou - Eve","category":"Topic音源"},{"id":"BgBJnMk6fvc","title":"Hakugin - Eve","category":"Topic音源"},{"id":"w8qUP43xHjI","title":"Baumkuchen End - Eve","category":"Topic音源"},{"id":"0-yLmhQcfcw","title":"Mellow - Eve","category":"Topic音源"},{"id":"3B2YRTOiO-E","title":"Ognanje - Eve","category":"Topic音源"},{"id":"grsARHSyp5w","title":"Uron Na Shokutaku - Eve","category":"Topic音源"},{"id":"z5ayHRHPpGE","title":"Kaikai Kitan - Eve","category":"Topic音源"},{"id":"JeDujnOwJRQ","title":"Yakusoku - Eve","category":"Topic音源"},{"id":"g7M2gghNG-8","title":"Shinkai - Eve","category":"Topic音源"},{"id":"AuBcfQ_HafE","title":"Kaikai Kitan - Eve","category":"Topic音源"},{"id":"DyFV4b-rt3U","title":"Ao No Waltz - Eve","category":"Topic音源"},{"id":"uJtl1rJGjZg","title":"Shinkai - Eve","category":"Topic音源"},{"id":"48oFUDgSNOQ","title":"Yoino Myojo - Eve","category":"Topic音源"},{"id":"fkIdF96iM6I","title":"Yuyu Meimei - Eve","category":"Topic音源"},{"id":"Z1SGIw6s_z8","title":"Yakusoku - Eve","category":"Topic音源"},{"id":"-H5Bl4RBSeQ","title":"Byouka - Eve","category":"Topic音源"},{"id":"JieHYyGk8vo","title":"Heikousen - Eve","category":"Topic音源"},{"id":"1SQZUV0nuDw","title":"Yoruwahonoka - Eve","category":"Topic音源"},{"id":"o5se7-zev2w","title":"Gunjo Sanka - Eve","category":"Topic音源"},{"id":"ZGQOA8X-C70","title":"Yuseiboushi - Eve","category":"Topic音源"},{"id":"OEIthSVXi84","title":"Yoruwahonoka - Eve","category":"Topic音源"},{"id":"Y7aEgqkiAR4","title":"Inochino Tabekata (DanceMix Ver.) - Eve","category":"Topic音源"},{"id":"gGR0O1GJzhs","title":"Dramaturgy (Live Film Ver.) - Eve","category":"Topic音源"},{"id":"hqTrGvo6hE0","title":"Aisai - Eve","category":"Topic音源"},{"id":"XDMttRcKXYk","title":"Sister - Eve","category":"Topic音源"},{"id":"iMVcvxEpF30","title":"Nansensubungaku - Eve","category":"Topic音源"},{"id":"5cGBeFAtoCM","title":"Anoko Secret - Eve","category":"Topic音源"},{"id":"TqYscfQNf_Y","title":"Dramaturgy - Eve","category":"Topic音源"},{"id":"GyHtXJfD4Ok","title":"Okinimesumama - Eve","category":"Topic音源"},{"id":"diXrGb7QBo8","title":"Outsider - Eve","category":"Topic音源"},{"id":"K-Npu9yCUtI","title":"Tokyo Ghetto - Eve","category":"Topic音源"},{"id":"tmHlkjotNpo","title":"Last Dance - Eve","category":"Topic音源"},{"id":"pG2nmFLTSrM","title":"Bokuramadaunderground - Eve","category":"Topic音源"},{"id":"iWHbJDI2Zio","title":"Yadorigi - Eve","category":"Topic音源"},{"id":"aFgVwOfSSDg","title":"Kokoroyohou - Eve","category":"Topic音源"},{"id":"g0OZ0q_-IfI","title":"Gunjo Sanka - Eve","category":"Topic音源"},{"id":"A0-kzcVtB54","title":"Avant - Eve","category":"Topic音源"},{"id":"Rd1kBrpED-I","title":"Kaizin - Eve","category":"Topic音源"},{"id":"kQszB8Cqn8w","title":"Kaikai Kitan - Eve","category":"Topic音源"},{"id":"6QPIORmxorA","title":"Yoruwahonoka - Eve","category":"Topic音源"},{"id":"Qx1JCNJue6U","title":"Yuseiboushi - Eve","category":"Topic音源"},{"id":"bOXF6zp6nOg","title":"Bouto - Eve","category":"Topic音源"},{"id":"ZNswmiHT-a0","title":"Heikousen - Eve","category":"Topic音源"},{"id":"b2tnSCZwQmU","title":"Yoku - Eve","category":"Topic音源"},{"id":"iq7OUIhzjkk","title":"Ao No Waltz - Eve","category":"Topic音源"},{"id":"EJdnLcufCu8","title":"Shinkai - Eve","category":"Topic音源"},{"id":"yd0X9-2sJ-E","title":"Gunjo Sanka - Eve","category":"Topic音源"},{"id":"GIxb3yiMGPM","title":"Kotonoha - Eve","category":"Topic音源"},{"id":"iAY266MeMk8","title":"Aisai - Eve","category":"Topic音源"},{"id":"VIMuo-7fSc4","title":"Taikutsuwo Saienshinaide - Eve","category":"Topic音源"},{"id":"NBo4E1cuMyI","title":"Avant - Eve","category":"Topic音源"},{"id":"w-1yCC5z4hw","title":"Bubble Feat.Uta - Eve","category":"Topic音源"},{"id":"fm8sqMivLLs","title":"Bubble - Eve","category":"Topic音源"},{"id":"jDA9brRYgwY","title":"Bubble (TeddyLoid Remix) - Eve","category":"Topic音源"},{"id":"mI_M5eShe0Q","title":"Shirayuki - Eve","category":"Topic音源"},{"id":"5vzFJ_CmlKc","title":"FightSong - Eve","category":"Topic音源"},{"id":"F3xI7LhB6D4","title":"Bokurano - Eve","category":"Topic音源"},{"id":"d7fG9CemEOs","title":"Byme - Eve","category":"Topic音源"},{"id":"YImYMQpNjqc","title":"Beyond the Clouds, Only Me Downwind - Eve","category":"Topic音源"},{"id":"VPDNwiTQfoU","title":"あびすいんざわーるど - Eve","category":"Topic音源"}];
+  const STORAGE = {
+    tracks: "eve_player_v2_tracks",
+    history: "eve_player_v2_history",
+    theme: "eve_player_v2_theme"
+  };
+  const $ = id => document.getElementById(id);
+  let songs = [];
+  let history = [];
+  let player = null;
+  let apiReady = false;
+  let pendingTrack = null;
+  let currentId = null;
+  let currentTitle = "";
+  let isPlaying = false;
+  let failedThisRun = new Set();
+  let toastTimer = null;
 
-  function readJSON(key, fallback){try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:fallback}catch{return fallback}}
-  function save(){localStorage.setItem(STORAGE.songs,JSON.stringify(songs));localStorage.setItem(STORAGE.history,JSON.stringify(history))}
-  function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
-  function setTheme(hex){
-    if(!/^#[0-9a-f]{6}$/i.test(hex))return;
-    document.documentElement.style.setProperty("--accent",hex);
-    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
-    document.documentElement.style.setProperty("--glow",`rgba(${r},${g},${b},.34)`);
-    $("color-picker").value=hex;
-    document.querySelectorAll(".swatch").forEach(btn=>btn.classList.toggle("active",btn.dataset.color.toLowerCase()===hex.toLowerCase()));
-    localStorage.setItem(STORAGE.theme,hex);
+  function safeRead(key, fallback) {
+    try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+    catch { return fallback; }
   }
-  function extractId(value){
-    const text=value.trim();
-    if(/^[\w-]{11}$/.test(text))return text;
-    try{
-      const u=new URL(text);
-      if(u.hostname==="youtu.be")return u.pathname.slice(1,12);
-      if(u.hostname.endsWith("youtube.com")){
-        if(u.pathname==="/watch")return u.searchParams.get("v");
-        const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);if(m)return m[1];
+  function save() {
+    try {
+      localStorage.setItem(STORAGE.tracks, JSON.stringify(songs));
+      localStorage.setItem(STORAGE.history, JSON.stringify(history.slice(0,20)));
+    } catch { showToast("保存できませんでした。ブラウザの保存容量を確認してください。"); }
+  }
+  function showToast(message) {
+    $("toast").textContent = message;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2500);
+  }
+  function showScreen(name) {
+    $("home-screen").classList.toggle("active", name === "home");
+    $("player-screen").classList.toggle("active", name === "player");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function setTheme(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    document.documentElement.style.setProperty("--accent", hex);
+    document.documentElement.style.setProperty("--accent-rgb", `${r},${g},${b}`);
+    document.documentElement.style.setProperty("--glow", `rgba(${r},${g},${b},.22)`);
+    $("color-picker").value = hex;
+    document.querySelectorAll(".swatch").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.color.toLowerCase() === hex.toLowerCase()));
+    });
+    try { localStorage.setItem(STORAGE.theme, hex); } catch {}
+  }
+  function extractYouTubeId(value) {
+    const raw = value.trim();
+    if (/^[\w-]{11}$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname === "youtu.be") return url.pathname.slice(1).split("/")[0];
+      if (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com")) {
+        if (url.pathname === "/watch") return url.searchParams.get("v");
+        const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (match) return match[1];
       }
-    }catch{}
+    } catch {}
     return null;
   }
-  function renderSongs(){
-    $("song-count").textContent=`${songs.length} TRACK${songs.length===1?"":"S"}`;
-    const root=$("song-list");root.replaceChildren();
-    if(!songs.length){root.innerHTML='<div class="empty">まだ楽曲が登録されていません。上の欄からYouTube動画を追加してね。</div>';return}
-    songs.forEach((song,index)=>{
-      const row=document.createElement("div");row.className="song-row";
-      const num=document.createElement("span");num.className="song-index";num.textContent=String(index+1).padStart(2,"0");
-      const info=document.createElement("div");info.className="song-info";
-      const title=document.createElement("div");title.className="song-title";title.textContent=song.title||"YouTube track";
-      const id=document.createElement("div");id.className="song-id";id.textContent=song.id;
-      const remove=document.createElement("button");remove.className="remove";remove.textContent="削除";remove.setAttribute("aria-label",`${song.id}を削除`);
-      remove.addEventListener("click",()=>{songs=songs.filter(s=>s.id!==song.id);save();renderSongs();toast("ライブラリから削除しました")});
-      info.append(title,id);row.append(num,info,remove);root.append(row);
+  function renderSongs() {
+    $("song-count").textContent = `${songs.length} TRACKS`;
+    $("queue-count").textContent = `${songs.length} TRACKS`;
+    $("home-track-count").textContent = `${songs.length} YOUTUBE TRACKS`;
+    const root = $("song-list");
+    root.replaceChildren();
+    if (!songs.length) {
+      root.innerHTML = '<div class="empty">楽曲がありません。YouTube URLを追加してください。</div>';
+      return;
+    }
+    songs.forEach((song,index) => {
+      const row = document.createElement("div"); row.className = "song-row";
+      const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
+      const info = document.createElement("div"); info.className = "song-info";
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "YouTube track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = song.id;
+      const remove = document.createElement("button"); remove.className = "remove-btn"; remove.textContent = "削除";
+      remove.addEventListener("click", () => {
+        songs = songs.filter(item => item.id !== song.id);
+        save(); renderSongs(); showToast("ライブラリから削除しました");
+      });
+      info.append(title,id); row.append(number,info,remove); root.append(row);
     });
   }
-  function renderHistory(){
-    const root=$("history-list");root.replaceChildren();
-    if(!history.length){root.innerHTML='<div class="empty">再生履歴はまだありません</div>';return}
-    history.forEach((item,index)=>{
-      const row=document.createElement("button");row.className="history-row";row.style.textAlign="left";row.style.color="inherit";row.style.width="100%";
-      const num=document.createElement("span");num.className="song-index";num.textContent=String(index+1).padStart(2,"0");
-      const info=document.createElement("span");info.className="song-info";
-      const title=document.createElement("span");title.className="song-title";title.textContent=item.title||"YouTube track";
-      const id=document.createElement("span");id.className="song-id";id.textContent=item.id;
-      info.append(title,id);row.append(num,info);row.addEventListener("click",()=>playVideo(item.id,item.title,true));root.append(row);
+  function renderHistory() {
+    const root = $("history-list"); root.replaceChildren();
+    if (!history.length) {
+      root.innerHTML = '<div class="empty">再生履歴はまだありません。</div>';
+      return;
+    }
+    history.slice(0,20).forEach((item,index) => {
+      const button = document.createElement("button"); button.className = "history-row";
+      const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(2,"0");
+      const info = document.createElement("span"); info.className = "song-info";
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = item.title || "YouTube track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = item.id;
+      info.append(title,id); button.append(number,info);
+      button.addEventListener("click", () => playTrack(item.id,item.title,true));
+      root.append(button);
     });
   }
-  function showScreen(name){$("home-screen").classList.toggle("active",name==="home");$("player-screen").classList.toggle("active",name==="player");window.scrollTo({top:0,behavior:"smooth"})}
-  function addTrack(raw){
-    const id=extractId(raw);
-    if(!id){toast("YouTube URLまたは11文字の動画IDを確認してね");return}
-    if(songs.some(s=>s.id===id)){toast("この曲は登録済みです");return}
-    songs.push({id,title:"YouTube track"});save();renderSongs();$("video-input").value="";toast("ライブラリに追加しました");
-    if(player&&apiReady)fetchTitle(id);
+  function addHistory(id,title) {
+    history = history.filter(item => item.id !== id);
+    history.unshift({id,title:title || "再生中の曲"});
+    history = history.slice(0,20);
+    save(); renderHistory();
   }
-  function fetchTitle(id){
-    if(!player||!apiReady)return;
-    // Video title is updated when the track is loaded by the player.
+  function updateTitleFromPlayer() {
+    if (!player) return;
+    const data = player.getVideoData && player.getVideoData();
+    if (data && data.title) {
+      currentTitle = data.title;
+      $("now-title").textContent = currentTitle;
+      const song = songs.find(item => item.id === currentId);
+      if (song) song.title = currentTitle;
+      const past = history.find(item => item.id === currentId);
+      if (past) past.title = currentTitle;
+      save(); renderSongs(); renderHistory();
+    }
   }
-  function loadYouTubeAPI(){
-    if(window.YT&&window.YT.Player){onYouTubeReady();return}
-    window.onYouTubeIframeAPIReady=onYouTubeReady;
-    const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";
-    document.head.appendChild(tag);
+  function chooseRandomTrack() {
+    const candidates = songs.filter(song => song.id !== currentId && !failedThisRun.has(song.id));
+    if (candidates.length) return candidates[Math.floor(Math.random()*candidates.length)];
+    const remaining = songs.filter(song => !failedThisRun.has(song.id));
+    if (remaining.length) return remaining[Math.floor(Math.random()*remaining.length)];
+    if (failedThisRun.size) {
+      failedThisRun.clear();
+      const fresh = songs.filter(song => song.id !== currentId);
+      const pool = fresh.length ? fresh : songs;
+      return pool[Math.floor(Math.random()*pool.length)];
+    }
+    return null;
   }
-  function onYouTubeReady(){
-    if(apiReady)return;apiReady=true;
-    player=new YT.Player("youtube-player",{
-      width:"100%",height:"100%",videoId:"",
+  function playRandom() {
+    const next = chooseRandomTrack();
+    if (!next) { showToast("再生できる曲がありません"); return; }
+    playTrack(next.id,next.title,false);
+  }
+  function playTrack(id,title,replay=false) {
+    const track = songs.find(song => song.id === id) || history.find(item => item.id === id);
+    if (!track) { showToast("この曲はライブラリにありません"); return; }
+    showScreen("player");
+    currentId = id;
+    currentTitle = title || track.title || "読み込み中…";
+    $("now-title").textContent = currentTitle;
+    $("now-category").textContent = track.category || "YouTube";
+    $("player-message").textContent = "YouTubeプレイヤーで読み込み中…";
+    if (!apiReady || !player) {
+      pendingTrack = {id,title:currentTitle,replay};
+      loadYouTubeAPI();
+      $("player-message").textContent = "プレイヤーを準備しています…";
+      return;
+    }
+    player.loadVideoById({videoId:id});
+    isPlaying = true;
+    $("play-pause-button").textContent = "Ⅱ";
+    if (!replay) addHistory(id,currentTitle);
+  }
+  function loadYouTubeAPI() {
+    if (window.YT && window.YT.Player) { onYouTubeAPIReady(); return; }
+    if (document.querySelector('script[data-youtube-api="true"]')) return;
+    window.onYouTubeIframeAPIReady = onYouTubeAPIReady;
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.dataset.youtubeApi = "true";
+    script.onerror = () => {
+      $("play-status").textContent = "API LOAD ERROR";
+      $("player-message").textContent = "YouTubeプレイヤーを読み込めません。通信環境を確認してください。";
+      showToast("YouTube APIの読み込みに失敗しました");
+    };
+    document.head.appendChild(script);
+  }
+  function onYouTubeAPIReady() {
+    if (apiReady) return;
+    apiReady = true;
+    player = new YT.Player("youtube-player", {
+      width:"100%", height:"100%", videoId:"",
       playerVars:{autoplay:0,controls:1,rel:0,playsinline:1,iv_load_policy:3},
       events:{
-        onReady:()=>{
-          $("play-status").textContent="PLAYER READY";
-          if(pendingPlay){
-            const request=pendingPlay;pendingPlay=null;
-            currentId=request.id;currentTitle=request.title||"再生中…";
-            $("now-title").textContent=currentTitle;
-            player.loadVideoById(request.id);
-            if(!request.replay||lastHistoryId!==request.id){addHistory(request.id,request.title);lastHistoryId=request.id}
+        onReady:() => {
+          $("play-status").textContent = "PLAYER READY";
+          if (pendingTrack) {
+            const request = pendingTrack; pendingTrack = null;
+            if (request.random) {
+              playRandom();
+            } else {
+              currentId = request.id; currentTitle = request.title;
+              player.loadVideoById(request.id);
+              if (!request.replay) addHistory(request.id,request.title);
+            }
           }
         },
-        onStateChange:(event)=>{
-          if(event.data===YT.PlayerState.ENDED)playRandom();
-          if(event.data===YT.PlayerState.PLAYING){
-            isPlaying=true;$("play-pause-button").textContent="Ⅱ";$("play-status").textContent="PLAYING";
-            const data=player.getVideoData();if(data&&data.title){currentTitle=data.title;$("now-title").textContent=currentTitle;updateCurrentSongTitle(currentId,currentTitle);updateHistoryTitle(currentId,currentTitle)}
+        onStateChange:event => {
+          if (event.data === YT.PlayerState.ENDED) playRandom();
+          if (event.data === YT.PlayerState.PLAYING) {
+            isPlaying = true;
+            $("play-pause-button").textContent = "Ⅱ";
+            $("play-status").textContent = "PLAYING";
+            $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
+            updateTitleFromPlayer();
           }
-          if(event.data===YT.PlayerState.PAUSED){isPlaying=false;$("play-pause-button").textContent="▶";$("play-status").textContent="PAUSED"}
+          if (event.data === YT.PlayerState.PAUSED) {
+            isPlaying = false;
+            $("play-pause-button").textContent = "▶";
+            $("play-status").textContent = "PAUSED";
+          }
         },
-        onError:(event)=>{$("play-status").textContent="VIDEO ERROR";$("player-message").textContent="この動画は埋め込み再生できない可能性があります。次の曲へ進んでください。";toast("この動画を再生できませんでした")}
+        onError:event => {
+          failedThisRun.add(currentId);
+          $("play-status").textContent = `VIDEO ERROR ${event.data}`;
+          $("player-message").textContent = "この動画は埋め込み再生できない可能性があります。次の曲を探しています…";
+          showToast("再生できない動画をスキップします");
+          setTimeout(playRandom,700);
+        }
       }
     });
   }
-  function updateCurrentSongTitle(id,title){const song=songs.find(s=>s.id===id);if(song){song.title=title;save();renderSongs()}}
-  function updateHistoryTitle(id,title){const item=history.find(h=>h.id===id);if(item){item.title=title;save();renderHistory()}}
-  function addHistory(id,title){
-    if(!id)return;
-    history=history.filter(h=>h.id!==id);
-    history.unshift({id,title:title||"再生中の曲"});
-    history=history.slice(0,20);save();renderHistory();
+  function togglePlayback() {
+    if (!player || !apiReady || !currentId) { playRandom(); return; }
+    if (isPlaying) player.pauseVideo(); else player.playVideo();
   }
-  function playVideo(id,title,replay=false){
-    if(!songs.some(s=>s.id===id)&&!history.some(h=>h.id===id)){toast("この曲は見つかりません");return}
-    showScreen("player");currentId=id;currentTitle=title||"再生中…";$("now-title").textContent=currentTitle;$("player-message").textContent="YouTubeプレイヤーで読み込み中…";
-    if(!apiReady){loadYouTubeAPI();$("player-message").textContent="プレイヤーを準備中です。少し待ってから再生してください。";pendingPlay={id,title,replay};return}
-    player.loadVideoById(id);isPlaying=true;
-    if(!replay||lastHistoryId!==id){addHistory(id,title);lastHistoryId=id}
+  function addTrack(raw) {
+    const id = extractYouTubeId(raw);
+    if (!id) { showToast("YouTube URLまたは11文字の動画IDを確認してください"); return; }
+    if (songs.some(song => song.id === id)) { showToast("この動画は登録済みです"); return; }
+    songs.push({id,title:"追加したYouTube動画",category:"追加"});
+    save(); renderSongs(); $("video-input").value = "";
+    showToast("ライブラリに追加しました");
   }
-  let pendingPlay=null;
-  function playRandom(){
-    if(!songs.length){toast("先にホーム画面で曲を登録してね");showScreen("home");return}
-    let choices=songs.filter(s=>s.id!==currentId);
-    if(!choices.length)choices=songs.slice();
-    const chosen=choices[Math.floor(Math.random()*choices.length)];
-    playVideo(chosen.id,chosen.title);
-  }
-  function togglePlayback(){
-    if(!player||!apiReady||!currentId){playRandom();return}
-    if(isPlaying)player.pauseVideo();else player.playVideo();
-  }
-  $("add-form").addEventListener("submit",e=>{e.preventDefault();addTrack($("video-input").value)});
-  $("start-button").addEventListener("click",()=>{if(!songs.length){toast("まずYouTube動画を登録してね");$("video-input").focus();return}loadYouTubeAPI();playRandom()});
-  $("back-button").addEventListener("click",()=>showScreen("home"));
-  $("brand-home").addEventListener("click",e=>{e.preventDefault();showScreen("home")});
+
+  $("start-button").addEventListener("click", () => {
+    if (!songs.length) { showToast("再生できる曲がありません"); return; }
+    loadYouTubeAPI();
+    if (apiReady && player) playRandom();
+    else { pendingTrack = {random:true}; showScreen("player"); $("player-message").textContent = "プレイヤーを準備しています…"; }
+  });
+  $("add-form").addEventListener("submit",event => { event.preventDefault(); addTrack($("video-input").value); });
+  $("back-button").addEventListener("click",() => showScreen("home"));
+  $("brand-home").addEventListener("click",() => showScreen("home"));
   $("next-button").addEventListener("click",playRandom);
   $("play-pause-button").addEventListener("click",togglePlayback);
-  $("prev-button").addEventListener("click",()=>{const previous=history.find((item,i)=>i>0);if(previous)playVideo(previous.id,previous.title,true);else toast("前の曲はありません")});
-  document.querySelectorAll(".swatch").forEach(btn=>btn.addEventListener("click",()=>setTheme(btn.dataset.color)));
-  $("color-picker").addEventListener("input",e=>setTheme(e.target.value));
-  const savedTheme=localStorage.getItem(STORAGE.theme);setTheme(savedTheme||presets[0]);
-  renderSongs();renderHistory();
-  if(songs.length)loadYouTubeAPI();
+  $("prev-button").addEventListener("click",() => {
+    const previous = history[1];
+    if (previous) playTrack(previous.id,previous.title,true);
+    else showToast("前の曲はありません");
+  });
+  document.querySelectorAll(".swatch").forEach(button => button.addEventListener("click",() => setTheme(button.dataset.color)));
+  $("color-picker").addEventListener("input",event => setTheme(event.target.value));
+
+  songs = safeRead(STORAGE.tracks,null);
+  if (!Array.isArray(songs) || !songs.length) songs = BUILT_IN_TRACKS.slice();
+  songs = songs.filter(item => item && /^[\w-]{11}$/.test(item.id));
+  history = safeRead(STORAGE.history,[]);
+  if (!Array.isArray(history)) history = [];
+  history = history.filter(item => item && /^[\w-]{11}$/.test(item.id)).slice(0,20);
+  try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
+  catch { setTheme("#8e9dff"); }
+  renderSongs(); renderHistory();
+  $("play-status").textContent = "PLAYER STANDBY";
 })();
 </script>
 </body>
