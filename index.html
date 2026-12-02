@@ -39,6 +39,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .brand-mark:after { content:""; position:absolute; width:36px; height:1px; background:var(--accent); transform:rotate(-42deg); opacity:.9; }
 .brand-name { font-size:12px; letter-spacing:.28em; font-weight:700; }
 .top-label { color:var(--muted); font-size:10px; letter-spacing:.22em; }
+.topbar-actions { display:flex; align-items:center; gap:16px; }
+.menu-trigger { display:flex; align-items:center; gap:9px; border:1px solid var(--line); border-radius:999px; padding:9px 14px; color:#dce0ef; background:rgba(255,255,255,.035); cursor:pointer; font-size:10px; letter-spacing:.16em; transition:border-color .2s,background .2s; }
+.menu-trigger:hover { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.08); }
+.menu-glyph { display:flex; flex-direction:column; gap:4px; width:15px; }
+.menu-glyph i { display:block; height:1px; width:15px; background:var(--accent); box-shadow:0 0 8px var(--glow); }
+.drawer-backdrop { position:fixed; inset:0; z-index:20; background:rgba(2,4,10,.68); opacity:0; visibility:hidden; transition:opacity .25s,visibility .25s; backdrop-filter:blur(5px); }
+.drawer-backdrop.open { opacity:1; visibility:visible; }
+.menu-drawer { position:absolute; top:0; right:0; height:100%; width:min(340px,88vw); padding:28px 22px; background:linear-gradient(160deg,rgba(24,29,46,.98),rgba(10,13,23,.99)); border-left:1px solid var(--line); box-shadow:-20px 0 60px rgba(0,0,0,.35); transform:translateX(102%); transition:transform .28s ease; }
+.drawer-backdrop.open .menu-drawer { transform:translateX(0); }
+.drawer-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:22px; border-bottom:1px solid var(--line); }
+.drawer-brand { font-size:11px; font-weight:700; letter-spacing:.25em; }
+.drawer-caption { color:var(--muted); font-size:9px; letter-spacing:.2em; margin-top:7px; }
+.drawer-close { width:34px; height:34px; border:1px solid var(--line); border-radius:50%; background:rgba(255,255,255,.04); cursor:pointer; font-size:17px; }
+.drawer-nav { display:flex; flex-direction:column; gap:8px; padding-top:20px; }
+.drawer-link { display:flex; align-items:center; gap:14px; width:100%; border:1px solid transparent; border-radius:12px; padding:14px 13px; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.drawer-link:hover { border-color:rgba(var(--accent-rgb),.35); background:rgba(var(--accent-rgb),.08); }
+.drawer-icon { width:28px; color:var(--accent); text-align:center; font-size:17px; }
+.drawer-link strong { display:block; font-size:11px; font-weight:600; letter-spacing:.1em; }
+.drawer-link small { display:block; color:var(--muted); font-size:9px; margin-top:4px; }
+.drawer-note { position:absolute; bottom:25px; left:22px; color:#737b91; font-size:9px; letter-spacing:.12em; }
 .screen { display:none; }
 .screen.active { display:block; animation:appear .5s ease both; }
 @keyframes appear { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
@@ -107,6 +127,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 @media(max-width:760px) {
  .app-shell { width:min(100% - 26px,560px); padding-top:18px; }
  .top-label { display:none; }
+ .topbar-actions { gap:0; }
+ .menu-trigger { padding:9px 12px; }
  .home-hero { min-height:calc(100vh - 100px); padding-bottom:90px; }
  .orbit-art { width:160px; height:160px; transform:scale(.85); margin-bottom:20px; }
  .theme-panel { bottom:8px; }
@@ -130,7 +152,12 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     <button class="brand" id="brand-home" aria-label="ホームへ戻る">
       <span class="brand-mark" aria-hidden="true"></span><span class="brand-name">EVE PLAYER</span>
     </button>
-    <span class="top-label">A RANDOM MUSIC JOURNEY</span>
+    <div class="topbar-actions">
+      <span class="top-label">A RANDOM MUSIC JOURNEY</span>
+      <button class="menu-trigger" id="menu-open" aria-label="メニューを開く" aria-expanded="false">
+        <span class="menu-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span>MENU</span>
+      </button>
+    </div>
   </header>
 
   <main>
@@ -173,7 +200,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
             <p class="player-message" id="player-message">曲の再生中に終了すると、自動で次の曲へ進みます。</p>
           </section>
           <div class="side-column">
-            <section class="panel side-panel">
+            <section class="panel side-panel" id="history-panel">
               <h2 class="panel-title">PLAY HISTORY <span class="panel-count">LAST 20</span></h2>
               <div class="list" id="history-list"><div class="empty">再生履歴はまだありません。</div></div>
             </section>
@@ -183,7 +210,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
             </section>
           </div>
         </div>
-        <section class="panel library-panel">
+        <section class="panel library-panel" id="library-panel">
           <h2 class="panel-title">YOUR LIBRARY <span class="panel-count" id="song-count">0 TRACKS</span></h2>
           <form class="add-form" id="add-form">
             <input id="video-input" type="text" placeholder="YouTube URL または動画IDを追加" autocomplete="off">
@@ -195,6 +222,20 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     </section>
   </main>
   <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER</footer>
+</div>
+<div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
+  <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
+    <div class="drawer-head">
+      <div><div class="drawer-brand">EVE PLAYER</div><div class="drawer-caption">NAVIGATION</div></div>
+      <button class="drawer-close" id="menu-close" aria-label="メニューを閉じる">×</button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="drawer-link" data-menu-target="home"><span class="drawer-icon">⌂</span><span><strong>HOME</strong><small>ホーム画面へ戻る</small></span></button>
+      <button class="drawer-link" data-menu-target="library"><span class="drawer-icon">♫</span><span><strong>SONG LIBRARY</strong><small>登録されている曲を一覧表示</small></span></button>
+      <button class="drawer-link" data-menu-target="history"><span class="drawer-icon">↶</span><span><strong>PLAY HISTORY</strong><small>最近再生した曲をもう一度聴く</small></span></button>
+    </nav>
+    <div class="drawer-note">A RANDOM MUSIC JOURNEY</div>
+  </aside>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -238,6 +279,25 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     $("home-screen").classList.toggle("active", name === "home");
     $("player-screen").classList.toggle("active", name === "player");
     window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function closeMenu() {
+    $("menu-backdrop").classList.remove("open");
+    $("menu-backdrop").setAttribute("aria-hidden", "true");
+    $("menu-open").setAttribute("aria-expanded", "false");
+  }
+  function openMenu() {
+    $("menu-backdrop").classList.add("open");
+    $("menu-backdrop").setAttribute("aria-hidden", "false");
+    $("menu-open").setAttribute("aria-expanded", "true");
+  }
+  function navigateMenu(target) {
+    closeMenu();
+    if (target === "home") { showScreen("home"); return; }
+    showScreen("player");
+    requestAnimationFrame(() => {
+      const section = target === "library" ? $("library-panel") : $("history-panel");
+      section.scrollIntoView({behavior:"smooth",block:"start"});
+    });
   }
   function setTheme(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
@@ -437,6 +497,16 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     save(); renderSongs(); $("video-input").value = "";
     showToast("ライブラリに追加しました");
   }
+
+  $("menu-open").addEventListener("click", openMenu);
+  $("menu-close").addEventListener("click", closeMenu);
+  $("menu-backdrop").addEventListener("click", event => {
+    if (event.target === $("menu-backdrop")) closeMenu();
+  });
+  document.querySelectorAll("[data-menu-target]").forEach(button => {
+    button.addEventListener("click", () => navigateMenu(button.dataset.menuTarget));
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
 
   $("start-button").addEventListener("click", () => {
     if (!songs.length) { showToast("再生できる曲がありません"); return; }
