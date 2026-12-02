@@ -1,11 +1,11 @@
-EVE PLAYER v4.0
+EVE PLAYER v4.1
 
 【内容】
 - index.html : プレイヤー本体
 - data/songs.json : 初期楽曲データ
 - manifest.webmanifest / sw.js / icons : PWA・オフライン用シェル
 
-【v4.0 追加機能】
+【v4.1 追加機能】
 - キーボードショートカット：Spaceで再生/一時停止、←で前の曲、→で次の曲
 - 入力欄・検索欄・ボタンなどの操作中はショートカットを抑制し、文字入力や画面操作を妨げない設計
 

@@ -334,6 +334,51 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 .mini-expand{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:15px}.mini-btn{flex-shrink:0}
 @media(max-width:560px){.expanded-card{padding:20px;border-radius:22px}.expanded-art{width:min(270px,72vw)}.expanded-title{font-size:16px}.expanded-controls{gap:16px}}
 
+
+/* v4.1 responsive layout and player sizing fixes */
+.app-shell, .panel, .player-grid, .side-column, .now-panel, .side-panel { min-width:0; }
+.player-heading, .now-top { flex-wrap:wrap; }
+.panel-count, .status { overflow-wrap:anywhere; }
+.song-info, .song-title, .history-row, .song-row, .queue-row { min-width:0; }
+.song-info { overflow-wrap:anywhere; }
+.setting-item { min-width:0; }
+.setting-copy { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:760px) {
+  .settings-grid { grid-template-columns:minmax(0,1fr); }
+  .now-panel { padding:14px; }
+  .now-top { align-items:flex-start; }
+  .player-heading { align-items:flex-start; }
+  .side-column { min-width:0; }
+  .content-page .library-panel { padding:16px; }
+  .page-heading { min-width:0; }
+}
+@media(max-width:560px) {
+  .video-frame { width:min(100%, 280px); margin:14px auto 0; }
+  .controls { gap:9px; }
+  .control-btn { width:40px; height:40px; }
+  .control-btn.main { width:50px; height:50px; }
+  .now-title { font-size:14px; }
+  .mini-player { width:calc(100% - 20px); }
+  .mini-controls { gap:5px; }
+  .mini-expand { width:31px; height:31px; }
+  .expanded-player { padding:12px; }
+  .expanded-card { width:100%; max-height:calc(100dvh - 24px); padding:16px; }
+  .expanded-art { width:min(230px, 64vw); margin-bottom:18px; }
+  .expanded-top { margin-bottom:14px; letter-spacing:.14em; }
+  .expanded-title { overflow-wrap:anywhere; }
+}
+@media(max-width:380px) {
+  .app-shell { width:calc(100% - 20px); }
+  .topbar { gap:10px; }
+  .brand-name { letter-spacing:.18em; }
+  .menu-trigger { padding:8px 10px; font-size:9px; }
+  .now-panel { padding:11px; }
+  .player-message { font-size:9px; }
+  .mini-player { gap:6px; padding:8px; }
+  .mini-disc { width:30px; height:30px; flex-basis:30px; }
+  .mini-btn { width:29px; height:29px; }
+}
+
 </style>
 </head>
 <body>
@@ -1411,16 +1456,17 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeMenu(); if ($("confirm-backdrop").classList.contains("open")) closeConfirm(); if ($("song-actions-backdrop").classList.contains("open")) closeSongActions(); } });
 
-  // Global playback shortcuts. Never hijack typing, form controls, or focused UI controls.
+  // Global playback shortcuts. Capture early so Space does not scroll the page
+  // when focus is on a non-text control. Text entry remains untouched.
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target;
     const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
-    const typingOrControl = tag === "input" || tag === "textarea" || tag === "select" ||
-      (target && (target.isContentEditable || target.closest("[contenteditable='true'], [role='textbox'], button, a, [role='button'], .eve-select-menu")));
-    if (typingOrControl) return;
+    const typing = tag === "input" || tag === "textarea" || tag === "select" ||
+      (target && (target.isContentEditable || target.closest("[contenteditable='true'], [role='textbox']")));
+    if (typing) return;
     if ($("menu-backdrop").classList.contains("open") || $("confirm-backdrop").classList.contains("open") || $("song-actions-backdrop").classList.contains("open")) return;
-    if (event.code === "Space") {
+    if (event.code === "Space" || event.key === " ") {
       event.preventDefault();
       togglePlayback();
     } else if (event.key === "ArrowLeft") {
@@ -1430,7 +1476,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       event.preventDefault();
       playNextTrack();
     }
-  });
+  }, true);
 
   $("start-button").addEventListener("click", () => {
     randomPool = null;
