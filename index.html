@@ -121,6 +121,18 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .remove-btn { border:0; color:#b7bbca; background:transparent; cursor:pointer; font-size:10px; padding:5px; }
 .remove-btn:hover { color:#ff9d9d; }
 .library-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:300px; overflow:auto; }
+.content-page { padding-top:42px; min-height:calc(100vh - 150px); }
+.page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+.page-heading h2 { margin:0; font-size:clamp(23px,4vw,34px); font-weight:500; letter-spacing:.12em; }
+.page-description { color:var(--muted); font-size:11px; margin:9px 0 0; }
+.page-count { color:var(--accent); font-size:10px; letter-spacing:.15em; white-space:nowrap; }
+.content-page .library-panel { margin-top:0; padding:22px; }
+.content-page .library-list { max-height:none; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.content-page .list { max-height:none; }
+.content-page .history-row { cursor:pointer; }
+.content-page .history-list-page { display:flex; flex-direction:column; gap:8px; }
+.content-page .history-row { padding:14px; }
+.page-back { margin-bottom:22px; }
 .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,15px); opacity:0; pointer-events:none; padding:11px 16px; border:1px solid var(--line); border-radius:999px; background:#191d2b; color:var(--text); font-size:11px; transition:.25s; z-index:5; }
 .toast.show { opacity:1; transform:translate(-50%,0); }
 .footer { text-align:center; color:#666d80; font-size:9px; letter-spacing:.12em; margin-top:35px; }
@@ -136,7 +148,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
  .player-grid { grid-template-columns:1fr; }
  .side-column { display:grid; grid-template-columns:1fr 1fr; }
  .side-panel { min-height:150px; }
- .library-list { grid-template-columns:1fr; }
+ .library-list,.content-page .library-list { grid-template-columns:1fr; }
+ .content-page { padding-top:28px; }
+ .page-heading { align-items:flex-start; flex-direction:column; }
 }
 @media(max-width:420px) {
  .side-column { grid-template-columns:1fr; }
@@ -199,26 +213,26 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
             </div>
             <p class="player-message" id="player-message">曲の再生中に終了すると、自動で次の曲へ進みます。</p>
           </section>
-          <div class="side-column">
-            <section class="panel side-panel" id="history-panel">
-              <h2 class="panel-title">PLAY HISTORY <span class="panel-count">LAST 20</span></h2>
-              <div class="list" id="history-list"><div class="empty">再生履歴はまだありません。</div></div>
-            </section>
-            <section class="panel side-panel">
-              <h2 class="panel-title">PLAY QUEUE <span class="panel-count" id="queue-count">0 TRACKS</span></h2>
-              <p class="empty">登録された楽曲からランダムに次の曲を選びます。現在の曲と同じ動画は、ほかに候補がある場合は連続しません。</p>
-            </section>
-          </div>
         </div>
-        <section class="panel library-panel" id="library-panel">
-          <h2 class="panel-title">YOUR LIBRARY <span class="panel-count" id="song-count">0 TRACKS</span></h2>
-          <form class="add-form" id="add-form">
-            <input id="video-input" type="text" placeholder="YouTube URL または動画IDを追加" autocomplete="off">
-            <button type="submit">＋ ADD TRACK</button>
-          </form>
-          <div class="library-list" id="song-list"></div>
-        </section>
       </div>
+    </section>
+
+    <section class="screen content-page" id="library-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>SONG LIBRARY</h2><p class="page-description">登録されている楽曲を一覧で確認・再生できます。</p></div><span class="page-count" id="song-count">0 TRACKS</span></div>
+      <section class="panel library-panel">
+        <form class="add-form" id="add-form">
+          <input id="video-input" type="text" placeholder="YouTube URL または動画IDを追加" autocomplete="off">
+          <button type="submit">＋ ADD TRACK</button>
+        </form>
+        <div class="library-list" id="song-list"></div>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="history-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">RECENTLY PLAYED</p><h2>PLAY HISTORY</h2><p class="page-description">最近再生した20曲。曲を選ぶともう一度再生できます。</p></div><span class="page-count">LAST 20 TRACKS</span></div>
+      <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
   <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER</footer>
@@ -276,8 +290,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2500);
   }
   function showScreen(name) {
-    $("home-screen").classList.toggle("active", name === "home");
-    $("player-screen").classList.toggle("active", name === "player");
+    ["home","player","library","history"].forEach(screen => {
+      $(`${screen}-screen`).classList.toggle("active", name === screen);
+    });
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function closeMenu() {
@@ -292,12 +307,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   }
   function navigateMenu(target) {
     closeMenu();
-    if (target === "home") { showScreen("home"); return; }
-    showScreen("player");
-    requestAnimationFrame(() => {
-      const section = target === "library" ? $("library-panel") : $("history-panel");
-      section.scrollIntoView({behavior:"smooth",block:"start"});
-    });
+    showScreen(target);
   }
   function setTheme(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
@@ -329,7 +339,6 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   }
   function renderSongs() {
     $("song-count").textContent = `${songs.length} TRACKS`;
-    $("queue-count").textContent = `${songs.length} TRACKS`;
     $("home-track-count").textContent = `${songs.length} YOUTUBE TRACKS`;
     const root = $("song-list");
     root.replaceChildren();
@@ -338,7 +347,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       return;
     }
     songs.forEach((song,index) => {
-      const row = document.createElement("div"); row.className = "song-row";
+      const row = document.createElement("div"); row.className = "song-row"; row.style.cursor = "pointer";
       const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
       const info = document.createElement("div"); info.className = "song-info";
       const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "YouTube track";
@@ -348,7 +357,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         songs = songs.filter(item => item.id !== song.id);
         save(); renderSongs(); showToast("ライブラリから削除しました");
       });
-      info.append(title,id); row.append(number,info,remove); root.append(row);
+      info.append(title,id); row.append(number,info,remove);
+      row.addEventListener("click", event => { if (event.target !== remove) playTrack(song.id,song.title,true); });
+      root.append(row);
     });
   }
   function renderHistory() {
@@ -516,6 +527,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   });
   $("add-form").addEventListener("submit",event => { event.preventDefault(); addTrack($("video-input").value); });
   $("back-button").addEventListener("click",() => showScreen("home"));
+  document.querySelectorAll("[data-go-home]").forEach(button => button.addEventListener("click",() => showScreen("home")));
   $("brand-home").addEventListener("click",() => showScreen("home"));
   $("next-button").addEventListener("click",playRandom);
   $("play-pause-button").addEventListener("click",togglePlayback);
