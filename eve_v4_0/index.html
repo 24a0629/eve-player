@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#11131d">
+<meta name="description" content="EVE PLAYER - ランダム連続再生ミュージックプレイヤー">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/eve-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/eve-icon-192.png">
+<title>EVE PLAYER</title>
+<style>
+:root {
+  color-scheme: dark;
+  --accent: #8e9dff;
+  --accent-rgb: 142,157,255;
+  --glow: rgba(142,157,255,.22);
+  --bg: #0b0d14;
+  --panel: rgba(22,25,38,.76);
+  --line: rgba(255,255,255,.1);
+  --muted: #9298aa;
+  --text: #f4f5fb;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  font-family: Inter, "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 5%, var(--glow), transparent 42%),
+    radial-gradient(ellipse at 85% 80%, rgba(55,69,112,.12), transparent 38%),
+    linear-gradient(145deg,#0b0d14 0%,#111522 55%,#0b0d14 100%);
+  transition: background .35s ease;
+}
+button, input { font: inherit; }
+kbd { display:inline-block; padding:2px 6px; margin:0 2px; border:1px solid var(--line); border-radius:5px; background:rgba(255,255,255,.06); color:var(--text); font:inherit; font-size:.9em; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.app-shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 26px 0 54px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:18px; }
+.brand { display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; border:0; background:none; cursor:pointer; padding:0; }
+.brand-mark { width:38px; height:38px; position:relative; display:grid; place-items:center; }
+.brand-mark:before { content:""; width:24px; height:24px; border:1.5px solid var(--accent); border-radius:50%; box-shadow:0 0 22px var(--glow); }
+.brand-mark:after { content:""; position:absolute; width:36px; height:1px; background:var(--accent); transform:rotate(-42deg); opacity:.9; }
+.brand-name { font-size:12px; letter-spacing:.28em; font-weight:700; }
+.top-label { color:var(--muted); font-size:10px; letter-spacing:.22em; }
+.topbar-actions { display:flex; align-items:center; gap:16px; }
+.menu-trigger { display:flex; align-items:center; gap:9px; border:1px solid var(--line); border-radius:999px; padding:9px 14px; color:#dce0ef; background:rgba(255,255,255,.035); cursor:pointer; font-size:10px; letter-spacing:.16em; transition:border-color .2s,background .2s; }
+.menu-trigger:hover { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.08); }
+.menu-glyph { display:flex; flex-direction:column; gap:4px; width:15px; }
+.menu-glyph i { display:block; height:1px; width:15px; background:var(--accent); box-shadow:0 0 8px var(--glow); }
+.drawer-backdrop { position:fixed; inset:0; z-index:20; background:rgba(2,4,10,.68); opacity:0; visibility:hidden; transition:opacity .25s,visibility .25s; backdrop-filter:blur(5px); }
+.drawer-backdrop.open { opacity:1; visibility:visible; }
+.menu-drawer { position:absolute; top:0; right:0; height:100%; width:min(340px,88vw); padding:28px 22px; background:linear-gradient(160deg,rgba(24,29,46,.98),rgba(10,13,23,.99)); border-left:1px solid var(--line); box-shadow:-20px 0 60px rgba(0,0,0,.35); transform:translateX(102%); transition:transform .28s ease; }
+.drawer-backdrop.open .menu-drawer { transform:translateX(0); }
+.drawer-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:22px; border-bottom:1px solid var(--line); }
+.drawer-brand { font-size:11px; font-weight:700; letter-spacing:.25em; }
+.drawer-caption { color:var(--muted); font-size:9px; letter-spacing:.2em; margin-top:7px; }
+.drawer-close { width:34px; height:34px; border:1px solid var(--line); border-radius:50%; background:rgba(255,255,255,.04); cursor:pointer; font-size:17px; }
+.drawer-nav { display:flex; flex-direction:column; gap:8px; padding-top:20px; }
+.drawer-link { display:flex; align-items:center; gap:14px; width:100%; border:1px solid transparent; border-radius:12px; padding:14px 13px; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.drawer-link:hover { border-color:rgba(var(--accent-rgb),.35); background:rgba(var(--accent-rgb),.08); }
+.drawer-icon { width:28px; color:var(--accent); text-align:center; font-size:17px; }
+.drawer-link strong { display:block; font-size:11px; font-weight:600; letter-spacing:.1em; }
+.drawer-link small { display:block; color:var(--muted); font-size:9px; margin-top:4px; }
+.drawer-note { position:absolute; bottom:25px; left:22px; color:#737b91; font-size:9px; letter-spacing:.12em; }
+.screen { display:none; }
+.screen.active { display:block; animation:appear .5s ease both; }
+@keyframes appear { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+.home-hero { min-height: min(650px, calc(100vh - 120px)); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:50px 0 36px; position:relative; }
+.orbit-art { width:190px; height:190px; position:relative; margin-bottom:36px; filter:drop-shadow(0 0 35px var(--glow)); }
+.orbit-art .planet { position:absolute; width:112px; height:112px; left:39px; top:35px; border:1px solid rgba(var(--accent-rgb),.8); border-radius:50%; background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.18),transparent 26%),linear-gradient(135deg,rgba(var(--accent-rgb),.18),rgba(13,17,30,.1) 65%); }
+.orbit-art .ring { position:absolute; width:188px; height:58px; left:1px; top:64px; border:1px solid rgba(var(--accent-rgb),.75); border-radius:50%; transform:rotate(-32deg); }
+.orbit-art .star { position:absolute; width:6px; height:6px; border-radius:50%; background:var(--accent); right:17px; top:35px; box-shadow:0 0 16px var(--accent); }
+.orbit-art .spark { position:absolute; width:3px; height:3px; background:#fff; left:21px; bottom:39px; border-radius:50%; opacity:.8; }
+.eyebrow { color:var(--accent); letter-spacing:.34em; font-size:10px; margin:0 0 15px; }
+h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margin:0 0 14px; padding-left:.2em; }
+.hero-sub { color:var(--muted); letter-spacing:.24em; font-size:10px; margin:0 0 36px; }
+.primary-btn { border:1px solid rgba(var(--accent-rgb),.65); background:linear-gradient(120deg,rgba(var(--accent-rgb),.2),rgba(var(--accent-rgb),.07)); border-radius:999px; padding:15px 34px; min-width:190px; cursor:pointer; letter-spacing:.16em; box-shadow:0 0 30px var(--glow); transition:transform .2s,background .2s; }
+.primary-btn:hover { transform:translateY(-2px); background:rgba(var(--accent-rgb),.24); }
+.track-total { color:var(--muted); font-size:11px; margin-top:18px; letter-spacing:.12em; }
+.theme-panel { position:absolute; bottom:4px; display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid var(--line); border-radius:999px; background:rgba(10,12,20,.55); }
+.theme-label { color:var(--muted); font-size:9px; letter-spacing:.15em; }
+.swatches { display:flex; gap:8px; align-items:center; }
+.swatch { width:17px; height:17px; border-radius:50%; border:1px solid rgba(255,255,255,.35); cursor:pointer; padding:0; }
+.swatch[aria-pressed="true"] { outline:1px solid white; outline-offset:3px; }
+.color-input { width:22px; height:22px; padding:0; border:0; background:none; cursor:pointer; }
+.color-input::-webkit-color-swatch-wrapper { padding:0; }
+.color-input::-webkit-color-swatch { border:1px solid rgba(255,255,255,.5); border-radius:50%; }
+.player-layout { padding-top:48px; }
+.player-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; }
+.back-btn,.subtle-btn { border:1px solid var(--line); border-radius:999px; padding:9px 14px; background:rgba(255,255,255,.035); cursor:pointer; font-size:11px; color:#dce0ef; }
+.back-btn:hover,.subtle-btn:hover { border-color:rgba(var(--accent-rgb),.6); }
+.player-heading .eyebrow { margin:0; }
+.player-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr); gap:18px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; backdrop-filter:blur(18px); }
+.now-panel { padding:18px; }
+.now-top { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:14px; }
+.status { color:var(--accent); font-size:9px; letter-spacing:.18em; }
+.now-title { font-size:16px; line-height:1.6; font-weight:600; overflow-wrap:anywhere; }
+.now-category { color:var(--muted); font-size:10px; margin-top:5px; }
+.video-frame { width:100%; aspect-ratio:16/9; background:#05060a; border-radius:12px; overflow:hidden; margin-top:16px; }
+#youtube-player, #niconico-player { width:100%; height:100%; border:0; }
+#niconico-player { display:none; }
+.controls { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; }
+.control-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.04); cursor:pointer; font-size:16px; }
+.control-btn.main { width:54px; height:54px; color:#0c1020; background:var(--accent); border-color:var(--accent); font-size:19px; box-shadow:0 0 24px var(--glow); }
+.control-btn:hover { transform:translateY(-1px); border-color:var(--accent); }
+.player-message { min-height:18px; color:var(--muted); font-size:10px; text-align:center; margin:13px 0 0; line-height:1.7; }
+.error-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.error-actions[hidden]{display:none}
+.error-actions button{border:1px solid rgba(var(--accent-rgb),.4);border-radius:9px;background:rgba(var(--accent-rgb),.1);color:var(--text);padding:8px 12px;font-size:10px;cursor:pointer}
+.error-actions button:hover{background:rgba(var(--accent-rgb),.2)}
+.side-column { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.side-panel { padding:17px; min-height:180px; }
+.panel-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 14px; font-size:11px; letter-spacing:.16em; }
+.panel-count { color:var(--muted); font-size:9px; }
+.list { display:flex; flex-direction:column; gap:7px; max-height:290px; overflow:auto; }
+.empty { color:var(--muted); font-size:11px; line-height:1.8; padding:12px 0; }
+.history-row,.song-row { display:flex; align-items:center; gap:10px; width:100%; border:1px solid transparent; border-radius:10px; padding:9px; background:rgba(255,255,255,.025); text-align:left; min-width:0; }
+.history-row { cursor:pointer; }
+.history-row:hover { border-color:rgba(var(--accent-rgb),.45); background:rgba(var(--accent-rgb),.07); }
+.song-index { color:var(--accent); font-size:10px; font-variant-numeric:tabular-nums; }
+.song-info { flex:1; min-width:0; }
+.song-title { display:block; font-size:11px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.song-id { display:block; color:var(--muted); font-size:9px; margin-top:2px; }
+.library-panel { margin-top:18px; padding:18px; }
+.add-form { display:flex; gap:8px; margin-bottom:14px; }
+.add-form input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px 12px; font-size:11px; }
+.add-form button { border:1px solid rgba(var(--accent-rgb),.5); border-radius:9px; background:rgba(var(--accent-rgb),.12); padding:0 15px; cursor:pointer; font-size:11px; }
+.favorite-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,.22); border-radius:8px; background:rgba(255,255,255,.035); color:var(--text); cursor:pointer; font-size:20px; line-height:1; padding:5px 9px; transition:transform .18s,background .18s,color .18s; }
+.favorite-btn:hover { background:rgba(255,255,255,.10); transform:scale(1.06); }
+.favorite-btn.active { color:#fff; background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.55); text-shadow:0 0 12px rgba(255,255,255,.28); }
+.favorite-btn[aria-pressed="true"] { color:#fff; background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.55); text-shadow:0 0 12px rgba(255,255,255,.28); }
+.favorite-btn { transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s,color .2s; }
+.favorite-btn:active { transform:scale(.84); }
+.song-actions-btn { flex:0 0 auto; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.045); color:var(--text); cursor:pointer; padding:7px 11px; font-size:10px; white-space:nowrap; transition:background .2s,border-color .2s; }
+.song-actions-btn:hover { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.12); }
+.swipe-container { position:relative; overflow:hidden; border-radius:10px; background:transparent; min-width:0; }
+.swipe-delete-action { position:absolute; inset:0 0 0 auto; width:88px; display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; border:0; background:linear-gradient(145deg,#d94c61,#9f263e); color:white; font-size:10px; letter-spacing:.08em; cursor:pointer; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .16s ease,visibility .16s ease; }
+.swipe-container.swipe-revealed .swipe-delete-action { opacity:1; visibility:visible; pointer-events:auto; }
+.swipe-delete-action span:first-child { font-size:17px; line-height:1; }
+.song-row.swipe-delete-enabled { position:relative; z-index:1; touch-action:pan-y; user-select:none; transform:translateX(0); transition:transform .42s cubic-bezier(.22,.78,.18,1),background .2s,border-color .2s; will-change:transform; }
+.song-row.swipe-delete-enabled.swipe-ready { transform:translateX(-88px); border-color:rgba(255,105,155,.65); background:rgba(255,105,155,.10); }
+.playlist-form { display:flex; gap:8px; margin-bottom:16px; }
+.playlist-form input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px 12px; font-size:11px; }
+.playlist-form button,.playlist-add-btn,.playlist-remove-btn { border:1px solid rgba(var(--accent-rgb),.5); border-radius:9px; background:rgba(var(--accent-rgb),.12); padding:9px 12px; cursor:pointer; font-size:10px; }
+.playlist-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.playlist-card { border:1px solid var(--line); border-radius:13px; padding:15px; background:rgba(255,255,255,.025); min-width:0; }
+.playlist-card h3 { margin:0 0 7px; font-size:13px; font-weight:600; }
+.playlist-card p { color:var(--muted); font-size:10px; margin:0 0 13px; }
+.playlist-card-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.playlist-card-actions button { border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.04); padding:7px 10px; cursor:pointer; font-size:9px; }
+.playlist-detail-list { display:flex; flex-direction:column; gap:7px; }
+.playlist-track-row { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.025); }
+.playlist-track-row .song-info { flex:1; min-width:0; }
+.playlist-add-btn { flex:0 0 auto; padding:7px 10px; font-size:10px; }
+.playlist-remove-btn { flex:0 0 auto; border-color:rgba(255,105,155,.3); background:rgba(255,105,155,.07); color:#ff9abd; }
+.playlist-detail-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px; }
+.playlist-detail-actions button { border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.04); padding:9px 13px; cursor:pointer; font-size:10px; }
+@media(max-width:760px) { .playlist-grid { grid-template-columns:1fr; } }
+
+.swipe-hint { color:var(--muted); font-size:9px; margin:0 0 10px; }
+.favorite-actions { margin-bottom:16px; }
+.favorite-actions .primary-btn { min-width:0; padding:12px 20px; font-size:10px; }
+.remove-btn { border:0; color:#b7bbca; background:transparent; cursor:pointer; font-size:10px; padding:5px; }
+.remove-btn:hover { color:#ff9d9d; }
+.library-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:300px; overflow:auto; }
+.search-tools { display:flex; flex-direction:column; gap:11px; margin:0 0 15px; }
+.search-input-wrap { position:relative; }
+.search-input-wrap input { width:100%; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.22); color:var(--text); padding:12px 42px 12px 14px; font-size:12px; }
+.search-input-wrap input::placeholder { color:#747c91; }
+.search-clear { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:pointer; font-size:17px; }
+.search-clear:hover { color:var(--text); background:rgba(255,255,255,.08); }
+.platform-filters { display:flex; flex-wrap:wrap; gap:7px; }
+.filter-chip { border:1px solid var(--line); border-radius:999px; padding:7px 12px; background:rgba(255,255,255,.025); color:var(--muted); cursor:pointer; font-size:10px; letter-spacing:.05em; }
+.filter-chip.active { border-color:rgba(var(--accent-rgb),.7); background:rgba(var(--accent-rgb),.13); color:var(--text); }
+.search-summary { color:var(--muted); font-size:10px; margin:0 0 10px; }
+.content-page { padding-top:42px; min-height:calc(100vh - 150px); }
+.page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+.page-heading h2 { margin:0; font-size:clamp(23px,4vw,34px); font-weight:500; letter-spacing:.12em; }
+.page-description { color:var(--muted); font-size:11px; margin:9px 0 0; }
+.page-count { color:var(--accent); font-size:10px; letter-spacing:.15em; white-space:nowrap; }
+.content-page .library-panel { margin-top:0; padding:22px; }
+.content-page .library-list { max-height:none; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.content-page .list { max-height:none; }
+.content-page .history-row { cursor:pointer; }
+.content-page .history-list-page { display:flex; flex-direction:column; gap:8px; }
+.content-page .history-row { padding:14px; }
+.page-back { margin-bottom:22px; }
+.song-detail-card { padding:clamp(22px,5vw,42px); text-align:center; }
+.song-detail-orbit { width:104px; height:104px; margin:4px auto 24px; border:1px solid rgba(var(--accent-rgb),.7); border-radius:50%; position:relative; box-shadow:0 0 36px var(--glow); }
+.song-detail-orbit:after { content:""; position:absolute; width:132px; height:38px; left:-15px; top:32px; border:1px solid var(--accent); border-radius:50%; transform:rotate(-32deg); }
+.song-detail-title { font-size:clamp(19px,4vw,28px); line-height:1.6; overflow-wrap:anywhere; margin:0 0 10px; }
+.song-detail-meta { color:var(--muted); font-size:11px; line-height:1.9; overflow-wrap:anywhere; }
+.song-detail-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-top:25px; }
+.song-detail-actions button { border:1px solid var(--line); border-radius:999px; padding:11px 16px; background:rgba(255,255,255,.05); cursor:pointer; font-size:10px; }
+.song-detail-actions .detail-play { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.16); }
+  .song-edit-form { max-width:520px; margin:22px auto 0; padding:18px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.025); text-align:left; }
+  .song-edit-form[hidden] { display:none; }
+  .song-edit-form label { display:block; margin:0 0 12px; color:var(--muted); font-size:10px; }
+  .song-edit-form input { display:block; width:100%; margin-top:6px; padding:11px 12px; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.22); color:var(--text); font:inherit; font-size:12px; }
+  .song-edit-form .edit-note { margin:0 0 12px; color:var(--muted); font-size:10px; line-height:1.7; }
+  .song-edit-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .song-edit-actions button { flex:1; min-height:38px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.05); color:var(--text); cursor:pointer; }
+  .song-edit-actions button[type=submit] { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.16); }
+.action-backdrop { position:fixed; inset:0; z-index:55; display:none; place-items:center; padding:20px; background:rgba(2,4,10,.72); backdrop-filter:blur(8px); }
+.action-backdrop.open { display:grid; animation:appear .18s ease both; }
+.action-card { width:min(380px,100%); padding:23px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(155deg,#20263a,#10131f); box-shadow:0 22px 70px rgba(0,0,0,.5); }
+.action-card h3 { margin:0 0 8px; font-size:14px; }
+.action-card p { color:var(--muted); font-size:11px; line-height:1.7; margin:0 0 16px; }
+.action-card button,.action-card select { width:100%; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:11px 13px; background:#171c2b; color:var(--text); cursor:pointer; font-size:11px; }
+.action-card .action-primary { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.16); }
+.action-card .action-cancel { background:transparent; color:var(--muted); }
+.toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,15px); opacity:0; pointer-events:none; padding:11px 16px; border:1px solid var(--line); border-radius:999px; background:#191d2b; color:var(--text); font-size:11px; transition:.25s; z-index:5; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.queue-panel { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+.queue-list { display:flex; flex-direction:column; gap:6px; max-height:210px; overflow:auto; }
+.queue-row { display:flex; align-items:center; gap:9px; padding:8px 9px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.025); position:relative; transition:transform .18s,border-color .18s,background .18s; touch-action:pan-y; user-select:none; }
+.queue-row.queue-dragging { opacity:.45; border-color:rgba(var(--accent-rgb),.8); }
+.queue-row.queue-drop-target { border-color:rgba(var(--accent-rgb),.75); background:rgba(var(--accent-rgb),.12); }
+.queue-row.queue-swiping { transition:none; background:rgba(255,105,155,.12); border-color:rgba(255,105,155,.6); }
+.queue-row .song-info { flex:1; min-width:0; }
+.queue-order-controls { display:flex; flex-direction:column; gap:2px; }
+.queue-move { width:25px; height:20px; border:1px solid var(--line); border-radius:6px; background:rgba(255,255,255,.035); color:var(--muted); cursor:pointer; font-size:10px; line-height:1; padding:0; transition:background .18s,color .18s,border-color .18s; }
+.queue-move:hover:not(:disabled) { color:var(--text); border-color:rgba(var(--accent-rgb),.6); background:rgba(var(--accent-rgb),.13); }
+.queue-move:disabled { opacity:.22; cursor:default; }
+.queue-remove { border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; padding:4px 7px; }
+.queue-clear { margin-top:9px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); padding:7px 11px; font-size:9px; letter-spacing:.1em; cursor:pointer; }
+.confirm-backdrop { position:fixed; inset:0; z-index:50; display:none; place-items:center; padding:20px; background:rgba(2,4,10,.72); backdrop-filter:blur(8px); }
+.confirm-backdrop.open { display:grid; animation:appear .18s ease both; }
+.confirm-card { width:min(360px,100%); padding:24px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(155deg,#20263a,#10131f); box-shadow:0 22px 70px rgba(0,0,0,.5); }
+.confirm-card h3 { margin:0 0 10px; font-size:14px; font-weight:600; }
+.confirm-card p { color:var(--muted); font-size:11px; line-height:1.8; margin:0 0 20px; overflow-wrap:anywhere; }
+.confirm-actions { display:flex; justify-content:flex-end; gap:9px; }
+.confirm-actions button { border:1px solid var(--line); border-radius:999px; padding:9px 15px; background:rgba(255,255,255,.05); cursor:pointer; font-size:10px; }
+.confirm-actions .danger { border-color:rgba(255,100,120,.5); background:rgba(190,50,70,.25); color:#fff; }
+.footer { text-align:center; color:#666d80; font-size:9px; letter-spacing:.12em; margin-top:35px; }
+@media(max-width:760px) {
+ .app-shell { width:min(100% - 26px,560px); padding-top:18px; }
+ .top-label { display:none; }
+ .topbar-actions { gap:0; }
+ .menu-trigger { padding:9px 12px; }
+ .home-hero { min-height:calc(100vh - 100px); padding-bottom:90px; }
+ .orbit-art { width:160px; height:160px; transform:scale(.85); margin-bottom:20px; }
+ .theme-panel { bottom:8px; }
+ .player-layout { padding-top:28px; }
+ .player-grid { grid-template-columns:1fr; }
+ .side-column { display:grid; grid-template-columns:1fr 1fr; }
+ .side-panel { min-height:150px; }
+ .library-list,.content-page .library-list { grid-template-columns:1fr; }
+ .content-page { padding-top:28px; }
+ .page-heading { align-items:flex-start; flex-direction:column; }
+}
+@media(max-width:420px) {
+ .side-column { grid-template-columns:1fr; }
+ .player-heading { align-items:flex-start; }
+ .add-form { flex-wrap:wrap; }
+ .add-form button { min-height:38px; }
+}
+
+.playback-settings { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:13px; background:rgba(255,255,255,.025); }
+.settings-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 13px; font-size:10px; letter-spacing:.16em; color:var(--text); }
+.settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.setting-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.12); }
+.setting-copy strong { display:block; font-size:10px; font-weight:600; }
+.setting-copy small { display:block; margin-top:4px; color:var(--muted); font-size:9px; line-height:1.5; }
+.setting-item select { max-width:145px; border:1px solid var(--line); border-radius:8px; padding:8px 25px 8px 9px; background:#171c2b; color:var(--text); font-size:10px; }
+.setting-item input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; flex:0 0 auto; }
+@media(max-width:520px) { .settings-grid { grid-template-columns:1fr; } }
+
+
+/* EVE PLAYER custom glass dropdowns */
+.select-native-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
+.eve-select{position:relative;display:inline-block;min-width:150px;max-width:100%;font-size:11px;z-index:4;}
+.eve-select-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 12px;border:1px solid rgba(170,185,255,.22);border-radius:11px;background:linear-gradient(145deg,rgba(43,51,76,.82),rgba(18,22,36,.94));color:var(--text);text-align:left;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.055),0 5px 18px rgba(0,0,0,.12);transition:border-color .25s,box-shadow .25s,background .25s;}
+.eve-select-trigger:hover,.eve-select.open .eve-select-trigger{border-color:rgba(142,157,255,.62);box-shadow:0 0 0 3px rgba(142,157,255,.08),0 7px 22px rgba(0,0,0,.2);}
+.eve-select-chevron{width:7px;height:7px;flex:0 0 7px;border-right:1.5px solid #bfc8ff;border-bottom:1.5px solid #bfc8ff;transform:rotate(45deg) translateY(-2px);transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+.eve-select.open .eve-select-chevron{transform:rotate(225deg) translate(-1px,-1px);}
+.eve-select-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);padding:5px;border:1px solid rgba(160,177,255,.22);border-radius:13px;background:linear-gradient(155deg,rgba(31,37,58,.97),rgba(12,16,28,.98));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 15px 40px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06);opacity:0;visibility:hidden;transform:translateY(-7px) scale(.985);transform-origin:top center;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;max-height:220px;overflow:auto;overscroll-behavior:contain;}
+.eve-select.open .eve-select-menu{opacity:1;visibility:visible;transform:translateY(0) scale(1);}
+.eve-select-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:#dce1f5;text-align:left;font-size:11px;cursor:pointer;transition:background .18s,color .18s,padding-left .18s;}
+.eve-select-option:hover,.eve-select-option:focus-visible{background:rgba(142,157,255,.12);color:#fff;padding-left:14px;outline:none;}
+.eve-select-option[aria-selected="true"]{background:linear-gradient(90deg,rgba(142,157,255,.19),rgba(142,157,255,.055));color:#fff;}
+.eve-select-check{color:#aebaff;font-size:12px;opacity:0;}.eve-select-option[aria-selected="true"] .eve-select-check{opacity:1;}
+.range-setting input[type="range"]{width:145px;accent-color:var(--accent);cursor:pointer}.settings-extra-grid{margin-top:10px}.settings-note{font-size:10px;margin-top:8px}
+.setting-item .eve-select{min-width:132px;width:145px;}
+.action-card .eve-select{width:100%;margin-top:8px;}
+@media(prefers-reduced-motion:reduce){.eve-select-trigger,.eve-select-chevron,.eve-select-menu,.eve-select-option{transition:none!important;}}
+
+
+.backup-description{color:var(--muted);font-size:10px;line-height:1.7;margin:10px 0 12px}
+.backup-actions{display:flex;flex-wrap:wrap;gap:8px}
+.backup-actions button,.backup-restore button{border:1px solid rgba(var(--accent-rgb),.42);border-radius:10px;background:rgba(var(--accent-rgb),.10);color:var(--text);padding:10px 13px;font-size:10px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.backup-actions button:hover,.backup-restore button:hover{background:rgba(var(--accent-rgb),.2);border-color:var(--accent)}
+.backup-actions button:active,.backup-restore button:active{transform:scale(.98)}
+.backup-restore{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025)}
+.backup-restore span{font-size:10px;color:var(--muted);line-height:1.5}
+.backup-restore[hidden]{display:none}
+@media(max-width:480px){.backup-restore{align-items:stretch;flex-direction:column}.backup-actions button{flex:1}}
+
+
+/* EVE mini player */
+.mini-player{position:fixed;z-index:18;left:50%;bottom:18px;transform:translateX(-50%) translateY(18px);width:min(720px,calc(100% - 28px));display:flex;align-items:center;gap:13px;padding:11px 14px;border:1px solid rgba(var(--accent-rgb),.38);border-radius:17px;background:rgba(13,16,27,.94);box-shadow:0 12px 45px rgba(0,0,0,.48),0 0 26px var(--glow);backdrop-filter:blur(18px);opacity:0;visibility:hidden;transition:opacity .22s,transform .22s,visibility .22s}
+.mini-player.visible{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+.mini-disc{width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(var(--accent-rgb),.6);border-radius:50%;display:grid;place-items:center;color:var(--accent);background:radial-gradient(circle,rgba(var(--accent-rgb),.22),rgba(255,255,255,.025));box-shadow:0 0 16px var(--glow);font-size:15px}
+.mini-meta{min-width:0;flex:1;cursor:pointer}
+.mini-kicker{font-size:8px;letter-spacing:.2em;color:var(--accent);margin-bottom:4px}
+.mini-title{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.mini-sub{font-size:8px;color:var(--muted);margin-top:3px}
+.mini-controls{display:flex;align-items:center;gap:7px}
+.mini-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:14px}
+.mini-btn.primary{background:var(--accent);color:#101321;border-color:var(--accent)}
+.mini-btn:hover{border-color:var(--accent)}
+body.has-mini-player .app-shell{padding-bottom:100px}
+@media(max-width:560px){.mini-player{bottom:10px;padding:9px 10px;gap:9px}.mini-disc{width:34px;height:34px;flex-basis:34px}.mini-btn{width:32px;height:32px}.mini-sub{display:none}body.has-mini-player .app-shell{padding-bottom:90px}}
+
+
+/* EVE PLAYER expanded now-playing view */
+.expanded-player{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,5,12,.88);backdrop-filter:blur(22px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.expanded-player.open{opacity:1;visibility:visible}
+.expanded-card{position:relative;width:min(520px,100%);max-height:calc(100dvh - 44px);overflow:auto;border:1px solid rgba(var(--accent-rgb),.34);border-radius:28px;padding:26px;background:linear-gradient(155deg,rgba(31,37,60,.97),rgba(10,13,24,.98));box-shadow:0 25px 90px rgba(0,0,0,.6),0 0 45px var(--glow);transform:translateY(14px) scale(.985);transition:transform .25s}
+.expanded-player.open .expanded-card{transform:none}
+.expanded-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;color:var(--accent);font-size:9px;letter-spacing:.22em}
+.expanded-close{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.05);cursor:pointer;font-size:18px}
+.expanded-art{width:min(330px,76vw);aspect-ratio:1;margin:0 auto 25px;border-radius:22px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(var(--accent-rgb),.28),transparent 48%),linear-gradient(145deg,#171d32,#080b14);border:1px solid rgba(var(--accent-rgb),.28);box-shadow:0 12px 45px rgba(0,0,0,.35),0 0 35px var(--glow)}
+.expanded-art img{width:100%;height:100%;object-fit:cover;display:none}.expanded-art img.loaded{display:block}.expanded-art-mark{font-size:70px;color:var(--accent);text-shadow:0 0 35px var(--glow)}
+.expanded-track{display:flex;align-items:center;gap:14px;margin-bottom:18px}.expanded-track-copy{min-width:0;flex:1}.expanded-title{font-size:19px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}.expanded-sub{font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:.12em}.expanded-fav{border:0;background:none;color:var(--accent);font-size:23px;cursor:pointer}
+.expanded-controls{display:flex;align-items:center;justify-content:center;gap:22px;padding:10px 0 4px}.expanded-controls button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.05);cursor:pointer;font-size:19px}.expanded-controls .expanded-main{width:62px;height:62px;background:var(--accent);color:#0c1020;border-color:var(--accent);font-size:23px;box-shadow:0 0 26px var(--glow)}
+.expanded-hint{text-align:center;color:var(--muted);font-size:9px;line-height:1.7;margin:15px 0 0}
+.mini-expand{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:15px}.mini-btn{flex-shrink:0}
+@media(max-width:560px){.expanded-card{padding:20px;border-radius:22px}.expanded-art{width:min(270px,72vw)}.expanded-title{font-size:16px}.expanded-controls{gap:16px}}
+
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="brand" id="brand-home" aria-label="ホームへ戻る">
+      <span class="brand-mark" aria-hidden="true"></span><span class="brand-name">EVE PLAYER</span>
+    </button>
+    <div class="topbar-actions">
+      <span class="top-label">A RANDOM MUSIC JOURNEY</span>
+      <button class="menu-trigger" id="menu-open" aria-label="メニューを開く" aria-expanded="false">
+        <span class="menu-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span>MENU</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen active" id="home-screen">
+      <div class="home-hero">
+        <div class="orbit-art" aria-hidden="true"><span class="planet"></span><span class="ring"></span><span class="star"></span><span class="spark"></span></div>
+        <p class="eyebrow">MUSIC LIBRARY / RANDOM PLAY</p>
+        <h1>EVE PLAYER</h1>
+        <p class="hero-sub">ランダムに、途切れずに。</p>
+        <button class="primary-btn" id="start-button">▶　PLAY RANDOM</button>
+        <div class="track-total" id="home-track-count">YOUTUBE + NICONICO TRACKS</div>
+        <div class="theme-panel" aria-label="テーマカラー">
+          <span class="theme-label">COLOR</span>
+          <div class="swatches">
+            <button class="swatch" data-color="#8e9dff" style="background:#8e9dff" aria-label="ブルー" aria-pressed="true"></button>
+            <button class="swatch" data-color="#d58cff" style="background:#d58cff" aria-label="パープル" aria-pressed="false"></button>
+            <button class="swatch" data-color="#70d8c2" style="background:#70d8c2" aria-label="ミント" aria-pressed="false"></button>
+            <button class="swatch" data-color="#f0a56e" style="background:#f0a56e" aria-label="オレンジ" aria-pressed="false"></button>
+            <input class="color-input" id="color-picker" type="color" value="#8e9dff" aria-label="好きな色を選択">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="player-screen">
+      <div class="player-layout">
+        <div class="player-heading">
+          <div><p class="eyebrow">NOW PLAYING</p><div class="now-title" id="now-title">曲を選択してください</div><div class="now-category" id="now-category">—</div></div>
+          <button class="back-btn" id="back-button">← HOME</button>
+        </div>
+        <div class="player-grid">
+          <section class="panel now-panel">
+            <div class="now-top"><span class="status" id="play-status">PLAYER STANDBY</span><span class="panel-count" id="player-platform-label">MULTI PLATFORM PLAYER</span></div>
+            <div class="video-frame"><div id="youtube-player"></div><iframe id="niconico-player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+            <div class="controls">
+              <button class="control-btn" id="prev-button" aria-label="ひとつ前の履歴">↶</button>
+              <button class="control-btn main" id="play-pause-button" aria-label="再生または一時停止">Ⅱ</button>
+              <button class="control-btn" id="next-button" aria-label="次の曲">↠</button>
+            </div>
+            <p class="player-message" style="text-align:center;margin-top:-8px">ショートカット：<kbd>Space</kbd> 再生/一時停止　<kbd>←</kbd> 前の曲　<kbd>→</kbd> 次の曲</p>
+            <section class="playback-settings" aria-label="再生設定">
+              <div class="settings-heading"><span>PLAYBACK SETTINGS</span><span class="panel-count">PREFERENCES</span></div>
+              <div class="settings-grid">
+                <label class="setting-item"><span class="setting-copy"><strong>自動で次の曲へ</strong><small>曲の終了後に次の曲を再生</small></span><input id="auto-next-toggle" type="checkbox" checked></label>
+                <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>現在の曲を指定回数くり返す</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="once">1曲リピート（1回）</option><option value="infinite">1曲リピート（無限）</option></select></label>
+              </div>
+              <div class="settings-grid settings-extra-grid">
+                <label class="setting-item"><span class="setting-copy"><strong>シャッフル</strong><small>次の曲をランダムに予約</small></span><input id="shuffle-toggle" type="checkbox" checked></label>
+                <label class="setting-item range-setting"><span class="setting-copy"><strong>音量</strong><small id="volume-value">80%</small></span><input id="volume-control" type="range" min="0" max="100" value="80" step="1"></label>
+                <label class="setting-item"><span class="setting-copy"><strong>再生速度</strong><small>YouTubeのみ対応</small></span><select id="speed-mode"><option value="1">1.0x</option><option value="0.75">0.75x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></label>
+              </div>
+              <p class="player-message settings-note">音量・速度の変更はYouTubeで利用できます。ニコニコ動画ではプレイヤー側の仕様により反映されない場合があります。</p>
+            </section>
+            <section class="playback-settings backup-panel" aria-label="保存とバックアップ">
+              <div class="settings-heading"><span>DATA & BACKUP</span><span class="panel-count">LOCAL DATA</span></div>
+              <p class="backup-description">お気に入り・プレイリスト・キュー・再生履歴・設定をJSONファイルに保存できます。</p>
+              <div class="backup-actions">
+                <button type="button" id="backup-export">↓　バックアップを書き出す</button>
+                <button type="button" id="backup-import-trigger">↑　バックアップを読み込む</button>
+                <input type="file" id="backup-import-file" accept=".json,application/json" hidden>
+              </div>
+              <div class="backup-restore" id="last-playback-restore" hidden>
+                <span id="last-playback-label">前回の曲を復元できます。</span>
+                <button type="button" id="restore-last-track">前回の曲を復元</button>
+              </div>
+            </section>
+            <p class="player-message" id="player-message">曲の再生中に終了すると、再生キューの次の曲へ進みます。</p>
+            <div class="error-actions" id="error-actions" hidden>
+              <button type="button" id="error-retry">↻　もう一度試す</button>
+              <button type="button" id="error-next">次の曲へ　↠</button>
+            </div>
+            <section class="queue-panel"><div class="panel-title"><span>UP NEXT</span><span class="panel-count" id="queue-count">0 TRACKS</span></div><div class="queue-list" id="queue-list"><div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div></div><button class="queue-clear" id="queue-clear" type="button">CLEAR QUEUE</button></section>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen content-page" id="library-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>SONG LIBRARY</h2><p class="page-description">登録されている楽曲を一覧で確認・再生できます。</p></div><span class="page-count" id="song-count">0 TRACKS</span></div>
+      <section class="panel library-panel">
+        <form class="add-form" id="add-form">
+          <input id="video-input" type="text" placeholder="YouTube / ニコニコ動画 URL または動画IDを追加" autocomplete="off">
+          <button type="submit">＋ ADD TRACK</button>
+        </form>
+        <div class="search-tools">
+          <div class="search-input-wrap">
+            <input id="song-search" type="search" placeholder="曲名・動画ID・カテゴリで検索" autocomplete="off" aria-label="曲を検索">
+            <button class="search-clear" id="search-clear" type="button" aria-label="検索をクリア" hidden>×</button>
+          </div>
+          <div class="platform-filters" role="group" aria-label="配信サービスで絞り込み">
+            <button class="filter-chip active" type="button" data-platform-filter="all" aria-pressed="true">ALL</button>
+            <button class="filter-chip" type="button" data-platform-filter="youtube" aria-pressed="false">YOUTUBE</button>
+            <button class="filter-chip" type="button" data-platform-filter="niconico" aria-pressed="false">NICONICO</button>
+          </div>
+        </div>
+        <p class="search-summary" id="search-summary" aria-live="polite"></p>
+        <p class="swipe-hint">曲をタップすると詳細画面へ。左スワイプで削除ボタンが現れます</p>
+        <div class="library-list" id="song-list"></div>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="favorites-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">YOUR FAVORITES</p><h2>FAVORITES</h2><p class="page-description">お気に入りに登録した曲をまとめて再生できます。</p></div><span class="page-count" id="favorite-count">0 TRACKS</span></div>
+      <section class="panel library-panel">
+        <div class="favorite-actions"><button class="primary-btn" id="play-favorites-button" type="button">▶　PLAY FAVORITES RANDOM</button></div>
+        <div class="library-list" id="favorite-list"></div>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="playlists-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">YOUR PLAYLISTS</p><h2>PLAYLISTS</h2><p class="page-description">気分やシーンに合わせて、自分だけの曲集を作成できます。</p></div><span class="page-count" id="playlist-count">0 PLAYLISTS</span></div>
+      <section class="panel library-panel">
+        <form class="playlist-form" id="playlist-create-form"><input id="playlist-name-input" maxlength="32" placeholder="プレイリスト名（例：作業用）" autocomplete="off"><button type="submit">＋ CREATE</button></form>
+        <div class="playlist-grid" id="playlist-grid"></div>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="playlist-detail-screen">
+      <button class="back-btn page-back" id="playlist-detail-back">← PLAYLISTS</button>
+      <div class="page-heading"><div><p class="eyebrow">PLAYLIST</p><h2 id="playlist-detail-title">PLAYLIST</h2><p class="page-description">このプレイリストに入っている曲。</p></div><span class="page-count" id="playlist-detail-count">0 TRACKS</span></div>
+      <section class="panel library-panel">
+        <div class="playlist-detail-actions"><button type="button" id="playlist-play-random">▶　PLAY RANDOM</button><button type="button" id="playlist-add-from-library">＋ ADD FROM LIBRARY</button></div>
+        <div class="playlist-detail-list" id="playlist-detail-list"></div>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="song-detail-screen">
+      <button class="back-btn page-back" id="song-detail-back">← BACK</button>
+      <div class="page-heading"><div><p class="eyebrow">TRACK INFORMATION</p><h2>SONG DETAIL</h2><p class="page-description">曲の情報を確認してから、再生などの操作を選べます。</p></div></div>
+      <section class="panel song-detail-card">
+        <div class="song-detail-orbit" aria-hidden="true"></div>
+        <h3 class="song-detail-title" id="detail-song-title">曲名</h3>
+        <div class="song-detail-meta" id="detail-song-meta"></div>
+        <div class="song-detail-actions">
+          <button class="detail-play" id="detail-play-button" type="button">▶　この曲を再生</button>
+          <button id="detail-queue-button" type="button">＋　再生キューに追加</button>
+          <button id="detail-playlist-button" type="button">▤　プレイリストに追加</button>
+          <button id="detail-favorite-button" type="button">♡　お気に入り</button>
+          <button id="detail-edit-button" type="button">✎　曲情報を編集</button>
+        </div>
+        <form class="song-edit-form" id="song-edit-form" hidden>
+          <label>曲名<input id="edit-song-title" type="text" maxlength="120" required></label>
+          <label>カテゴリ<input id="edit-song-category" type="text" maxlength="40" placeholder="カテゴリ未設定"></label>
+          <p class="edit-note">動画ID・配信サービスは変更できません。動画そのものを差し替える場合は、別の動画として追加してください。</p>
+          <div class="song-edit-actions"><button type="submit">変更を保存</button><button type="button" id="edit-song-cancel">キャンセル</button></div>
+        </form>
+      </section>
+    </section>
+
+    <section class="screen content-page" id="history-screen">
+      <button class="back-btn page-back" data-go-home>← HOME</button>
+      <div class="page-heading"><div><p class="eyebrow">RECENTLY PLAYED</p><h2>PLAY HISTORY</h2><p class="page-description">最近再生した20曲。曲を選ぶともう一度再生できます。</p></div><span class="page-count">LAST 20 TRACKS</span></div>
+      <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
+    </section>
+  </main>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.0</footer>
+</div>
+<div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
+  <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
+    <div class="drawer-head">
+      <div><div class="drawer-brand">EVE PLAYER</div><div class="drawer-caption">NAVIGATION</div></div>
+      <button class="drawer-close" id="menu-close" aria-label="メニューを閉じる">×</button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="drawer-link" data-menu-target="home"><span class="drawer-icon">⌂</span><span><strong>HOME</strong><small>ホーム画面へ戻る</small></span></button>
+      <button class="drawer-link" data-menu-target="library"><span class="drawer-icon">♫</span><span><strong>SONG LIBRARY</strong><small>登録されている曲を一覧表示</small></span></button>
+      <button class="drawer-link" data-menu-target="history"><span class="drawer-icon">↶</span><span><strong>PLAY HISTORY</strong><small>最近再生した曲をもう一度聴く</small></span></button>
+      <button class="drawer-link" data-menu-target="favorites"><span class="drawer-icon">♥</span><span><strong>FAVORITES</strong><small>お気に入りに登録した曲</small></span></button>
+      <button class="drawer-link" data-menu-target="playlists"><span class="drawer-icon">▤</span><span><strong>PLAYLISTS</strong><small>自分だけのプレイリストを管理</small></span></button>
+    </nav>
+    <div class="drawer-note">A RANDOM MUSIC JOURNEY</div>
+  </aside>
+</div>
+<div class="confirm-backdrop" id="confirm-backdrop" aria-hidden="true"><section class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title"><h3 id="confirm-title">曲を削除しますか？</h3><p id="confirm-message"></p><div class="confirm-actions"><button id="confirm-cancel" type="button">キャンセル</button><button class="danger" id="confirm-delete" type="button">削除する</button></div></section></div>
+<div class="action-backdrop" id="song-actions-backdrop" aria-hidden="true"><section class="action-card" role="dialog" aria-modal="true" aria-labelledby="song-actions-title"><h3 id="song-actions-title">曲を追加</h3><p id="song-actions-description">追加先を選んでください。</p><button class="action-primary" id="action-add-queue" type="button">＋　再生キューに追加</button><select id="action-playlist-select" aria-label="追加先プレイリスト"><option value="">プレイリストを選択</option></select><button id="action-add-playlist" type="button">▤　選択したプレイリストに追加</button><button class="action-cancel" id="action-cancel" type="button">閉じる</button></section></div>
+<div class="mini-player" id="mini-player" aria-label="ミニプレイヤー">
+  <div class="mini-disc" aria-hidden="true">♫</div>
+  <div class="mini-meta" id="mini-open-player" role="button" tabindex="0" aria-label="プレイヤー画面を開く">
+    <div class="mini-kicker">NOW PLAYING</div><div class="mini-title" id="mini-title">曲を選択してください</div><div class="mini-sub" id="mini-sub">EVE PLAYER</div>
+  </div>
+  <div class="mini-controls"><button class="mini-btn" id="mini-prev" type="button" aria-label="前の曲">↶</button><button class="mini-btn" id="mini-next" type="button" aria-label="次の曲">↠</button><button class="mini-btn primary" id="mini-play-pause" type="button" aria-label="再生または一時停止">Ⅱ</button><button class="mini-expand" id="mini-expand" type="button" aria-label="拡大プレイヤーを開く">⤢</button></div>
+</div>
+<div class="expanded-player" id="expanded-player" aria-hidden="true"><section class="expanded-card" role="dialog" aria-modal="true" aria-label="拡大プレイヤー"><div class="expanded-top"><span>EVE PLAYER · NOW PLAYING</span><button class="expanded-close" id="expanded-close" type="button" aria-label="閉じる">×</button></div><div class="expanded-art"><img id="expanded-art-image" alt="楽曲サムネイル"><div class="expanded-art-mark" id="expanded-art-mark">♫</div></div><div class="expanded-track"><div class="expanded-track-copy"><div class="expanded-title" id="expanded-title">曲を選択してください</div><div class="expanded-sub" id="expanded-sub">EVE PLAYER</div></div><button class="expanded-fav" id="expanded-favorite" type="button" aria-label="お気に入り">♡</button></div><div class="expanded-controls"><button id="expanded-prev" type="button" aria-label="前の曲">↶</button><button class="expanded-main" id="expanded-play-pause" type="button" aria-label="再生または一時停止">Ⅱ</button><button id="expanded-next" type="button" aria-label="次の曲">↠</button></div><p class="expanded-hint">再生は埋め込み元サービスの仕様に従います。ブラウザを完全に終了した後の再生は保証されません。</p></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const STORAGE = {
+    tracks: "eve_player_v2_tracks",
+    history: "eve_player_v2_history",
+    theme: "eve_player_v2_theme",
+    favorites: "eve_player_v2_favorites",
+    playlists: "eve_player_v2_playlists",
+    queue: "eve_player_v2_queue",
+    settings: "eve_player_v3_settings",
+    playback: "eve_player_v3_playback"
+  };
+  const $ = id => document.getElementById(id);
+  let songs = [];
+  let history = [];
+  let favorites = new Set();
+  let playlists = [];
+  let playQueue = [];
+  let pendingDelete = null;
+  let openedSwipeRow = null;
+  let activePlaylistId = null;
+  let randomPool = null;
+  let player = null;
+  let apiReady = false;
+  let nicoFrameReady = false;
+  const NICO_ORIGIN = "https://embed.nicovideo.jp";
+  const NICO_PLAYER_ID = "eve-player";
+  let activePlatform = "youtube";
+  let playbackToken = 0;
+  let pendingTrack = null;
+  let currentId = null;
+  let currentTitle = "";
+  let isPlaying = false;
+  let failedThisRun = new Set();
+  let toastTimer = null;
+  let errorSkipTimer = null;
+  let songSearchQuery = "";
+  let platformFilter = "all";
+  let suppressSongClickUntil = 0;
+  let selectedDetailSongId = null;
+  let detailReturnScreen = "library";
+  let actionSongId = null;
+  let autoNextEnabled = true;
+  let repeatMode = "off";
+  let repeatOncePending = false;
+  let shuffleEnabled = true;
+  let volumeLevel = 80;
+  let playbackSpeed = 1;
+  const SHUFFLE_PREVIEW_SIZE = 10;
+
+  function safeRead(key, fallback) {
+    try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+    catch { return fallback; }
+  }
+  function getPlatform(item) {
+    if (item && item.platform) return item.platform;
+    return item && /^(sm|so)\d+$/.test(item.id) ? "niconico" : "youtube";
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORAGE.tracks, JSON.stringify(songs));
+      localStorage.setItem(STORAGE.history, JSON.stringify(history.slice(0,20)));
+    } catch { showToast("保存できませんでした。ブラウザの保存容量を確認してください。"); }
+  }
+  function showToast(message) {
+    $("toast").textContent = message;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2500);
+  }
+  function getPreviousTrack() {
+    if (history.length > 1) return history[1];
+    return null;
+  }
+  function playPreviousTrack() {
+    const previous = getPreviousTrack();
+    if (previous) playTrack(previous.id, previous.title, true);
+    else showToast("前の曲はありません");
+  }
+  function openExpandedPlayer() {
+    if (!currentId) { showToast("先に曲を再生してください"); return; }
+    const track = songs.find(item => item.id === currentId) || history.find(item => item.id === currentId);
+    const image = $("expanded-art-image");
+    const mark = $("expanded-art-mark");
+    if (activePlatform === "youtube" && currentId) {
+      image.onload = () => { image.classList.add("loaded"); mark.style.display = "none"; };
+      image.onerror = () => { image.classList.remove("loaded"); mark.style.display = "block"; };
+      image.src = `https://img.youtube.com/vi/${encodeURIComponent(currentId)}/hqdefault.jpg`;
+    } else {
+      image.removeAttribute("src"); image.classList.remove("loaded"); mark.style.display = "block";
+    }
+    $("expanded-title").textContent = currentTitle || "曲を選択してください";
+    $("expanded-sub").textContent = `${activePlatform === "niconico" ? "NICONICO" : "YOUTUBE"} · ${track?.category || "EVE PLAYER"}`;
+    $("expanded-play-pause").textContent = isPlaying ? "Ⅱ" : "▶";
+    $("expanded-favorite").textContent = favorites.has(currentId) ? "♥" : "♡";
+    $("expanded-player").classList.add("open");
+    $("expanded-player").setAttribute("aria-hidden", "false");
+  }
+  function closeExpandedPlayer() {
+    $("expanded-player").classList.remove("open");
+    $("expanded-player").setAttribute("aria-hidden", "true");
+  }
+  function updateMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      const track = songs.find(item => item.id === currentId) || history.find(item => item.id === currentId);
+      if ("MediaMetadata" in window && track) {
+        const artwork = getPlatform(track) === "youtube" ? [{src:`https://img.youtube.com/vi/${encodeURIComponent(track.id)}/hqdefault.jpg`,sizes:"480x360",type:"image/jpeg"}] : [];
+        navigator.mediaSession.metadata = new MediaMetadata({title:currentTitle || track.title || "EVE PLAYER",artist:track.category || "EVE PLAYER",album:"EVE PLAYER",artwork});
+      }
+      navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+    } catch {}
+  }
+  function setupMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const actions = {play:()=>togglePlayback(),pause:()=>togglePlayback(),nexttrack:()=>playNextTrack(),previoustrack:()=>playPreviousTrack()};
+    Object.entries(actions).forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler);}catch{}});
+  }
+
+  function updateMiniPlayer() {
+    const mini = $("mini-player");
+    if (!mini) return;
+    const activeScreen = document.querySelector(".screen.active");
+    const onPlayerScreen = activeScreen && activeScreen.id === "player-screen";
+    const visible = Boolean(currentId) && !onPlayerScreen;
+    mini.classList.toggle("visible", visible);
+    document.body.classList.toggle("has-mini-player", visible);
+    $("mini-title").textContent = currentTitle || "曲を選択してください";
+    $("mini-sub").textContent = `${activePlatform === "niconico" ? "NICONICO" : "YOUTUBE"} · ${isPlaying ? "PLAYING" : "PAUSED"}`;
+    $("mini-play-pause").textContent = isPlaying ? "Ⅱ" : "▶";
+    if ($("expanded-player").classList.contains("open")) {
+      $("expanded-title").textContent = currentTitle || "曲を選択してください";
+      $("expanded-play-pause").textContent = isPlaying ? "Ⅱ" : "▶";
+      $("expanded-favorite").textContent = currentId && favorites.has(currentId) ? "♥" : "♡";
+    }
+    updateMediaSession();
+  }
+  function showScreen(name) {
+    const actual = name === "playlists" ? "playlists" : name;
+    ["home","player","library","history","favorites","playlists","playlist-detail","song-detail"].forEach(screen => {
+      $(`${screen}-screen`).classList.toggle("active", actual === screen);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+    updateMiniPlayer();
+  }
+  function closeMenu() {
+    $("menu-backdrop").classList.remove("open");
+    $("menu-backdrop").setAttribute("aria-hidden", "true");
+    $("menu-open").setAttribute("aria-expanded", "false");
+  }
+  function openMenu() {
+    $("menu-backdrop").classList.add("open");
+    $("menu-backdrop").setAttribute("aria-hidden", "false");
+    $("menu-open").setAttribute("aria-expanded", "true");
+  }
+  function navigateMenu(target) {
+    closeMenu();
+    showScreen(target);
+  }
+  function setTheme(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    document.documentElement.style.setProperty("--accent", hex);
+    document.documentElement.style.setProperty("--accent-rgb", `${r},${g},${b}`);
+    document.documentElement.style.setProperty("--glow", `rgba(${r},${g},${b},.22)`);
+    $("color-picker").value = hex;
+    document.querySelectorAll(".swatch").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.color.toLowerCase() === hex.toLowerCase()));
+    });
+    try { localStorage.setItem(STORAGE.theme, hex); } catch {}
+  }
+  function extractYouTubeId(value) {
+    const raw = value.trim();
+    if (/^[\w-]{11}$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname === "youtu.be") return url.pathname.slice(1).split("/")[0];
+      if (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com")) {
+        if (url.pathname === "/watch") return url.searchParams.get("v");
+        const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (match) return match[1];
+      }
+    } catch {}
+    return null;
+  }
+  function extractNiconicoId(value) {
+    const raw = value.trim();
+    if (/^(sm|so)\d+$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname === "nico.ms" || url.hostname === "nicovideo.jp" || url.hostname.endsWith(".nicovideo.jp")) {
+        const match = url.pathname.match(/^\/watch\/((?:sm|so)\d+)/);
+        if (match) return match[1];
+      }
+    } catch {}
+    return null;
+  }
+  function renderSongs() {
+    $("song-count").textContent = `${songs.length} TRACKS`;
+    $("home-track-count").textContent = `${songs.length} TRACKS · YOUTUBE + NICONICO`;
+    const root = $("song-list");
+    root.replaceChildren();
+    const query = songSearchQuery.trim().toLocaleLowerCase();
+    const filtered = songs.map((song,index) => ({song,index})).filter(({song}) => {
+      const platform = getPlatform(song);
+      if (platformFilter !== "all" && platform !== platformFilter) return false;
+      if (!query) return true;
+      return [song.title, song.id, song.category, platform].some(value => String(value || "").toLocaleLowerCase().includes(query));
+    });
+    $("search-summary").textContent = query || platformFilter !== "all"
+      ? `${filtered.length} / ${songs.length} TRACKS FOUND`
+      : `${songs.length} TRACKS IN YOUR LIBRARY`;
+    $("search-clear").hidden = !songSearchQuery;
+    if (!songs.length) {
+      root.innerHTML = '<div class="empty">楽曲がありません。YouTubeまたはニコニコ動画のURLを追加してください。</div>';
+      return;
+    }
+    if (!filtered.length) {
+      root.innerHTML = '<div class="empty">該当する曲が見つかりませんでした。検索語やサービスの絞り込みを変更してみてください。</div>';
+      return;
+    }
+    filtered.forEach(({song,index}) => {
+      const wrap = document.createElement("div"); wrap.className = "swipe-container";
+      const deleteAction = document.createElement("button"); deleteAction.className = "swipe-delete-action"; deleteAction.type = "button"; deleteAction.innerHTML = "<span>▤</span><span>削除</span>";
+      deleteAction.addEventListener("click", () => requestSongDelete(song, row));
+      const row = document.createElement("div"); row.className = "song-row swipe-delete-enabled"; row.style.cursor = "pointer";
+      const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
+      const info = document.createElement("div"); info.className = "song-info";
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.category || ""} · ${song.id}`;
+      const favorite = document.createElement("button"); favorite.className = "favorite-btn"; favorite.type = "button";
+      favorite.textContent = favorites.has(song.id) ? "♥" : "♡";
+      favorite.setAttribute("aria-label", favorites.has(song.id) ? "お気に入りから削除" : "お気に入りに追加");
+      favorite.setAttribute("aria-pressed", String(favorites.has(song.id)));
+      favorite.addEventListener("click", event => { event.stopPropagation(); toggleFavorite(song.id); });
+      const add = document.createElement("button"); add.className = "song-actions-btn"; add.type = "button"; add.textContent = "追加 ▾"; add.title = "追加先を選択";
+      add.addEventListener("click", event => { event.stopPropagation(); openSongActions(song); });
+      info.append(title,id); row.append(number,info,add,favorite);
+      attachSwipeToDelete(row, song, wrap);
+      row.addEventListener("click", event => {
+        if (Date.now() < suppressSongClickUntil || event.target === favorite || event.target === add) return;
+        if (row.classList.contains("swipe-ready")) { closeOpenedSwipe(); return; }
+        openSongDetail(song, "library");
+      });
+      wrap.append(deleteAction,row); root.append(wrap);
+    });
+  }
+
+  function setPlatformFilter(value) {
+    platformFilter = value;
+    document.querySelectorAll("[data-platform-filter]").forEach(button => {
+      const active = button.dataset.platformFilter === value;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderSongs();
+  }
+  function toggleFavorite(id) {
+    if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+    try { localStorage.setItem(STORAGE.favorites, JSON.stringify([...favorites])); }
+    catch { showToast("お気に入りを保存できませんでした"); }
+    renderSongs(); renderFavorites();
+    showToast(favorites.has(id) ? "お気に入りに追加しました" : "お気に入りから削除しました");
+  }
+  function closeOpenedSwipe() {
+    if (openedSwipeRow) {
+      openedSwipeRow.classList.remove("swipe-ready");
+      const wrap = openedSwipeRow.closest(".swipe-container");
+      if (wrap) wrap.classList.remove("swipe-revealed");
+      openedSwipeRow = null;
+    }
+  }
+  function attachSwipeToDelete(row, song, wrap) {
+    let startX = 0, startY = 0, tracking = false, horizontal = false, currentDx = 0, activePointerId = null;
+    const revealWidth = 88;
+    row.addEventListener("pointerdown", event => {
+      if (event.target.closest("button")) return;
+      startX = event.clientX; startY = event.clientY; tracking = true; horizontal = false; activePointerId = event.pointerId; currentDx = row.classList.contains("swipe-ready") ? -revealWidth : 0;
+      row.style.transition = "none";
+    });
+    row.addEventListener("pointermove", event => {
+      if (!tracking) return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (!horizontal && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.15) { horizontal = true; try { row.setPointerCapture(event.pointerId); } catch {} }
+      if (!horizontal) return;
+      event.preventDefault();
+      const base = row.classList.contains("swipe-ready") ? -revealWidth : 0;
+      const next = Math.max(-revealWidth, Math.min(0, base + dx));
+      row.style.transform = `translateX(${next}px)`;
+      currentDx = next;
+      if (next < -8) wrap.classList.add("swipe-revealed");
+    });
+    const finish = () => {
+      if (!tracking) return;
+      tracking = false;
+      row.style.transition = "";
+      const reveal = currentDx <= -revealWidth * .42;
+      if (reveal) {
+        if (openedSwipeRow && openedSwipeRow !== row) closeOpenedSwipe();
+        row.classList.add("swipe-ready"); wrap.classList.add("swipe-revealed"); openedSwipeRow = row;
+      } else {
+        row.classList.remove("swipe-ready"); wrap.classList.remove("swipe-revealed");
+        if (openedSwipeRow === row) openedSwipeRow = null;
+      }
+      row.style.transform = "";
+      // A normal tap must remain a tap. Suppress the following synthetic click
+      // only when the pointer actually performed a horizontal swipe.
+      if (horizontal || Math.abs(currentDx) > 2) {
+        suppressSongClickUntil = Date.now() + 420;
+      }
+    };
+    row.addEventListener("pointerup", finish);
+    row.addEventListener("pointercancel", finish);
+    row.addEventListener("click", event => {
+      if (row.classList.contains("swipe-ready") && !event.target.closest("button")) { closeOpenedSwipe(); event.stopPropagation(); }
+    }, true);
+  }
+  function requestSongDelete(song, row) {
+    pendingDelete = {song, row};
+    $("confirm-title").textContent = "曲を削除しますか？";
+    $("confirm-message").textContent = `「${song.title || "この曲"}」を曲一覧から削除します。お気に入りとプレイリストからも削除されます。`;
+    $("confirm-backdrop").classList.add("open");
+    $("confirm-backdrop").setAttribute("aria-hidden", "false");
+  }
+  function closeConfirm() {
+    $("confirm-backdrop").classList.remove("open");
+    $("confirm-backdrop").setAttribute("aria-hidden", "true");
+    if (pendingDelete && pendingDelete.row) { pendingDelete.row.classList.remove("swipe-ready"); const wrap=pendingDelete.row.closest(".swipe-container"); if(wrap)wrap.classList.remove("swipe-revealed"); }
+    pendingDelete = null; closeOpenedSwipe();
+  }
+  function confirmSongDelete() {
+    if (!pendingDelete) return;
+    const {song} = pendingDelete;
+    songs = songs.filter(item => item.id !== song.id);
+    favorites.delete(song.id);
+    playlists.forEach(list => { list.trackIds = list.trackIds.filter(id => id !== song.id); });
+    playQueue = playQueue.filter(item => item.id !== song.id); saveQueue();
+    savePlaylists();
+    try { localStorage.setItem(STORAGE.favorites, JSON.stringify([...favorites])); } catch {}
+    closeConfirm(); save(); renderSongs(); renderFavorites(); renderPlaylists(); renderQueue();
+    if (activePlaylistId) renderPlaylistDetail(activePlaylistId);
+    showToast("曲を削除しました");
+  }
+  function renderFavorites() {
+    const root = $("favorite-list");
+    if (!root) return;
+    root.replaceChildren();
+    const items = songs.filter(song => favorites.has(song.id));
+    $("favorite-count").textContent = `${items.length} TRACKS`;
+    if (!items.length) {
+      root.innerHTML = '<div class="empty">お気に入りはまだありません。曲一覧の♡を押して追加してください。</div>';
+      return;
+    }
+    items.forEach((song,index) => {
+      const row = document.createElement("div"); row.className = "song-row"; row.style.cursor = "pointer";
+      const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
+      const info = document.createElement("div"); info.className = "song-info";
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
+      const meta = document.createElement("span"); meta.className = "song-id"; meta.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.category || ""} · ${song.id}`;
+      const add = document.createElement("button"); add.className = "song-actions-btn"; add.type = "button"; add.textContent = "追加 ▾"; add.title = "追加先を選択";
+      add.addEventListener("click", event => { event.stopPropagation(); openSongActions(song); });
+      const star = document.createElement("button"); star.className = "favorite-btn active"; star.type = "button"; star.textContent = "♥"; star.setAttribute("aria-label","お気に入りから削除");
+      star.addEventListener("click", event => { event.stopPropagation(); toggleFavorite(song.id); });
+      info.append(title,meta); row.append(number,info,add,star);
+      row.addEventListener("click", event => { if (event.target.closest("button")) return; openSongDetail(song, "favorites"); });
+      root.append(row);
+    });
+  }
+  function playRandomFavorites() {
+    const items = songs.filter(song => favorites.has(song.id));
+    if (!items.length) { showToast("お気に入りに曲がありません"); return; }
+    randomPool = items;
+    const candidates = items.filter(song => song.id !== currentId && !failedThisRun.has(song.id));
+    const pool = candidates.length ? candidates : items.filter(song => !failedThisRun.has(song.id));
+    const next = pool.length ? pool[Math.floor(Math.random()*pool.length)] : items[Math.floor(Math.random()*items.length)];
+    playTrack(next.id,next.title,false);
+  }
+
+  function savePlaylists() {
+    try { localStorage.setItem(STORAGE.playlists, JSON.stringify(playlists)); }
+    catch { showToast("プレイリストを保存できませんでした"); }
+  }
+  function renderPlaylists() {
+    const root = $("playlist-grid"); if (!root) return;
+    root.replaceChildren();
+    $("playlist-count").textContent = `${playlists.length} PLAYLISTS`;
+    if (!playlists.length) { root.innerHTML = '<div class="empty">プレイリストはまだありません。上の入力欄から作成できます。</div>'; return; }
+    playlists.forEach(list => {
+      const card = document.createElement("article"); card.className = "playlist-card";
+      const heading = document.createElement("h3"); heading.textContent = list.name;
+      const count = document.createElement("p"); count.textContent = `${list.trackIds.length} TRACKS`;
+      const actions = document.createElement("div"); actions.className = "playlist-card-actions";
+      const open = document.createElement("button"); open.textContent = "OPEN"; open.addEventListener("click", () => { activePlaylistId=list.id; renderPlaylistDetail(list.id); showScreen("playlist-detail"); });
+      const play = document.createElement("button"); play.textContent = "▶ RANDOM"; play.addEventListener("click", () => playPlaylistRandom(list.id));
+      const remove = document.createElement("button"); remove.textContent = "DELETE"; remove.addEventListener("click", () => { if (!confirm(`「${list.name}」を削除しますか？`)) return; playlists=playlists.filter(item=>item.id!==list.id); savePlaylists(); renderPlaylists(); showToast("プレイリストを削除しました"); });
+      actions.append(open,play,remove); card.append(heading,count,actions); root.append(card);
+    });
+  }
+  function renderPlaylistDetail(id) {
+    const list = playlists.find(item => item.id === id); if (!list) { showScreen("playlists"); return; }
+    $("playlist-detail-title").textContent = list.name;
+    const items = list.trackIds.map(trackId => songs.find(song => song.id === trackId)).filter(Boolean);
+    $("playlist-detail-count").textContent = `${items.length} TRACKS`;
+    const root = $("playlist-detail-list"); root.replaceChildren();
+    if (!items.length) { root.innerHTML = '<div class="empty">このプレイリストにはまだ曲がありません。曲一覧の＋から追加できます。</div>'; return; }
+    items.forEach((song,index) => {
+      const row=document.createElement("div"); row.className="playlist-track-row";
+      const number=document.createElement("span"); number.className="song-index"; number.textContent=String(index+1).padStart(2,"0");
+      const info=document.createElement("div"); info.className="song-info";
+      const title=document.createElement("span"); title.className="song-title"; title.textContent=song.title||"Music track";
+      const meta=document.createElement("span"); meta.className="song-id"; meta.textContent=`${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.id}`;
+      const remove=document.createElement("button"); remove.className="playlist-remove-btn"; remove.type="button"; remove.textContent="削除"; remove.addEventListener("click",()=>{list.trackIds=list.trackIds.filter(x=>x!==song.id);savePlaylists();renderPlaylistDetail(id);renderPlaylists();});
+      info.append(title,meta); row.append(number,info,remove); row.addEventListener("click",event=>{if(event.target===remove)return;openSongDetail(song,"playlist-detail");}); root.append(row);
+    });
+  }
+  function openSongActions(song) {
+    actionSongId = song.id;
+    $("song-actions-description").textContent = `「${song.title || "この曲"}」の追加先を選んでください。`;
+    const select = $("action-playlist-select"); select.replaceChildren();
+    const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = playlists.length ? "プレイリストを選択" : "プレイリストは未作成です"; select.append(placeholder);
+    playlists.forEach(list => { const option=document.createElement("option"); option.value=list.id; option.textContent=list.name; select.append(option); });
+    $("song-actions-backdrop").classList.add("open"); $("song-actions-backdrop").setAttribute("aria-hidden","false");
+  }
+  function closeSongActions() { $("song-actions-backdrop").classList.remove("open"); $("song-actions-backdrop").setAttribute("aria-hidden","true"); actionSongId=null; }
+  function addSelectedSongToPlaylist() {
+    const song=songs.find(item=>item.id===actionSongId); const list=playlists.find(item=>item.id===$("action-playlist-select").value);
+    if(!song){closeSongActions();return;}
+    if(!list){showToast("プレイリストを選択してください");return;}
+    if(list.trackIds.includes(song.id)){showToast("この曲は追加済みです");return;}
+    list.trackIds.push(song.id);savePlaylists();renderPlaylists();if(activePlaylistId===list.id)renderPlaylistDetail(list.id);showToast(`「${list.name}」に追加しました`);closeSongActions();
+  }
+  function openSongDetail(song, from="library") {
+    if (!song) return;
+    closeOpenedSwipe();
+    selectedDetailSongId = song.id; detailReturnScreen = from;
+    $("detail-song-title").textContent = song.title || "Music track";
+    $("detail-song-meta").textContent = `${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.category || "カテゴリ未設定"} · ${song.id}`;
+    const favorite = favorites.has(song.id);
+    $("detail-favorite-button").textContent = favorite ? "♥　お気に入り登録済み" : "♡　お気に入りに追加";
+    $("song-edit-form").hidden = true;
+    $("edit-song-title").value = song.title || "";
+    $("edit-song-category").value = song.category || "";
+    showScreen("song-detail");
+  }
+  function getDetailSong() { return songs.find(song=>song.id===selectedDetailSongId) || history.find(song=>song.id===selectedDetailSongId); }
+  function saveSongEdits(event) {
+    event.preventDefault();
+    const song=songs.find(item=>item.id===selectedDetailSongId);
+    if(!song){showToast("編集対象の曲が見つかりません");return;}
+    const title=$("edit-song-title").value.trim();
+    const category=$("edit-song-category").value.trim();
+    if(!title){showToast("曲名を入力してください");return;}
+    song.title=title; song.category=category;
+    history=history.map(item=>item.id===song.id?{...item,title,category}:item);
+    playQueue=playQueue.map(item=>item.id===song.id?{...item,title,category}:item);
+    if(currentId===song.id){currentTitle=title;$("now-title").textContent=title;}
+    save(); saveQueue(); renderSongs(); renderFavorites(); renderHistory(); renderQueue();
+    $("detail-song-title").textContent=title;
+    $("detail-song-meta").textContent=`${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${category || "カテゴリ未設定"} · ${song.id}`;
+    $("song-edit-form").hidden=true;
+    showToast("曲情報を更新しました");
+  }
+  function playPlaylistRandom(id) {
+    const list=playlists.find(item=>item.id===id); if(!list)return;
+    const items=list.trackIds.map(trackId=>songs.find(song=>song.id===trackId)).filter(Boolean);
+    if(!items.length){showToast("このプレイリストに曲がありません");return;}
+    randomPool=items; const candidates=items.filter(song=>song.id!==currentId&&!failedThisRun.has(song.id));
+    const pool=candidates.length?candidates:items; const next=pool[Math.floor(Math.random()*pool.length)]; playTrack(next.id,next.title,false);
+  }
+  function renderHistory() {
+    const root = $("history-list"); root.replaceChildren();
+    if (!history.length) {
+      root.innerHTML = '<div class="empty">再生履歴はまだありません。</div>';
+      return;
+    }
+    history.slice(0,20).forEach((item,index) => {
+      const button = document.createElement("button"); button.className = "history-row";
+      const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(2,"0");
+      const info = document.createElement("span"); info.className = "song-info";
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = item.title || "Music track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(item) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${item.id}`;
+      info.append(title,id); button.append(number,info);
+      button.addEventListener("click", () => openSongDetail(item,"history"));
+      root.append(button);
+    });
+  }
+  function addHistory(id,title,platform) {
+    history = history.filter(item => item.id !== id);
+    history.unshift({id,title:title || "再生中の曲",platform:platform || "youtube"});
+    history = history.slice(0,20);
+    save(); renderHistory();
+  }
+  function updateTitleFromPlayer() {
+    if (!player) return;
+    const data = player.getVideoData && player.getVideoData();
+    if (data && data.title) {
+      currentTitle = data.title;
+      $("now-title").textContent = currentTitle;
+      updateMiniPlayer();
+      const song = songs.find(item => item.id === currentId);
+      if (song) song.title = currentTitle;
+      const past = history.find(item => item.id === currentId);
+      if (past) past.title = currentTitle;
+      save(); renderSongs(); renderHistory();
+    }
+  }
+  function saveQueue() {
+    try { localStorage.setItem(STORAGE.queue, JSON.stringify(playQueue)); } catch { showToast("キューを保存できませんでした"); }
+  }
+  function addToQueue(song) {
+    if (playQueue.some(item => item.id === song.id)) { showToast("この曲はすでにキューにあります"); return; }
+    playQueue.push({id:song.id,title:song.title || "Music track",platform:getPlatform(song)});
+    saveQueue(); renderQueue(); showToast("再生キューに追加しました");
+  }
+  function renderQueue() {
+    const root = $("queue-list"); if (!root) return;
+    root.replaceChildren(); $("queue-count").textContent = `${playQueue.length} TRACKS`;
+    if (!playQueue.length) { root.innerHTML = '<div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div>'; return; }
+    playQueue.forEach((item,index) => {
+      const row=document.createElement("div"); row.className="queue-row"; row.draggable=true; row.dataset.queueIndex=String(index);
+      const num=document.createElement("span"); num.className="song-index"; num.textContent=String(index+1).padStart(2,"0");
+      const info=document.createElement("div"); info.className="song-info";
+      const title=document.createElement("span"); title.className="song-title"; title.textContent=item.title;
+      const meta=document.createElement("span"); meta.className="song-id"; meta.textContent=(item.autoGenerated?"SHUFFLED · ":"")+(getPlatform(item)==="niconico"?"NICONICO":"YOUTUBE");
+      info.append(title,meta);
+      const order=document.createElement("div"); order.className="queue-order-controls";
+      const up=document.createElement("button"); up.className="queue-move"; up.type="button"; up.textContent="▲"; up.disabled=index===0; up.setAttribute("aria-label",`${item.title}を1つ上へ移動`);
+      up.addEventListener("click",()=>moveQueueItem(index,index-1));
+      const down=document.createElement("button"); down.className="queue-move"; down.type="button"; down.textContent="▼"; down.disabled=index===playQueue.length-1; down.setAttribute("aria-label",`${item.title}を1つ下へ移動`);
+      down.addEventListener("click",()=>moveQueueItem(index,index+1));
+      order.append(up,down);
+      const remove=document.createElement("button"); remove.className="queue-remove"; remove.type="button"; remove.textContent="×"; remove.setAttribute("aria-label","キューから削除");
+      remove.addEventListener("click",()=>removeQueueItem(index));
+      row.append(num,info,order,remove); root.append(row);
+
+      // Desktop: native drag-and-drop reordering.
+      row.addEventListener("dragstart",event=>{ row.classList.add("queue-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(index)); });
+      row.addEventListener("dragover",event=>{ event.preventDefault(); event.dataTransfer.dropEffect="move"; row.classList.add("queue-drop-target"); });
+      row.addEventListener("dragleave",()=>row.classList.remove("queue-drop-target"));
+      row.addEventListener("drop",event=>{ event.preventDefault(); row.classList.remove("queue-drop-target"); const from=Number(event.dataTransfer.getData("text/plain")); const to=Number(row.dataset.queueIndex); if(Number.isInteger(from)&&Number.isInteger(to)) moveQueueItem(from,to); });
+      row.addEventListener("dragend",()=>{ row.classList.remove("queue-dragging"); root.querySelectorAll(".queue-drop-target").forEach(el=>el.classList.remove("queue-drop-target")); });
+
+      // Touch: swipe left far enough to remove; vertical scrolling remains available.
+      let sx=0,sy=0,dx=0,tracking=false,horizontal=false;
+      row.addEventListener("pointerdown",event=>{ if(event.pointerType!=="touch" || event.target.closest("button")) return; sx=event.clientX; sy=event.clientY; dx=0; tracking=true; horizontal=false; });
+      row.addEventListener("pointermove",event=>{ if(!tracking) return; const mx=event.clientX-sx, my=event.clientY-sy; if(!horizontal && Math.abs(mx)>10 && Math.abs(mx)>Math.abs(my)*1.25) horizontal=true; if(horizontal){ dx=Math.min(0,Math.max(-140,mx)); row.classList.add("queue-swiping"); row.style.transform=`translateX(${dx}px)`; event.preventDefault(); } });
+      const finishSwipe=()=>{ if(!tracking)return; tracking=false; row.classList.remove("queue-swiping"); row.style.transform=""; if(horizontal && dx < -95) removeQueueItem(index); };
+      row.addEventListener("pointerup",finishSwipe); row.addEventListener("pointercancel",finishSwipe);
+    });
+  }
+  function removeQueueItem(index) {
+    if(index<0 || index>=playQueue.length) return;
+    playQueue.splice(index,1); saveQueue(); renderQueue(); showToast("キューから削除しました");
+  }
+  function moveQueueItem(from,to) {
+    if (to<0 || to>=playQueue.length || from===to) return;
+    const [item]=playQueue.splice(from,1);
+    playQueue.splice(to,0,item);
+    saveQueue(); renderQueue();
+    showToast("再生キューの順番を変更しました");
+  }
+  function savePlaybackSettings() {
+    try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode, shuffleEnabled, volumeLevel, playbackSpeed})); }
+    catch { showToast("再生設定を保存できませんでした"); }
+  }
+  function applyPlaybackSettings() {
+    $("auto-next-toggle").checked = autoNextEnabled;
+    $("repeat-mode").value = repeatMode;
+    $("shuffle-toggle").checked = shuffleEnabled;
+    $("volume-control").value = String(volumeLevel);
+    $("volume-value").textContent = `${volumeLevel}%`;
+    $("speed-mode").value = String(playbackSpeed);
+    if (player && apiReady) { try { player.setVolume(volumeLevel); player.setPlaybackRate(playbackSpeed); } catch {} }
+    if (shuffleEnabled) fillShufflePreview();
+  }
+  function handleTrackEnded() {
+    if (!autoNextEnabled) {
+      isPlaying = false;
+      $("play-pause-button").textContent = "▶";
+      $("play-status").textContent = "PLAYBACK ENDED";
+      $("player-message").textContent = "曲が終了しました。自動で次の曲へ進む設定はOFFです。";
+      return;
+    }
+    if (repeatMode === "infinite" && currentId) { playTrack(currentId, currentTitle, true); return; }
+    if (repeatMode === "once" && currentId && !repeatOncePending) {
+      repeatOncePending = true;
+      playTrack(currentId, currentTitle, true);
+      return;
+    }
+    if (repeatMode === "once" && repeatOncePending) repeatOncePending = false;
+    if (playQueue.length) { playNextTrack(); return; }
+    playRandom();
+  }
+  function playNextTrack() {
+    while (playQueue.length) {
+      const next=playQueue.shift(); saveQueue(); renderQueue();
+      if (songs.some(song=>song.id===next.id)) { playTrack(next.id,next.title,false); if (shuffleEnabled) fillShufflePreview(); return; }
+    }
+    playRandom();
+  }
+  function fillShufflePreview(force=false) {
+    if (!shuffleEnabled || !Array.isArray(songs) || !songs.length) return;
+    const generated = playQueue.filter(item => item.autoGenerated);
+    if (!force && generated.length >= SHUFFLE_PREVIEW_SIZE) return;
+    const manual = playQueue.filter(item => !item.autoGenerated);
+    const existing = new Set([...manual.map(item=>item.id), currentId]);
+    const candidates = songs.filter(song => !existing.has(song.id) && !failedThisRun.has(song.id));
+    for (let i=candidates.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [candidates[i],candidates[j]]=[candidates[j],candidates[i]]; }
+    const needed = Math.max(0, SHUFFLE_PREVIEW_SIZE - generated.length);
+    const additions = candidates.slice(0,needed).map(song=>({id:song.id,title:song.title || "Music track",platform:getPlatform(song),autoGenerated:true}));
+    playQueue = [...manual,...generated,...additions];
+    saveQueue(); renderQueue();
+  }
+  function setShuffle(enabled) {
+    shuffleEnabled = !!enabled;
+    if (shuffleEnabled) fillShufflePreview(true);
+    else { playQueue=playQueue.filter(item=>!item.autoGenerated); saveQueue(); renderQueue(); }
+    savePlaybackSettings();
+    showToast(shuffleEnabled ? "シャッフルON：次の10曲をランダムに予約しました" : "シャッフルOFF：自動予約を解除しました");
+  }
+  function applyVolumeAndSpeed() {
+    if (activePlatform !== "youtube" || !player || !apiReady) return;
+    try { player.setVolume(volumeLevel); player.setPlaybackRate(playbackSpeed); } catch {}
+  }
+  function chooseRandomTrack() {
+    const source = randomPool || songs;
+    if (!randomPool && !shuffleEnabled && songs.length) {
+      const currentIndex = songs.findIndex(song => song.id === currentId);
+      for (let offset=1; offset<=songs.length; offset++) {
+        const candidate=songs[(Math.max(currentIndex, -1)+offset)%songs.length];
+        if (candidate && !failedThisRun.has(candidate.id)) return candidate;
+      }
+    }
+    const candidates = source.filter(song => song.id !== currentId && !failedThisRun.has(song.id));
+    if (candidates.length) return candidates[Math.floor(Math.random()*candidates.length)];
+    const remaining = source.filter(song => !failedThisRun.has(song.id));
+    if (remaining.length) return remaining[Math.floor(Math.random()*remaining.length)];
+    if (failedThisRun.size) {
+      failedThisRun.clear();
+      const fresh = source.filter(song => song.id !== currentId);
+      const pool = fresh.length ? fresh : source;
+      return pool[Math.floor(Math.random()*pool.length)];
+    }
+    return null;
+  }
+  function playRandom() {
+    const next = chooseRandomTrack();
+    if (!next) { showToast("再生できる曲がありません"); return; }
+    playTrack(next.id,next.title,false);
+  }
+  function clearPlaybackError() {
+    clearTimeout(errorSkipTimer);
+    errorSkipTimer = null;
+    const actions = $("error-actions");
+    if (actions) actions.hidden = true;
+  }
+  function explainYouTubeError(code) {
+    const explanations = {
+      2: "動画IDや再生パラメータが正しくない可能性があります。曲情報を確認してください。",
+      5: "動画形式を再生できませんでした。ブラウザを更新するか、別のブラウザで試してください。",
+      100: "動画が削除されたか、非公開・存在しない可能性があります。",
+      101: "投稿者が外部サイトでの埋め込み再生を許可していません。YouTube上で再生できる場合があります。",
+      150: "投稿者が外部サイトでの埋め込み再生を許可していません。YouTube上で再生できる場合があります。",
+      153: "再生元の情報を確認できませんでした。ページを再読み込みして再度お試しください。"
+    };
+    return explanations[code] || "動画を再生できませんでした。通信環境や動画の公開状態を確認してください。";
+  }
+  function showPlaybackError(status, detail, autoSkip=true) {
+    clearPlaybackError();
+    $("play-status").textContent = status;
+    $("player-message").textContent = `${detail}${autoSkip ? " しばらくすると次の曲へ進みます。" : ""}`;
+    $("error-actions").hidden = false;
+    if (autoSkip) {
+      const token = playbackToken;
+      errorSkipTimer = setTimeout(() => {
+        if (playbackToken === token) playRandom();
+      }, 6000);
+    }
+  }
+  function playTrack(id,title,replay=false) {
+    clearPlaybackError();
+    const track = songs.find(song => song.id === id) || history.find(item => item.id === id);
+    if (!track) { showToast("この曲はライブラリにありません"); return; }
+    const platform = getPlatform(track);
+    showScreen("player");
+    if (!replay && id !== currentId) repeatOncePending = false;
+    currentId = id;
+    currentTitle = title || track.title || "読み込み中…";
+    try { localStorage.setItem(STORAGE.playback, JSON.stringify({id, title:currentTitle, platform, savedAt:new Date().toISOString()})); } catch {}
+    activePlatform = platform;
+    const token = ++playbackToken;
+    $("now-title").textContent = currentTitle;
+    $("now-category").textContent = track.category || (platform === "niconico" ? "ニコニコ動画" : "YouTube");
+    $("player-platform-label").textContent = platform === "niconico" ? "NICONICO EMBED PLAYER" : "YOUTUBE IFRAME PLAYER";
+    $("play-status").textContent = "LOADING";
+    updateMiniPlayer();
+    updateMediaSession();
+    $("player-message").textContent = platform === "niconico" ? "ニコニコ動画プレイヤーで読み込み中…" : "YouTubeプレイヤーで読み込み中…";
+    if (!replay) addHistory(id,currentTitle,platform);
+
+    if (platform === "niconico") {
+      if (player && apiReady) { try { player.pauseVideo(); } catch {} }
+      $("youtube-player").style.display = "none";
+      const frame = $("niconico-player");
+      frame.style.display = "block";
+      frame.onload = () => {
+        if (token !== playbackToken) return;
+        nicoFrameReady = true;
+      };
+      frame.src = `${NICO_ORIGIN}/watch/${encodeURIComponent(id)}?jsapi=1&playerId=${encodeURIComponent(NICO_PLAYER_ID)}`;
+      isPlaying = true;
+      $("play-pause-button").textContent = "Ⅱ";
+      return;
+    }
+
+    $("niconico-player").style.display = "none";
+    $("youtube-player").style.display = "block";
+    try { sendNicoCommand("pause"); } catch {}
+    nicoFrameReady = false;
+    if (!apiReady || !player) {
+      pendingTrack = {id,title:currentTitle,replay,token};
+      loadYouTubeAPI();
+      $("player-message").textContent = "YouTubeプレイヤーを準備しています…";
+      return;
+    }
+    player.loadVideoById({videoId:id});
+    isPlaying = true;
+    $("play-pause-button").textContent = "Ⅱ";
+  }
+  function sendNicoCommand(eventName,data) {
+    const frame = $("niconico-player");
+    if (!frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({sourceConnectorType:1,eventName,playerId:NICO_PLAYER_ID,...(data ? {data} : {})},NICO_ORIGIN);
+  }
+  window.addEventListener("message", event => {
+    if (event.origin !== NICO_ORIGIN || activePlatform !== "niconico") return;
+    const message = event.data && event.data.data && event.data.eventName ? event.data : event.data;
+    if (!message || typeof message !== "object") return;
+    if (message.playerId && message.playerId !== NICO_PLAYER_ID) return;
+    const payload = message.data || {};
+    if (message.eventName === "loadComplete") {
+      nicoFrameReady = true;
+      const videoInfo = payload.videoInfo || {};
+      if (videoInfo.title) {
+        currentTitle = videoInfo.title;
+        $("now-title").textContent = currentTitle;
+        updateMiniPlayer();
+        const song = songs.find(item => item.id === currentId);
+        if (song) song.title = currentTitle;
+        const past = history.find(item => item.id === currentId);
+        if (past) past.title = currentTitle;
+        save(); renderSongs(); renderHistory();
+      }
+      try { sendNicoCommand("play"); } catch {}
+      $("play-status").textContent = "PLAYER READY";
+    }
+    if (message.eventName === "playerStatusChange" || message.eventName === "statusChange") {
+      const status = payload.playerStatus;
+      if (status === 2) {
+        clearPlaybackError();
+        isPlaying = true;
+        $("play-status").textContent = "PLAYING";
+        $("play-pause-button").textContent = "Ⅱ";
+        $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
+      } else if (status === 3) {
+        isPlaying = false;
+        $("play-status").textContent = "PAUSED";
+        $("play-pause-button").textContent = "▶";
+      } else if (status === 4) {
+        isPlaying = false;
+        handleTrackEnded();
+      }
+    }
+    if (message.eventName === "error") {
+      failedThisRun.add(currentId);
+      showPlaybackError("NICONICO VIDEO ERROR", "ニコニコ動画側で再生エラーが発生しました。動画の公開状態・年齢/ログイン制限・埋め込み再生の可否を確認してください。");
+    }
+  });
+  function loadYouTubeAPI() {
+    if (window.YT && window.YT.Player) { onYouTubeAPIReady(); return; }
+    if (document.querySelector('script[data-youtube-api="true"]')) return;
+    window.onYouTubeIframeAPIReady = onYouTubeAPIReady;
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.dataset.youtubeApi = "true";
+    script.onerror = () => {
+      script.remove();
+      showPlaybackError("API LOAD ERROR", "YouTubeプレイヤーの読み込みに失敗しました。インターネット接続・広告/スクリプト制限・ブラウザ設定を確認してください。", false);
+    };
+    document.head.appendChild(script);
+  }
+  function onYouTubeAPIReady() {
+    if (apiReady) return;
+    apiReady = true;
+    player = new YT.Player("youtube-player", {
+      width:"100%", height:"100%", videoId:"",
+      playerVars:{autoplay:0,controls:1,rel:0,playsinline:1,iv_load_policy:3},
+      events:{
+        onReady:() => {
+          $("play-status").textContent = "PLAYER READY";
+          applyVolumeAndSpeed();
+          if (pendingTrack) {
+            const request = pendingTrack; pendingTrack = null;
+            if (request.token === playbackToken && activePlatform === "youtube") {
+              player.loadVideoById({videoId:request.id});
+            applyVolumeAndSpeed();
+            }
+          }
+        },
+        onStateChange:event => {
+          if (activePlatform !== "youtube") return;
+          if (event.data === YT.PlayerState.ENDED) handleTrackEnded();
+          if (event.data === YT.PlayerState.PLAYING) {
+            clearPlaybackError();
+            isPlaying = true;
+            $("play-pause-button").textContent = "Ⅱ";
+            $("play-status").textContent = "PLAYING";
+            updateMiniPlayer();
+            $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
+            applyVolumeAndSpeed();
+            updateTitleFromPlayer();
+          }
+          if (event.data === YT.PlayerState.PAUSED) {
+            isPlaying = false;
+            $("play-pause-button").textContent = "▶";
+            $("play-status").textContent = "PAUSED";
+            updateMiniPlayer();
+          }
+        },
+        onError:event => {
+          if (activePlatform !== "youtube") return;
+          failedThisRun.add(currentId);
+          showPlaybackError(`YOUTUBE ERROR ${event.data}`, explainYouTubeError(event.data));
+        }
+      }
+    });
+  }
+  function togglePlayback() {
+    if (!currentId) { playRandom(); return; }
+    if (activePlatform === "niconico") {
+      sendNicoCommand(isPlaying ? "pause" : "play");
+      isPlaying = !isPlaying;
+      updateMiniPlayer();
+      return;
+    }
+    if (!player || !apiReady) { playRandom(); return; }
+    if (isPlaying) player.pauseVideo(); else player.playVideo();
+  }
+  function addTrack(raw) {
+    const nicoId = extractNiconicoId(raw);
+    const youtubeId = nicoId ? null : extractYouTubeId(raw);
+    const id = nicoId || youtubeId;
+    const platform = nicoId ? "niconico" : "youtube";
+    if (!id) { showToast("YouTubeまたはニコニコ動画のURL・動画IDを確認してください"); return; }
+    const duplicate=songs.find(song=>getPlatform(song)===platform && song.id.toLowerCase()===id.toLowerCase());
+    if (duplicate) { showToast(`この動画は登録済みです：${duplicate.title || duplicate.id}`); return; }
+    songs.push({id,title:platform === "niconico" ? "追加したニコニコ動画" : "追加したYouTube動画",category:"追加",platform});
+    save(); renderSongs(); $("video-input").value = "";
+    showToast("ライブラリに追加しました");
+  }
+
+  $("menu-open").addEventListener("click", openMenu);
+  $("menu-close").addEventListener("click", closeMenu);
+  $("menu-backdrop").addEventListener("click", event => {
+    if (event.target === $("menu-backdrop")) closeMenu();
+  });
+  document.querySelectorAll("[data-menu-target]").forEach(button => {
+    button.addEventListener("click", () => navigateMenu(button.dataset.menuTarget));
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") { closeMenu(); if ($("confirm-backdrop").classList.contains("open")) closeConfirm(); if ($("song-actions-backdrop").classList.contains("open")) closeSongActions(); } });
+
+  // Global playback shortcuts. Never hijack typing, form controls, or focused UI controls.
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+    const typingOrControl = tag === "input" || tag === "textarea" || tag === "select" ||
+      (target && (target.isContentEditable || target.closest("[contenteditable='true'], [role='textbox'], button, a, [role='button'], .eve-select-menu")));
+    if (typingOrControl) return;
+    if ($("menu-backdrop").classList.contains("open") || $("confirm-backdrop").classList.contains("open") || $("song-actions-backdrop").classList.contains("open")) return;
+    if (event.code === "Space") {
+      event.preventDefault();
+      togglePlayback();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      playPreviousTrack();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      playNextTrack();
+    }
+  });
+
+  $("start-button").addEventListener("click", () => {
+    randomPool = null;
+    if (!songs.length) { showToast("再生できる曲がありません"); return; }
+    playRandom();
+  });
+  $("add-form").addEventListener("submit",event => { event.preventDefault(); addTrack($("video-input").value); });
+  $("song-search").addEventListener("input", event => { songSearchQuery = event.target.value; renderSongs(); });
+  $("search-clear").addEventListener("click", () => { $("song-search").value = ""; songSearchQuery = ""; renderSongs(); $("song-search").focus(); });
+  document.querySelectorAll("[data-platform-filter]").forEach(button => button.addEventListener("click", () => setPlatformFilter(button.dataset.platformFilter)));
+  $("back-button").addEventListener("click",() => showScreen("home"));
+  document.querySelectorAll("[data-go-home]").forEach(button => button.addEventListener("click",() => showScreen("home")));
+  $("brand-home").addEventListener("click",() => showScreen("home"));
+  $("next-button").addEventListener("click",playNextTrack);
+  $("play-favorites-button").addEventListener("click",playRandomFavorites);
+  $("playlist-create-form").addEventListener("submit", event => { event.preventDefault(); const name=$("playlist-name-input").value.trim(); if(!name){showToast("プレイリスト名を入力してください");return;} if(playlists.some(item=>item.name.toLowerCase()===name.toLowerCase())){showToast("同じ名前のプレイリストがあります");return;} playlists.push({id:`pl-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,trackIds:[]}); $("playlist-name-input").value=""; savePlaylists(); renderPlaylists(); showToast("プレイリストを作成しました"); });
+  $("playlist-detail-back").addEventListener("click",()=>showScreen("playlists"));
+  $("song-detail-back").addEventListener("click",()=>showScreen(detailReturnScreen));
+  $("detail-play-button").addEventListener("click",()=>{const song=getDetailSong();if(song){randomPool=null;playTrack(song.id,song.title,true);}});
+  $("detail-queue-button").addEventListener("click",()=>{const song=getDetailSong();if(song)addToQueue(song);});
+  $("detail-playlist-button").addEventListener("click",()=>{const song=getDetailSong();if(song)openSongActions(song);});
+  $("detail-favorite-button").addEventListener("click",()=>{const song=getDetailSong();if(song){toggleFavorite(song.id);$("detail-favorite-button").textContent=favorites.has(song.id)?"♥　お気に入り登録済み":"♡　お気に入りに追加";}});
+  $("detail-edit-button").addEventListener("click",()=>{const form=$("song-edit-form");const song=getDetailSong();if(!song)return;$("edit-song-title").value=song.title||"";$("edit-song-category").value=song.category||"";form.hidden=!form.hidden; if(!form.hidden)$("edit-song-title").focus();});
+  $("song-edit-form").addEventListener("submit",saveSongEdits);
+  $("edit-song-cancel").addEventListener("click",()=>{$("song-edit-form").hidden=true;});
+  $("action-add-queue").addEventListener("click",()=>{const song=songs.find(item=>item.id===actionSongId);if(song)addToQueue(song);closeSongActions();});
+  $("action-add-playlist").addEventListener("click",addSelectedSongToPlaylist);
+  $("action-cancel").addEventListener("click",closeSongActions);
+  $("song-actions-backdrop").addEventListener("click",event=>{if(event.target.id==="song-actions-backdrop")closeSongActions();});
+  $("playlist-play-random").addEventListener("click",()=>playPlaylistRandom(activePlaylistId));
+  $("playlist-add-from-library").addEventListener("click",()=>{showScreen("library");showToast("追加したい曲の＋を押してください");});
+  $("error-retry").addEventListener("click",()=>{ if(currentId) playTrack(currentId,currentTitle,true); });
+  $("error-next").addEventListener("click",()=>{ clearPlaybackError(); playRandom(); });
+  $("play-pause-button").addEventListener("click",togglePlayback);
+  $("mini-play-pause").addEventListener("click",togglePlayback);
+  $("mini-next").addEventListener("click",playNextTrack);
+  $("mini-prev").addEventListener("click",playPreviousTrack);
+  $("mini-expand").addEventListener("click",openExpandedPlayer);
+  $("expanded-close").addEventListener("click",closeExpandedPlayer);
+  $("expanded-player").addEventListener("click",event=>{if(event.target.id==="expanded-player")closeExpandedPlayer();});
+  $("expanded-prev").addEventListener("click",playPreviousTrack);
+  $("expanded-next").addEventListener("click",playNextTrack);
+  $("expanded-play-pause").addEventListener("click",togglePlayback);
+  $("expanded-favorite").addEventListener("click",()=>{if(!currentId)return;toggleFavorite(currentId);$("expanded-favorite").textContent=favorites.has(currentId)?"♥":"♡";});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape" && $("expanded-player").classList.contains("open"))closeExpandedPlayer();});
+  $("mini-open-player").addEventListener("click",()=>showScreen("player"));
+  $("mini-open-player").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showScreen("player");}});
+  $("queue-clear").addEventListener("click",()=>{playQueue=[];saveQueue();renderQueue();showToast("キューを空にしました");});
+  $("auto-next-toggle").addEventListener("change", event => {
+    autoNextEnabled = event.target.checked; savePlaybackSettings();
+    showToast(autoNextEnabled ? "自動で次の曲へ：ON" : "自動で次の曲へ：OFF");
+  });
+  $("repeat-mode").addEventListener("change", event => {
+    repeatMode = ["off","once","infinite"].includes(event.target.value) ? event.target.value : "off"; repeatOncePending = false; savePlaybackSettings();
+    showToast(repeatMode === "once" ? "1曲リピート（1回）をONにしました" : repeatMode === "infinite" ? "1曲リピート（無限）をONにしました" : "リピートをOFFにしました");
+  });
+  $("shuffle-toggle").addEventListener("change", event => setShuffle(event.target.checked));
+  $("volume-control").addEventListener("input", event => {
+    volumeLevel = Number(event.target.value); $("volume-value").textContent = `${volumeLevel}%`; applyVolumeAndSpeed(); savePlaybackSettings();
+  });
+  $("speed-mode").addEventListener("change", event => {
+    const speed=Number(event.target.value); playbackSpeed=[0.75,1,1.25,1.5,2].includes(speed)?speed:1; applyVolumeAndSpeed(); savePlaybackSettings();
+    if(activePlatform==="niconico") showToast("再生速度はYouTubeでのみ変更できます"); else showToast(`再生速度：${playbackSpeed.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}x`);
+  });
+  $("backup-export").addEventListener("click",exportBackup);
+  $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
+  $("backup-import-file").addEventListener("change",event=>{importBackup(event.target.files && event.target.files[0]);event.target.value="";});
+  $("confirm-cancel").addEventListener("click",closeConfirm);
+  $("confirm-delete").addEventListener("click",confirmSongDelete);
+  $("confirm-backdrop").addEventListener("click",event=>{if(event.target.id==="confirm-backdrop")closeConfirm();});
+  $("prev-button").addEventListener("click",playPreviousTrack);
+  document.querySelectorAll(".swatch").forEach(button => button.addEventListener("click",() => setTheme(button.dataset.color)));
+  $("color-picker").addEventListener("input",event => setTheme(event.target.value));
+
+
+  // Replace every native select with a coordinated EVE glass menu while
+  // retaining the original select as the source of truth for app logic.
+  const eveSelectInstances = new Map();
+  function syncEveSelect(select) {
+    const instance = eveSelectInstances.get(select);
+    if (!instance) return;
+    const current = select.options[select.selectedIndex];
+    instance.label.textContent = current ? current.textContent : "選択してください";
+    instance.menu.replaceChildren();
+    Array.from(select.options).forEach((option, index) => {
+      const item = document.createElement("button");
+      item.type = "button"; item.className = "eve-select-option";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", option.value === select.value ? "true" : "false");
+      const title = document.createElement("span"); title.textContent = option.textContent;
+      const check = document.createElement("span"); check.className = "eve-select-check"; check.textContent = "✓";
+      item.append(title, check);
+      item.disabled = option.disabled;
+      item.addEventListener("click", () => {
+        select.selectedIndex = index;
+        select.dispatchEvent(new Event("change", {bubbles:true}));
+        syncEveSelect(select); closeEveSelects(); instance.trigger.focus();
+      });
+      instance.menu.append(item);
+    });
+  }
+  function closeEveSelects(except=null) {
+    eveSelectInstances.forEach((instance, select) => {
+      if (select !== except) { instance.root.classList.remove("open"); instance.trigger.setAttribute("aria-expanded","false"); }
+    });
+  }
+  function enhanceEveSelect(select) {
+    if (eveSelectInstances.has(select)) return;
+    const root=document.createElement("div"); root.className="eve-select";
+    const trigger=document.createElement("button"); trigger.type="button"; trigger.className="eve-select-trigger"; trigger.setAttribute("aria-haspopup","listbox"); trigger.setAttribute("aria-expanded","false");
+    const label=document.createElement("span"); label.className="eve-select-label";
+    const chevron=document.createElement("span"); chevron.className="eve-select-chevron"; chevron.setAttribute("aria-hidden","true");
+    trigger.append(label,chevron);
+    const menu=document.createElement("div"); menu.className="eve-select-menu"; menu.setAttribute("role","listbox");
+    root.append(trigger,menu); select.classList.add("select-native-hidden");
+    select.insertAdjacentElement("afterend",root);
+    const instance={root,trigger,label,menu}; eveSelectInstances.set(select,instance);
+    trigger.addEventListener("click",()=>{
+      const willOpen=!root.classList.contains("open"); closeEveSelects(select);
+      root.classList.toggle("open",willOpen); trigger.setAttribute("aria-expanded",String(willOpen));
+      if(willOpen) syncEveSelect(select);
+    });
+    trigger.addEventListener("keydown",event=>{
+      if(event.key==="ArrowDown"||event.key==="Enter"||event.key===" "){event.preventDefault();root.classList.add("open");trigger.setAttribute("aria-expanded","true");syncEveSelect(select);const first=menu.querySelector("button:not(:disabled)");if(first)first.focus();}
+    });
+    menu.addEventListener("keydown",event=>{
+      const items=Array.from(menu.querySelectorAll("button:not(:disabled)"));const i=items.indexOf(document.activeElement);
+      if(event.key==="Escape"){event.preventDefault();closeEveSelects();trigger.focus();}
+      else if(event.key==="ArrowDown"){event.preventDefault();items[Math.min(i+1,items.length-1)]?.focus();}
+      else if(event.key==="ArrowUp"){event.preventDefault();items[Math.max(i-1,0)]?.focus();}
+    });
+    select.addEventListener("change",()=>syncEveSelect(select));
+    new MutationObserver(()=>syncEveSelect(select)).observe(select,{childList:true,subtree:true,attributes:true});
+    syncEveSelect(select);
+  }
+  document.querySelectorAll("select").forEach(enhanceEveSelect);
+  document.addEventListener("click",event=>{if(!event.target.closest(".eve-select"))closeEveSelects();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeEveSelects();});
+
+  function exportBackup() {
+    const payload = {
+      app: "EVE PLAYER", formatVersion: 1, exportedAt: new Date().toISOString(),
+      data: {
+        tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
+        theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
+        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []),
+        queue: safeRead(STORAGE.queue, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
+        playback: safeRead(STORAGE.playback, null)
+      }
+    };
+    const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href=url; link.download=`eve-player-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    showToast("バックアップを書き出しました");
+  }
+  function validateBackup(value) {
+    if (!value || value.app !== "EVE PLAYER" || value.formatVersion !== 1 || !value.data || typeof value.data !== "object") return false;
+    const d=value.data;
+    if (d.tracks !== null && (!Array.isArray(d.tracks) || d.tracks.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
+    if (d.history !== undefined && (!Array.isArray(d.history) || d.history.some(x=>!x || typeof x.id!=="string"))) return false;
+    if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
+    if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds)))) return false;
+    if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
+    if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
+    if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
+    return true;
+  }
+  async function importBackup(file) {
+    if (!file) return;
+    if (file.size > 2*1024*1024) { showToast("ファイルが大きすぎます（2MBまで）"); return; }
+    try {
+      const parsed=JSON.parse(await file.text());
+      if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
+      if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
+      const d=parsed.data;
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,settings:STORAGE.settings,playback:STORAGE.playback};
+      Object.entries(mapping).forEach(([key,storageKey])=>{
+        if (Object.prototype.hasOwnProperty.call(d,key)) {
+          const value=d[key];
+          if (value===null) localStorage.removeItem(storageKey);
+          else localStorage.setItem(storageKey,typeof value==="string"?value:JSON.stringify(value));
+        }
+      });
+      showToast("復元しました。画面を再読み込みします");
+      setTimeout(()=>location.reload(),700);
+    } catch { showToast("バックアップを読み込めませんでした"); }
+  }
+  function setupLastPlaybackRestore() {
+    const saved=safeRead(STORAGE.playback,null);
+    const box=$("last-playback-restore");
+    const song=saved && songs.find(item=>item.id===saved.id);
+    if (!song) { box.hidden=true; return; }
+    box.hidden=false;
+    $("last-playback-label").textContent=`前回の曲：${saved.title || song.title}`;
+    $("restore-last-track").onclick=()=>playTrack(song.id,saved.title || song.title,true);
+  }
+
+  async function initialize() {
+    // First load the external song list. User-added tracks saved in this browser are then merged in.
+    let builtInTracks = [];
+    try {
+      const response = await fetch("./data/songs.json", { cache: "no-store" });
+      if (!response.ok) throw new Error("songs.json could not be loaded");
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error("songs.json must contain an array");
+      builtInTracks = data;
+    } catch (error) {
+      console.error(error);
+      $("play-status").textContent = "SONG LIST LOAD ERROR";
+      $("player-message").textContent = "曲リストを読み込めません。data/songs.json が正しい場所にあるか確認してください。";
+    }
+    const savedTracks = safeRead(STORAGE.tracks, null);
+    if (Array.isArray(savedTracks) && savedTracks.length) {
+      // One-time migration: keep the user's old library and append the 62 new NicoNico entries.
+      const migrated = localStorage.getItem("eve_player_v23_niconico_migrated") === "true";
+      const savedIds = new Set(savedTracks.map(item => item && item.id));
+      const newNicoTracks = migrated ? [] : builtInTracks.filter(item => getPlatform(item) === "niconico" && !savedIds.has(item.id));
+      songs = [...savedTracks, ...newNicoTracks];
+      try { localStorage.setItem("eve_player_v23_niconico_migrated", "true"); } catch {}
+    } else {
+      songs = builtInTracks;
+      try { localStorage.setItem("eve_player_v23_niconico_migrated", "true"); } catch {}
+    }
+    songs = songs.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id)));
+    const seenTrackKeys=new Set();
+    songs=songs.filter(item=>{const key=`${getPlatform(item)}:${item.id.toLowerCase()}`;if(seenTrackKeys.has(key))return false;seenTrackKeys.add(key);return true;});
+    history = safeRead(STORAGE.history, []);
+    if (!Array.isArray(history)) history = [];
+    const savedFavorites = safeRead(STORAGE.favorites, []);
+    favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
+    const savedQueue = safeRead(STORAGE.queue, []);
+    playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
+    const savedSettings = safeRead(STORAGE.settings, {});
+    autoNextEnabled = savedSettings && typeof savedSettings.autoNextEnabled === "boolean" ? savedSettings.autoNextEnabled : true;
+    repeatMode = savedSettings && savedSettings.repeatMode === "one" ? "infinite" : savedSettings && ["off","once","infinite"].includes(savedSettings.repeatMode) ? savedSettings.repeatMode : "off";
+    shuffleEnabled = savedSettings && typeof savedSettings.shuffleEnabled === "boolean" ? savedSettings.shuffleEnabled : true;
+    volumeLevel = savedSettings && Number.isFinite(savedSettings.volumeLevel) ? Math.max(0,Math.min(100,savedSettings.volumeLevel)) : 80;
+    playbackSpeed = savedSettings && [0.75,1,1.25,1.5,2].includes(savedSettings.playbackSpeed) ? savedSettings.playbackSpeed : 1;
+    applyPlaybackSettings();
+    const savedPlaylists = safeRead(STORAGE.playlists, []);
+    playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map(item => ({...item,trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
+    history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
+    save();
+    try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
+    catch { setTheme("#8e9dff"); }
+    renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue();
+    setupLastPlaybackRestore();
+    updateMiniPlayer();
+    if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
+  }
+  setupMediaSession();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+  initialize();
+})();
+</script>
+</body>
+</html>

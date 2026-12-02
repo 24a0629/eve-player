@@ -1,0 +1,31 @@
+{
+  "name": "EVE PLAYER",
+  "short_name": "EVE PLAYER",
+  "description": "EVE PLAYER - ランダム連続再生ミュージックプレイヤー",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d14",
+  "theme_color": "#11131d",
+  "icons": [
+    {
+      "src": "./icons/eve-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/eve-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/eve-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
