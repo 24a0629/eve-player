@@ -95,7 +95,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .now-title { font-size:16px; line-height:1.6; font-weight:600; overflow-wrap:anywhere; }
 .now-category { color:var(--muted); font-size:10px; margin-top:5px; }
 .video-frame { width:100%; aspect-ratio:16/9; background:#05060a; border-radius:12px; overflow:hidden; margin-top:16px; }
-#youtube-player { width:100%; height:100%; }
+#youtube-player, #niconico-player { width:100%; height:100%; border:0; }
+#niconico-player { display:none; }
 .controls { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; }
 .control-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.04); cursor:pointer; font-size:16px; }
 .control-btn.main { width:54px; height:54px; color:#0c1020; background:var(--accent); border-color:var(--accent); font-size:19px; box-shadow:0 0 24px var(--glow); }
@@ -182,7 +183,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         <h1>EVE PLAYER</h1>
         <p class="hero-sub">ランダムに、途切れずに。</p>
         <button class="primary-btn" id="start-button">▶　PLAY RANDOM</button>
-        <div class="track-total" id="home-track-count">YOUTUBE TRACKS</div>
+        <div class="track-total" id="home-track-count">YOUTUBE + NICONICO TRACKS</div>
         <div class="theme-panel" aria-label="テーマカラー">
           <span class="theme-label">COLOR</span>
           <div class="swatches">
@@ -204,8 +205,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         </div>
         <div class="player-grid">
           <section class="panel now-panel">
-            <div class="now-top"><span class="status" id="play-status">PLAYER STANDBY</span><span class="panel-count">YOUTUBE IFRAME PLAYER</span></div>
-            <div class="video-frame"><div id="youtube-player"></div></div>
+            <div class="now-top"><span class="status" id="play-status">PLAYER STANDBY</span><span class="panel-count" id="player-platform-label">MULTI PLATFORM PLAYER</span></div>
+            <div class="video-frame"><div id="youtube-player"></div><iframe id="niconico-player" title="ニコニコ動画プレイヤー" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
             <div class="controls">
               <button class="control-btn" id="prev-button" aria-label="ひとつ前の履歴">↶</button>
               <button class="control-btn main" id="play-pause-button" aria-label="再生または一時停止">Ⅱ</button>
@@ -222,7 +223,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       <div class="page-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>SONG LIBRARY</h2><p class="page-description">登録されている楽曲を一覧で確認・再生できます。</p></div><span class="page-count" id="song-count">0 TRACKS</span></div>
       <section class="panel library-panel">
         <form class="add-form" id="add-form">
-          <input id="video-input" type="text" placeholder="YouTube URL または動画IDを追加" autocomplete="off">
+          <input id="video-input" type="text" placeholder="YouTube / ニコニコ動画 URL または動画IDを追加" autocomplete="off">
           <button type="submit">＋ ADD TRACK</button>
         </form>
         <div class="library-list" id="song-list"></div>
@@ -266,6 +267,11 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let history = [];
   let player = null;
   let apiReady = false;
+  let nicoFrameReady = false;
+  const NICO_ORIGIN = "https://embed.nicovideo.jp";
+  const NICO_PLAYER_ID = "eve-player";
+  let activePlatform = "youtube";
+  let playbackToken = 0;
   let pendingTrack = null;
   let currentId = null;
   let currentTitle = "";
@@ -276,6 +282,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
     catch { return fallback; }
+  }
+  function getPlatform(item) {
+    if (item && item.platform) return item.platform;
+    return item && /^(sm|so)\d+$/.test(item.id) ? "niconico" : "youtube";
   }
   function save() {
     try {
@@ -337,9 +347,21 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     } catch {}
     return null;
   }
+  function extractNiconicoId(value) {
+    const raw = value.trim();
+    if (/^(sm|so)\d+$/.test(raw)) return raw;
+    try {
+      const url = new URL(raw);
+      if (url.hostname === "nico.ms" || url.hostname === "nicovideo.jp" || url.hostname.endsWith(".nicovideo.jp")) {
+        const match = url.pathname.match(/^\/watch\/((?:sm|so)\d+)/);
+        if (match) return match[1];
+      }
+    } catch {}
+    return null;
+  }
   function renderSongs() {
     $("song-count").textContent = `${songs.length} TRACKS`;
-    $("home-track-count").textContent = `${songs.length} YOUTUBE TRACKS`;
+    $("home-track-count").textContent = `${songs.length} TRACKS · YOUTUBE + NICONICO`;
     const root = $("song-list");
     root.replaceChildren();
     if (!songs.length) {
@@ -350,8 +372,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       const row = document.createElement("div"); row.className = "song-row"; row.style.cursor = "pointer";
       const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(3,"0");
       const info = document.createElement("div"); info.className = "song-info";
-      const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "YouTube track";
-      const id = document.createElement("span"); id.className = "song-id"; id.textContent = song.id;
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.id}`;
       const remove = document.createElement("button"); remove.className = "remove-btn"; remove.textContent = "削除";
       remove.addEventListener("click", () => {
         songs = songs.filter(item => item.id !== song.id);
@@ -372,16 +394,16 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       const button = document.createElement("button"); button.className = "history-row";
       const number = document.createElement("span"); number.className = "song-index"; number.textContent = String(index+1).padStart(2,"0");
       const info = document.createElement("span"); info.className = "song-info";
-      const title = document.createElement("span"); title.className = "song-title"; title.textContent = item.title || "YouTube track";
-      const id = document.createElement("span"); id.className = "song-id"; id.textContent = item.id;
+      const title = document.createElement("span"); title.className = "song-title"; title.textContent = item.title || "Music track";
+      const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(item) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${item.id}`;
       info.append(title,id); button.append(number,info);
       button.addEventListener("click", () => playTrack(item.id,item.title,true));
       root.append(button);
     });
   }
-  function addHistory(id,title) {
+  function addHistory(id,title,platform) {
     history = history.filter(item => item.id !== id);
-    history.unshift({id,title:title || "再生中の曲"});
+    history.unshift({id,title:title || "再生中の曲",platform:platform || "youtube"});
     history = history.slice(0,20);
     save(); renderHistory();
   }
@@ -419,23 +441,99 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   function playTrack(id,title,replay=false) {
     const track = songs.find(song => song.id === id) || history.find(item => item.id === id);
     if (!track) { showToast("この曲はライブラリにありません"); return; }
+    const platform = getPlatform(track);
     showScreen("player");
     currentId = id;
     currentTitle = title || track.title || "読み込み中…";
+    activePlatform = platform;
+    const token = ++playbackToken;
     $("now-title").textContent = currentTitle;
-    $("now-category").textContent = track.category || "YouTube";
-    $("player-message").textContent = "YouTubeプレイヤーで読み込み中…";
+    $("now-category").textContent = track.category || (platform === "niconico" ? "ニコニコ動画" : "YouTube");
+    $("player-platform-label").textContent = platform === "niconico" ? "NICONICO EMBED PLAYER" : "YOUTUBE IFRAME PLAYER";
+    $("play-status").textContent = "LOADING";
+    $("player-message").textContent = platform === "niconico" ? "ニコニコ動画プレイヤーで読み込み中…" : "YouTubeプレイヤーで読み込み中…";
+    if (!replay) addHistory(id,currentTitle,platform);
+
+    if (platform === "niconico") {
+      if (player && apiReady) { try { player.pauseVideo(); } catch {} }
+      $("youtube-player").style.display = "none";
+      const frame = $("niconico-player");
+      frame.style.display = "block";
+      frame.onload = () => {
+        if (token !== playbackToken) return;
+        nicoFrameReady = true;
+      };
+      frame.src = `${NICO_ORIGIN}/watch/${encodeURIComponent(id)}?jsapi=1&playerId=${encodeURIComponent(NICO_PLAYER_ID)}`;
+      isPlaying = true;
+      $("play-pause-button").textContent = "Ⅱ";
+      return;
+    }
+
+    $("niconico-player").style.display = "none";
+    $("youtube-player").style.display = "block";
+    try { sendNicoCommand("pause"); } catch {}
+    nicoFrameReady = false;
     if (!apiReady || !player) {
-      pendingTrack = {id,title:currentTitle,replay};
+      pendingTrack = {id,title:currentTitle,replay,token};
       loadYouTubeAPI();
-      $("player-message").textContent = "プレイヤーを準備しています…";
+      $("player-message").textContent = "YouTubeプレイヤーを準備しています…";
       return;
     }
     player.loadVideoById({videoId:id});
     isPlaying = true;
     $("play-pause-button").textContent = "Ⅱ";
-    if (!replay) addHistory(id,currentTitle);
   }
+  function sendNicoCommand(eventName,data) {
+    const frame = $("niconico-player");
+    if (!frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({sourceConnectorType:1,eventName,playerId:NICO_PLAYER_ID,...(data ? {data} : {})},NICO_ORIGIN);
+  }
+  window.addEventListener("message", event => {
+    if (event.origin !== NICO_ORIGIN || activePlatform !== "niconico") return;
+    const message = event.data && event.data.data && event.data.eventName ? event.data : event.data;
+    if (!message || typeof message !== "object") return;
+    if (message.playerId && message.playerId !== NICO_PLAYER_ID) return;
+    const payload = message.data || {};
+    if (message.eventName === "loadComplete") {
+      nicoFrameReady = true;
+      const videoInfo = payload.videoInfo || {};
+      if (videoInfo.title) {
+        currentTitle = videoInfo.title;
+        $("now-title").textContent = currentTitle;
+        const song = songs.find(item => item.id === currentId);
+        if (song) song.title = currentTitle;
+        const past = history.find(item => item.id === currentId);
+        if (past) past.title = currentTitle;
+        save(); renderSongs(); renderHistory();
+      }
+      try { sendNicoCommand("play"); } catch {}
+      $("play-status").textContent = "PLAYER READY";
+    }
+    if (message.eventName === "playerStatusChange" || message.eventName === "statusChange") {
+      const status = payload.playerStatus;
+      if (status === 2) {
+        isPlaying = true;
+        $("play-status").textContent = "PLAYING";
+        $("play-pause-button").textContent = "Ⅱ";
+        $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
+      } else if (status === 3) {
+        isPlaying = false;
+        $("play-status").textContent = "PAUSED";
+        $("play-pause-button").textContent = "▶";
+      } else if (status === 4) {
+        isPlaying = false;
+        playRandom();
+      }
+    }
+    if (message.eventName === "error") {
+      failedThisRun.add(currentId);
+      $("play-status").textContent = "NICONICO VIDEO ERROR";
+      $("player-message").textContent = "この動画は外部プレイヤーで再生できない可能性があります。次の曲を探しています…";
+      showToast("再生できない動画をスキップします");
+      const errorToken = playbackToken;
+      setTimeout(() => { if (activePlatform === "niconico" && playbackToken === errorToken) playRandom(); },700);
+    }
+  });
   function loadYouTubeAPI() {
     if (window.YT && window.YT.Player) { onYouTubeAPIReady(); return; }
     if (document.querySelector('script[data-youtube-api="true"]')) return;
@@ -462,16 +560,13 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           $("play-status").textContent = "PLAYER READY";
           if (pendingTrack) {
             const request = pendingTrack; pendingTrack = null;
-            if (request.random) {
-              playRandom();
-            } else {
-              currentId = request.id; currentTitle = request.title;
-              player.loadVideoById(request.id);
-              if (!request.replay) addHistory(request.id,request.title);
+            if (request.token === playbackToken && activePlatform === "youtube") {
+              player.loadVideoById({videoId:request.id});
             }
           }
         },
         onStateChange:event => {
+          if (activePlatform !== "youtube") return;
           if (event.data === YT.PlayerState.ENDED) playRandom();
           if (event.data === YT.PlayerState.PLAYING) {
             isPlaying = true;
@@ -487,24 +582,34 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           }
         },
         onError:event => {
+          if (activePlatform !== "youtube") return;
           failedThisRun.add(currentId);
           $("play-status").textContent = `VIDEO ERROR ${event.data}`;
           $("player-message").textContent = "この動画は埋め込み再生できない可能性があります。次の曲を探しています…";
           showToast("再生できない動画をスキップします");
-          setTimeout(playRandom,700);
+          const errorToken = playbackToken;
+          setTimeout(() => { if (activePlatform === "youtube" && playbackToken === errorToken) playRandom(); },700);
         }
       }
     });
   }
   function togglePlayback() {
-    if (!player || !apiReady || !currentId) { playRandom(); return; }
+    if (!currentId) { playRandom(); return; }
+    if (activePlatform === "niconico") {
+      sendNicoCommand(isPlaying ? "pause" : "play");
+      return;
+    }
+    if (!player || !apiReady) { playRandom(); return; }
     if (isPlaying) player.pauseVideo(); else player.playVideo();
   }
   function addTrack(raw) {
-    const id = extractYouTubeId(raw);
-    if (!id) { showToast("YouTube URLまたは11文字の動画IDを確認してください"); return; }
+    const nicoId = extractNiconicoId(raw);
+    const youtubeId = nicoId ? null : extractYouTubeId(raw);
+    const id = nicoId || youtubeId;
+    const platform = nicoId ? "niconico" : "youtube";
+    if (!id) { showToast("YouTubeまたはニコニコ動画のURL・動画IDを確認してください"); return; }
     if (songs.some(song => song.id === id)) { showToast("この動画は登録済みです"); return; }
-    songs.push({id,title:"追加したYouTube動画",category:"追加"});
+    songs.push({id,title:platform === "niconico" ? "追加したニコニコ動画" : "追加したYouTube動画",category:"追加",platform});
     save(); renderSongs(); $("video-input").value = "";
     showToast("ライブラリに追加しました");
   }
@@ -521,9 +626,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 
   $("start-button").addEventListener("click", () => {
     if (!songs.length) { showToast("再生できる曲がありません"); return; }
-    loadYouTubeAPI();
-    if (apiReady && player) playRandom();
-    else { pendingTrack = {random:true}; showScreen("player"); $("player-message").textContent = "プレイヤーを準備しています…"; }
+    playRandom();
   });
   $("add-form").addEventListener("submit",event => { event.preventDefault(); addTrack($("video-input").value); });
   $("back-button").addEventListener("click",() => showScreen("home"));
@@ -554,11 +657,21 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       $("player-message").textContent = "曲リストを読み込めません。data/songs.json が正しい場所にあるか確認してください。";
     }
     const savedTracks = safeRead(STORAGE.tracks, null);
-    songs = Array.isArray(savedTracks) && savedTracks.length ? savedTracks : builtInTracks;
-    songs = songs.filter(item => item && /^[\w-]{11}$/.test(item.id));
+    if (Array.isArray(savedTracks) && savedTracks.length) {
+      // One-time migration: keep the user's old library and append the 62 new NicoNico entries.
+      const migrated = localStorage.getItem("eve_player_v23_niconico_migrated") === "true";
+      const savedIds = new Set(savedTracks.map(item => item && item.id));
+      const newNicoTracks = migrated ? [] : builtInTracks.filter(item => getPlatform(item) === "niconico" && !savedIds.has(item.id));
+      songs = [...savedTracks, ...newNicoTracks];
+      try { localStorage.setItem("eve_player_v23_niconico_migrated", "true"); } catch {}
+    } else {
+      songs = builtInTracks;
+      try { localStorage.setItem("eve_player_v23_niconico_migrated", "true"); } catch {}
+    }
+    songs = songs.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id)));
     history = safeRead(STORAGE.history, []);
     if (!Array.isArray(history)) history = [];
-    history = history.filter(item => item && /^[\w-]{11}$/.test(item.id)).slice(0,20);
+    history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
     try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
     catch { setTheme("#8e9dff"); }
     renderSongs(); renderHistory();
