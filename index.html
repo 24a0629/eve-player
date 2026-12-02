@@ -620,7 +620,11 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         if (openedSwipeRow === row) openedSwipeRow = null;
       }
       row.style.transform = "";
-      suppressSongClickUntil = Date.now() + 420;
+      // A normal tap must remain a tap. Suppress the following synthetic click
+      // only when the pointer actually performed a horizontal swipe.
+      if (horizontal || Math.abs(currentDx) > 2) {
+        suppressSongClickUntil = Date.now() + 420;
+      }
     };
     row.addEventListener("pointerup", finish);
     row.addEventListener("pointercancel", finish);
