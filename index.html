@@ -234,6 +234,17 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
  .add-form { flex-wrap:wrap; }
  .add-form button { min-height:38px; }
 }
+
+.playback-settings { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:13px; background:rgba(255,255,255,.025); }
+.settings-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 13px; font-size:10px; letter-spacing:.16em; color:var(--text); }
+.settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.setting-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.12); }
+.setting-copy strong { display:block; font-size:10px; font-weight:600; }
+.setting-copy small { display:block; margin-top:4px; color:var(--muted); font-size:9px; line-height:1.5; }
+.setting-item select { max-width:145px; border:1px solid var(--line); border-radius:8px; padding:8px 25px 8px 9px; background:#171c2b; color:var(--text); font-size:10px; }
+.setting-item input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; flex:0 0 auto; }
+@media(max-width:520px) { .settings-grid { grid-template-columns:1fr; } }
+
 </style>
 </head>
 <body>
@@ -287,6 +298,13 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
               <button class="control-btn main" id="play-pause-button" aria-label="再生または一時停止">Ⅱ</button>
               <button class="control-btn" id="next-button" aria-label="次の曲">↠</button>
             </div>
+            <section class="playback-settings" aria-label="再生設定">
+              <div class="settings-heading"><span>PLAYBACK SETTINGS</span><span class="panel-count">PREFERENCES</span></div>
+              <div class="settings-grid">
+                <label class="setting-item"><span class="setting-copy"><strong>自動で次の曲へ</strong><small>曲の終了後に次の曲を再生</small></span><input id="auto-next-toggle" type="checkbox" checked></label>
+                <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>キュー再生後の動作</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="one">1曲リピート</option></select></label>
+              </div>
+            </section>
             <p class="player-message" id="player-message">曲の再生中に終了すると、再生キューの次の曲へ進みます。</p>
             <section class="queue-panel"><div class="panel-title"><span>UP NEXT</span><span class="panel-count" id="queue-count">0 TRACKS</span></div><div class="queue-list" id="queue-list"><div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div></div><button class="queue-clear" id="queue-clear" type="button">CLEAR QUEUE</button></section>
           </section>
@@ -368,7 +386,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v2.9</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.0</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -399,7 +417,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     theme: "eve_player_v2_theme",
     favorites: "eve_player_v2_favorites",
     playlists: "eve_player_v2_playlists",
-    queue: "eve_player_v2_queue"
+    queue: "eve_player_v2_queue",
+    settings: "eve_player_v3_settings"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -430,6 +449,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let selectedDetailSongId = null;
   let detailReturnScreen = "library";
   let actionSongId = null;
+  let autoNextEnabled = true;
+  let repeatMode = "off";
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -824,6 +845,27 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       row.append(num,info,remove); root.append(row);
     });
   }
+  function savePlaybackSettings() {
+    try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode})); }
+    catch { showToast("再生設定を保存できませんでした"); }
+  }
+  function applyPlaybackSettings() {
+    $("auto-next-toggle").checked = autoNextEnabled;
+    $("repeat-mode").value = repeatMode;
+  }
+  function handleTrackEnded() {
+    if (!autoNextEnabled) {
+      isPlaying = false;
+      $("play-pause-button").textContent = "▶";
+      $("play-status").textContent = "PLAYBACK ENDED";
+      $("player-message").textContent = "曲が終了しました。自動で次の曲へ進む設定はOFFです。";
+      return;
+    }
+    // Queued tracks always take priority. Repeat-one applies after the queue is empty.
+    if (playQueue.length) { playNextTrack(); return; }
+    if (repeatMode === "one" && currentId) { playTrack(currentId, currentTitle, true); return; }
+    playRandom();
+  }
   function playNextTrack() {
     while (playQueue.length) {
       const next=playQueue.shift(); saveQueue(); renderQueue();
@@ -934,7 +976,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         $("play-pause-button").textContent = "▶";
       } else if (status === 4) {
         isPlaying = false;
-        playNextTrack();
+        handleTrackEnded();
       }
     }
     if (message.eventName === "error") {
@@ -979,7 +1021,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         },
         onStateChange:event => {
           if (activePlatform !== "youtube") return;
-          if (event.data === YT.PlayerState.ENDED) playNextTrack();
+          if (event.data === YT.PlayerState.ENDED) handleTrackEnded();
           if (event.data === YT.PlayerState.PLAYING) {
             isPlaying = true;
             $("play-pause-button").textContent = "Ⅱ";
@@ -1065,6 +1107,14 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   $("playlist-add-from-library").addEventListener("click",()=>{showScreen("library");showToast("追加したい曲の＋を押してください");});
   $("play-pause-button").addEventListener("click",togglePlayback);
   $("queue-clear").addEventListener("click",()=>{playQueue=[];saveQueue();renderQueue();showToast("キューを空にしました");});
+  $("auto-next-toggle").addEventListener("change", event => {
+    autoNextEnabled = event.target.checked; savePlaybackSettings();
+    showToast(autoNextEnabled ? "自動で次の曲へ：ON" : "自動で次の曲へ：OFF");
+  });
+  $("repeat-mode").addEventListener("change", event => {
+    repeatMode = event.target.value === "one" ? "one" : "off"; savePlaybackSettings();
+    showToast(repeatMode === "one" ? "1曲リピートをONにしました" : "リピートをOFFにしました");
+  });
   $("confirm-cancel").addEventListener("click",closeConfirm);
   $("confirm-delete").addEventListener("click",confirmSongDelete);
   $("confirm-backdrop").addEventListener("click",event=>{if(event.target.id==="confirm-backdrop")closeConfirm();});
@@ -1109,6 +1159,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
     const savedQueue = safeRead(STORAGE.queue, []);
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
+    const savedSettings = safeRead(STORAGE.settings, {});
+    autoNextEnabled = savedSettings && typeof savedSettings.autoNextEnabled === "boolean" ? savedSettings.autoNextEnabled : true;
+    repeatMode = savedSettings && savedSettings.repeatMode === "one" ? "one" : "off";
+    applyPlaybackSettings();
     const savedPlaylists = safeRead(STORAGE.playlists, []);
     playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map(item => ({...item,trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
     history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
