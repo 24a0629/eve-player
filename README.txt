@@ -29,3 +29,11 @@ Song management (v3.6):
 - Video ID and platform are fixed; add a different video as a separate track to change the source.
 - Adding an already registered video is blocked. Duplicate entries with the same platform and video ID are also cleaned up when the library loads; different video IDs/versions remain separate.
 - Edited titles/categories are saved in browser localStorage and included in the existing data backup.
+
+
+Playback error help (v3.7):
+- YouTube error codes show a likely cause and a suggested check.
+- NicoNico playback errors show common checks (availability, account/age restrictions, and embedding).
+- On a playback error, the player offers manual retry and skip controls. For ordinary video errors, it automatically skips after about 6 seconds if no action is taken.
+- YouTube API load errors can be retried manually.
+- These explanations are guidance; the exact cause can vary by video, browser, and platform.

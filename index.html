@@ -101,7 +101,11 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .control-btn { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.04); cursor:pointer; font-size:16px; }
 .control-btn.main { width:54px; height:54px; color:#0c1020; background:var(--accent); border-color:var(--accent); font-size:19px; box-shadow:0 0 24px var(--glow); }
 .control-btn:hover { transform:translateY(-1px); border-color:var(--accent); }
-.player-message { min-height:18px; color:var(--muted); font-size:10px; text-align:center; margin:13px 0 0; }
+.player-message { min-height:18px; color:var(--muted); font-size:10px; text-align:center; margin:13px 0 0; line-height:1.7; }
+.error-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.error-actions[hidden]{display:none}
+.error-actions button{border:1px solid rgba(var(--accent-rgb),.4);border-radius:9px;background:rgba(var(--accent-rgb),.1);color:var(--text);padding:8px 12px;font-size:10px;cursor:pointer}
+.error-actions button:hover{background:rgba(var(--accent-rgb),.2)}
 .side-column { display:flex; flex-direction:column; gap:18px; min-width:0; }
 .side-panel { padding:17px; min-height:180px; }
 .panel-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 14px; font-size:11px; letter-spacing:.16em; }
@@ -370,6 +374,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
               </div>
             </section>
             <p class="player-message" id="player-message">曲の再生中に終了すると、再生キューの次の曲へ進みます。</p>
+            <div class="error-actions" id="error-actions" hidden>
+              <button type="button" id="error-retry">↻　もう一度試す</button>
+              <button type="button" id="error-next">次の曲へ　↠</button>
+            </div>
             <section class="queue-panel"><div class="panel-title"><span>UP NEXT</span><span class="panel-count" id="queue-count">0 TRACKS</span></div><div class="queue-list" id="queue-list"><div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div></div><button class="queue-clear" id="queue-clear" type="button">CLEAR QUEUE</button></section>
           </section>
         </div>
@@ -457,7 +465,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.3</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.7</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -515,6 +523,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let isPlaying = false;
   let failedThisRun = new Set();
   let toastTimer = null;
+  let errorSkipTimer = null;
   let songSearchQuery = "";
   let platformFilter = "all";
   let suppressSongClickUntil = 0;
@@ -1062,7 +1071,37 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (!next) { showToast("再生できる曲がありません"); return; }
     playTrack(next.id,next.title,false);
   }
+  function clearPlaybackError() {
+    clearTimeout(errorSkipTimer);
+    errorSkipTimer = null;
+    const actions = $("error-actions");
+    if (actions) actions.hidden = true;
+  }
+  function explainYouTubeError(code) {
+    const explanations = {
+      2: "動画IDや再生パラメータが正しくない可能性があります。曲情報を確認してください。",
+      5: "動画形式を再生できませんでした。ブラウザを更新するか、別のブラウザで試してください。",
+      100: "動画が削除されたか、非公開・存在しない可能性があります。",
+      101: "投稿者が外部サイトでの埋め込み再生を許可していません。YouTube上で再生できる場合があります。",
+      150: "投稿者が外部サイトでの埋め込み再生を許可していません。YouTube上で再生できる場合があります。",
+      153: "再生元の情報を確認できませんでした。ページを再読み込みして再度お試しください。"
+    };
+    return explanations[code] || "動画を再生できませんでした。通信環境や動画の公開状態を確認してください。";
+  }
+  function showPlaybackError(status, detail, autoSkip=true) {
+    clearPlaybackError();
+    $("play-status").textContent = status;
+    $("player-message").textContent = `${detail}${autoSkip ? " しばらくすると次の曲へ進みます。" : ""}`;
+    $("error-actions").hidden = false;
+    if (autoSkip) {
+      const token = playbackToken;
+      errorSkipTimer = setTimeout(() => {
+        if (playbackToken === token) playRandom();
+      }, 6000);
+    }
+  }
   function playTrack(id,title,replay=false) {
+    clearPlaybackError();
     const track = songs.find(song => song.id === id) || history.find(item => item.id === id);
     if (!track) { showToast("この曲はライブラリにありません"); return; }
     const platform = getPlatform(track);
@@ -1138,6 +1177,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (message.eventName === "playerStatusChange" || message.eventName === "statusChange") {
       const status = payload.playerStatus;
       if (status === 2) {
+        clearPlaybackError();
         isPlaying = true;
         $("play-status").textContent = "PLAYING";
         $("play-pause-button").textContent = "Ⅱ";
@@ -1153,11 +1193,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     }
     if (message.eventName === "error") {
       failedThisRun.add(currentId);
-      $("play-status").textContent = "NICONICO VIDEO ERROR";
-      $("player-message").textContent = "この動画は外部プレイヤーで再生できない可能性があります。次の曲を探しています…";
-      showToast("再生できない動画をスキップします");
-      const errorToken = playbackToken;
-      setTimeout(() => { if (activePlatform === "niconico" && playbackToken === errorToken) playRandom(); },700);
+      showPlaybackError("NICONICO VIDEO ERROR", "ニコニコ動画側で再生エラーが発生しました。動画の公開状態・年齢/ログイン制限・埋め込み再生の可否を確認してください。");
     }
   });
   function loadYouTubeAPI() {
@@ -1169,9 +1205,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     script.async = true;
     script.dataset.youtubeApi = "true";
     script.onerror = () => {
-      $("play-status").textContent = "API LOAD ERROR";
-      $("player-message").textContent = "YouTubeプレイヤーを読み込めません。通信環境を確認してください。";
-      showToast("YouTube APIの読み込みに失敗しました");
+      script.remove();
+      showPlaybackError("API LOAD ERROR", "YouTubeプレイヤーの読み込みに失敗しました。インターネット接続・広告/スクリプト制限・ブラウザ設定を確認してください。", false);
     };
     document.head.appendChild(script);
   }
@@ -1197,6 +1232,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           if (activePlatform !== "youtube") return;
           if (event.data === YT.PlayerState.ENDED) handleTrackEnded();
           if (event.data === YT.PlayerState.PLAYING) {
+            clearPlaybackError();
             isPlaying = true;
             $("play-pause-button").textContent = "Ⅱ";
             $("play-status").textContent = "PLAYING";
@@ -1213,11 +1249,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
         onError:event => {
           if (activePlatform !== "youtube") return;
           failedThisRun.add(currentId);
-          $("play-status").textContent = `VIDEO ERROR ${event.data}`;
-          $("player-message").textContent = "この動画は埋め込み再生できない可能性があります。次の曲を探しています…";
-          showToast("再生できない動画をスキップします");
-          const errorToken = playbackToken;
-          setTimeout(() => { if (activePlatform === "youtube" && playbackToken === errorToken) playRandom(); },700);
+          showPlaybackError(`YOUTUBE ERROR ${event.data}`, explainYouTubeError(event.data));
         }
       }
     });
@@ -1284,6 +1316,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   $("song-actions-backdrop").addEventListener("click",event=>{if(event.target.id==="song-actions-backdrop")closeSongActions();});
   $("playlist-play-random").addEventListener("click",()=>playPlaylistRandom(activePlaylistId));
   $("playlist-add-from-library").addEventListener("click",()=>{showScreen("library");showToast("追加したい曲の＋を押してください");});
+  $("error-retry").addEventListener("click",()=>{ if(currentId) playTrack(currentId,currentTitle,true); });
+  $("error-next").addEventListener("click",()=>{ clearPlaybackError(); playRandom(); });
   $("play-pause-button").addEventListener("click",togglePlayback);
   $("queue-clear").addEventListener("click",()=>{playQueue=[];saveQueue();renderQueue();showToast("キューを空にしました");});
   $("auto-next-toggle").addEventListener("change", event => {
