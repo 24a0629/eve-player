@@ -36,6 +36,7 @@ body {
   transition: background .35s ease;
 }
 button, input { font: inherit; }
+kbd { display:inline-block; padding:2px 6px; margin:0 2px; border:1px solid var(--line); border-radius:5px; background:rgba(255,255,255,.06); color:var(--text); font:inherit; font-size:.9em; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .app-shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 26px 0 54px; }
@@ -386,6 +387,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
               <button class="control-btn main" id="play-pause-button" aria-label="再生または一時停止">Ⅱ</button>
               <button class="control-btn" id="next-button" aria-label="次の曲">↠</button>
             </div>
+            <p class="player-message" style="text-align:center;margin-top:-8px">ショートカット：<kbd>Space</kbd> 再生/一時停止　<kbd>←</kbd> 前の曲　<kbd>→</kbd> 次の曲</p>
             <section class="playback-settings" aria-label="再生設定">
               <div class="settings-heading"><span>PLAYBACK SETTINGS</span><span class="panel-count">PREFERENCES</span></div>
               <div class="settings-grid">
@@ -504,7 +506,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v3.7</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.0</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -1408,6 +1410,27 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     button.addEventListener("click", () => navigateMenu(button.dataset.menuTarget));
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeMenu(); if ($("confirm-backdrop").classList.contains("open")) closeConfirm(); if ($("song-actions-backdrop").classList.contains("open")) closeSongActions(); } });
+
+  // Global playback shortcuts. Never hijack typing, form controls, or focused UI controls.
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+    const typingOrControl = tag === "input" || tag === "textarea" || tag === "select" ||
+      (target && (target.isContentEditable || target.closest("[contenteditable='true'], [role='textbox'], button, a, [role='button'], .eve-select-menu")));
+    if (typingOrControl) return;
+    if ($("menu-backdrop").classList.contains("open") || $("confirm-backdrop").classList.contains("open") || $("song-actions-backdrop").classList.contains("open")) return;
+    if (event.code === "Space") {
+      event.preventDefault();
+      togglePlayback();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      playPreviousTrack();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      playNextTrack();
+    }
+  });
 
   $("start-button").addEventListener("click", () => {
     randomPool = null;
