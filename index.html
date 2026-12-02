@@ -187,6 +187,14 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .song-detail-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-top:25px; }
 .song-detail-actions button { border:1px solid var(--line); border-radius:999px; padding:11px 16px; background:rgba(255,255,255,.05); cursor:pointer; font-size:10px; }
 .song-detail-actions .detail-play { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.16); }
+  .song-edit-form { max-width:520px; margin:22px auto 0; padding:18px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.025); text-align:left; }
+  .song-edit-form[hidden] { display:none; }
+  .song-edit-form label { display:block; margin:0 0 12px; color:var(--muted); font-size:10px; }
+  .song-edit-form input { display:block; width:100%; margin-top:6px; padding:11px 12px; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.22); color:var(--text); font:inherit; font-size:12px; }
+  .song-edit-form .edit-note { margin:0 0 12px; color:var(--muted); font-size:10px; line-height:1.7; }
+  .song-edit-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .song-edit-actions button { flex:1; min-height:38px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.05); color:var(--text); cursor:pointer; }
+  .song-edit-actions button[type=submit] { border-color:rgba(var(--accent-rgb),.65); background:rgba(var(--accent-rgb),.16); }
 .action-backdrop { position:fixed; inset:0; z-index:55; display:none; place-items:center; padding:20px; background:rgba(2,4,10,.72); backdrop-filter:blur(8px); }
 .action-backdrop.open { display:grid; animation:appear .18s ease both; }
 .action-card { width:min(380px,100%); padding:23px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(155deg,#20263a,#10131f); box-shadow:0 22px 70px rgba(0,0,0,.5); }
@@ -432,7 +440,14 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           <button id="detail-queue-button" type="button">＋　再生キューに追加</button>
           <button id="detail-playlist-button" type="button">▤　プレイリストに追加</button>
           <button id="detail-favorite-button" type="button">♡　お気に入り</button>
+          <button id="detail-edit-button" type="button">✎　曲情報を編集</button>
         </div>
+        <form class="song-edit-form" id="song-edit-form" hidden>
+          <label>曲名<input id="edit-song-title" type="text" maxlength="120" required></label>
+          <label>カテゴリ<input id="edit-song-category" type="text" maxlength="40" placeholder="カテゴリ未設定"></label>
+          <p class="edit-note">動画ID・配信サービスは変更できません。動画そのものを差し替える場合は、別の動画として追加してください。</p>
+          <div class="song-edit-actions"><button type="submit">変更を保存</button><button type="button" id="edit-song-cancel">キャンセル</button></div>
+        </form>
       </section>
     </section>
 
@@ -837,9 +852,29 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     $("detail-song-meta").textContent = `${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.category || "カテゴリ未設定"} · ${song.id}`;
     const favorite = favorites.has(song.id);
     $("detail-favorite-button").textContent = favorite ? "♥　お気に入り登録済み" : "♡　お気に入りに追加";
+    $("song-edit-form").hidden = true;
+    $("edit-song-title").value = song.title || "";
+    $("edit-song-category").value = song.category || "";
     showScreen("song-detail");
   }
   function getDetailSong() { return songs.find(song=>song.id===selectedDetailSongId) || history.find(song=>song.id===selectedDetailSongId); }
+  function saveSongEdits(event) {
+    event.preventDefault();
+    const song=songs.find(item=>item.id===selectedDetailSongId);
+    if(!song){showToast("編集対象の曲が見つかりません");return;}
+    const title=$("edit-song-title").value.trim();
+    const category=$("edit-song-category").value.trim();
+    if(!title){showToast("曲名を入力してください");return;}
+    song.title=title; song.category=category;
+    history=history.map(item=>item.id===song.id?{...item,title,category}:item);
+    playQueue=playQueue.map(item=>item.id===song.id?{...item,title,category}:item);
+    if(currentId===song.id){currentTitle=title;$("now-title").textContent=title;}
+    save(); saveQueue(); renderSongs(); renderFavorites(); renderHistory(); renderQueue();
+    $("detail-song-title").textContent=title;
+    $("detail-song-meta").textContent=`${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${category || "カテゴリ未設定"} · ${song.id}`;
+    $("song-edit-form").hidden=true;
+    showToast("曲情報を更新しました");
+  }
   function playPlaylistRandom(id) {
     const list=playlists.find(item=>item.id===id); if(!list)return;
     const items=list.trackIds.map(trackId=>songs.find(song=>song.id===trackId)).filter(Boolean);
@@ -1202,7 +1237,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     const id = nicoId || youtubeId;
     const platform = nicoId ? "niconico" : "youtube";
     if (!id) { showToast("YouTubeまたはニコニコ動画のURL・動画IDを確認してください"); return; }
-    if (songs.some(song => song.id === id)) { showToast("この動画は登録済みです"); return; }
+    const duplicate=songs.find(song=>getPlatform(song)===platform && song.id.toLowerCase()===id.toLowerCase());
+    if (duplicate) { showToast(`この動画は登録済みです：${duplicate.title || duplicate.id}`); return; }
     songs.push({id,title:platform === "niconico" ? "追加したニコニコ動画" : "追加したYouTube動画",category:"追加",platform});
     save(); renderSongs(); $("video-input").value = "";
     showToast("ライブラリに追加しました");
@@ -1239,6 +1275,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   $("detail-queue-button").addEventListener("click",()=>{const song=getDetailSong();if(song)addToQueue(song);});
   $("detail-playlist-button").addEventListener("click",()=>{const song=getDetailSong();if(song)openSongActions(song);});
   $("detail-favorite-button").addEventListener("click",()=>{const song=getDetailSong();if(song){toggleFavorite(song.id);$("detail-favorite-button").textContent=favorites.has(song.id)?"♥　お気に入り登録済み":"♡　お気に入りに追加";}});
+  $("detail-edit-button").addEventListener("click",()=>{const form=$("song-edit-form");const song=getDetailSong();if(!song)return;$("edit-song-title").value=song.title||"";$("edit-song-category").value=song.category||"";form.hidden=!form.hidden; if(!form.hidden)$("edit-song-title").focus();});
+  $("song-edit-form").addEventListener("submit",saveSongEdits);
+  $("edit-song-cancel").addEventListener("click",()=>{$("song-edit-form").hidden=true;});
   $("action-add-queue").addEventListener("click",()=>{const song=songs.find(item=>item.id===actionSongId);if(song)addToQueue(song);closeSongActions();});
   $("action-add-playlist").addEventListener("click",addSelectedSongToPlaylist);
   $("action-cancel").addEventListener("click",closeSongActions);
@@ -1429,6 +1468,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       try { localStorage.setItem("eve_player_v23_niconico_migrated", "true"); } catch {}
     }
     songs = songs.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id)));
+    const seenTrackKeys=new Set();
+    songs=songs.filter(item=>{const key=`${getPlatform(item)}:${item.id.toLowerCase()}`;if(seenTrackKeys.has(key))return false;seenTrackKeys.add(key);return true;});
     history = safeRead(STORAGE.history, []);
     if (!Array.isArray(history)) history = [];
     const savedFavorites = safeRead(STORAGE.favorites, []);
@@ -1445,6 +1486,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     const savedPlaylists = safeRead(STORAGE.playlists, []);
     playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map(item => ({...item,trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
     history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
+    save();
     try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
     catch { setTheme("#8e9dff"); }
     renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue();

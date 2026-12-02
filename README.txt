@@ -1,4 +1,4 @@
-EVE PLAYER v3.5
+EVE PLAYER v3.6
 
 Contents:
 - index.html
@@ -22,3 +22,10 @@ Queue controls:
 - Up/down buttons and the remove button are also available.
 
 Settings and queue are saved in browser localStorage. Settings are included in JSON backup.
+
+
+Song management (v3.6):
+- Open a song's detail page and choose "曲情報を編集" to change its title and category.
+- Video ID and platform are fixed; add a different video as a separate track to change the source.
+- Adding an already registered video is blocked. Duplicate entries with the same platform and video ID are also cleaned up when the library loads; different video IDs/versions remain separate.
+- Edited titles/categories are saved in browser localStorage and included in the existing data backup.
