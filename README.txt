@@ -1,14 +1,23 @@
-EVE PLAYER v3.8
+EVE PLAYER v3.9
 
-v3.8 additions:
-- Mini player appears on screens other than the main player while a track is selected.
-- Displays the current track title, platform, and play state.
-- Play/pause and next-track controls are available from the mini player.
-- Selecting the mini-player track area returns to the full player screen.
+【内容】
+- index.html : プレイヤー本体
+- data/songs.json : 初期楽曲データ
+- manifest.webmanifest / sw.js / icons : PWA・オフライン用シェル
 
-Deployment:
-- Keep index.html and the data/songs.json file together.
-- Deploy the folder to Vercel or run through a local web server.
-- Existing localStorage data remains in the browser.
+【主な追加機能】
+- ミニプレイヤーに「前の曲」「拡大表示」を追加
+- Spotify風の拡大Now Playing画面
+- YouTube曲では動画サムネイルをジャケット風に表示
+- Media Session API対応ブラウザで、OS/ブラウザのメディア操作に曲情報と再生操作を連携
+- PWAとしてインストール可能な構成と、アプリ本体・楽曲JSONのキャッシュ
 
-Note: Playback depends on YouTube/NicoNico embed availability and browser restrictions.
+【重要な制限】
+- YouTube / ニコニコ動画の埋め込みプレイヤーを使うため、ブラウザやOSがバックグラウンド再生を止める場合があります。
+- 別タブ・別サイトを見ながらの再生は、ブラウザが許可する範囲で動作します。
+- ブラウザやタブを完全に終了した後も音楽を再生し続けることは保証できません。PWA化やMedia Session APIでも、この制限は回避できません。
+- オフラインキャッシュはアプリ画面と楽曲データが対象です。動画・音声そのものはキャッシュしません。
+
+【公開】
+従来どおり、GitHubにファイル一式を配置し、Vercelからデプロイしてください。
+PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
