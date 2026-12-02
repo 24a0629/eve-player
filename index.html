@@ -294,6 +294,22 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .backup-restore[hidden]{display:none}
 @media(max-width:480px){.backup-restore{align-items:stretch;flex-direction:column}.backup-actions button{flex:1}}
 
+
+/* EVE mini player */
+.mini-player{position:fixed;z-index:18;left:50%;bottom:18px;transform:translateX(-50%) translateY(18px);width:min(720px,calc(100% - 28px));display:flex;align-items:center;gap:13px;padding:11px 14px;border:1px solid rgba(var(--accent-rgb),.38);border-radius:17px;background:rgba(13,16,27,.94);box-shadow:0 12px 45px rgba(0,0,0,.48),0 0 26px var(--glow);backdrop-filter:blur(18px);opacity:0;visibility:hidden;transition:opacity .22s,transform .22s,visibility .22s}
+.mini-player.visible{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+.mini-disc{width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(var(--accent-rgb),.6);border-radius:50%;display:grid;place-items:center;color:var(--accent);background:radial-gradient(circle,rgba(var(--accent-rgb),.22),rgba(255,255,255,.025));box-shadow:0 0 16px var(--glow);font-size:15px}
+.mini-meta{min-width:0;flex:1;cursor:pointer}
+.mini-kicker{font-size:8px;letter-spacing:.2em;color:var(--accent);margin-bottom:4px}
+.mini-title{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.mini-sub{font-size:8px;color:var(--muted);margin-top:3px}
+.mini-controls{display:flex;align-items:center;gap:7px}
+.mini-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:14px}
+.mini-btn.primary{background:var(--accent);color:#101321;border-color:var(--accent)}
+.mini-btn:hover{border-color:var(--accent)}
+body.has-mini-player .app-shell{padding-bottom:100px}
+@media(max-width:560px){.mini-player{bottom:10px;padding:9px 10px;gap:9px}.mini-disc{width:34px;height:34px;flex-basis:34px}.mini-btn{width:32px;height:32px}.mini-sub{display:none}body.has-mini-player .app-shell{padding-bottom:90px}}
+
 </style>
 </head>
 <body>
@@ -485,6 +501,13 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 </div>
 <div class="confirm-backdrop" id="confirm-backdrop" aria-hidden="true"><section class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title"><h3 id="confirm-title">曲を削除しますか？</h3><p id="confirm-message"></p><div class="confirm-actions"><button id="confirm-cancel" type="button">キャンセル</button><button class="danger" id="confirm-delete" type="button">削除する</button></div></section></div>
 <div class="action-backdrop" id="song-actions-backdrop" aria-hidden="true"><section class="action-card" role="dialog" aria-modal="true" aria-labelledby="song-actions-title"><h3 id="song-actions-title">曲を追加</h3><p id="song-actions-description">追加先を選んでください。</p><button class="action-primary" id="action-add-queue" type="button">＋　再生キューに追加</button><select id="action-playlist-select" aria-label="追加先プレイリスト"><option value="">プレイリストを選択</option></select><button id="action-add-playlist" type="button">▤　選択したプレイリストに追加</button><button class="action-cancel" id="action-cancel" type="button">閉じる</button></section></div>
+<div class="mini-player" id="mini-player" aria-label="ミニプレイヤー">
+  <div class="mini-disc" aria-hidden="true">♫</div>
+  <div class="mini-meta" id="mini-open-player" role="button" tabindex="0" aria-label="プレイヤー画面を開く">
+    <div class="mini-kicker">NOW PLAYING</div><div class="mini-title" id="mini-title">曲を選択してください</div><div class="mini-sub" id="mini-sub">EVE PLAYER</div>
+  </div>
+  <div class="mini-controls"><button class="mini-btn" id="mini-next" type="button" aria-label="次の曲">↠</button><button class="mini-btn primary" id="mini-play-pause" type="button" aria-label="再生または一時停止">Ⅱ</button></div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -558,12 +581,25 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2500);
   }
+  function updateMiniPlayer() {
+    const mini = $("mini-player");
+    if (!mini) return;
+    const activeScreen = document.querySelector(".screen.active");
+    const onPlayerScreen = activeScreen && activeScreen.id === "player-screen";
+    const visible = Boolean(currentId) && !onPlayerScreen;
+    mini.classList.toggle("visible", visible);
+    document.body.classList.toggle("has-mini-player", visible);
+    $("mini-title").textContent = currentTitle || "曲を選択してください";
+    $("mini-sub").textContent = `${activePlatform === "niconico" ? "NICONICO" : "YOUTUBE"} · ${isPlaying ? "PLAYING" : "PAUSED"}`;
+    $("mini-play-pause").textContent = isPlaying ? "Ⅱ" : "▶";
+  }
   function showScreen(name) {
     const actual = name === "playlists" ? "playlists" : name;
     ["home","player","library","history","favorites","playlists","playlist-detail","song-detail"].forEach(screen => {
       $(`${screen}-screen`).classList.toggle("active", actual === screen);
     });
     window.scrollTo({top:0,behavior:"smooth"});
+    updateMiniPlayer();
   }
   function closeMenu() {
     $("menu-backdrop").classList.remove("open");
@@ -920,6 +956,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (data && data.title) {
       currentTitle = data.title;
       $("now-title").textContent = currentTitle;
+      updateMiniPlayer();
       const song = songs.find(item => item.id === currentId);
       if (song) song.title = currentTitle;
       const past = history.find(item => item.id === currentId);
@@ -1116,6 +1153,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     $("now-category").textContent = track.category || (platform === "niconico" ? "ニコニコ動画" : "YouTube");
     $("player-platform-label").textContent = platform === "niconico" ? "NICONICO EMBED PLAYER" : "YOUTUBE IFRAME PLAYER";
     $("play-status").textContent = "LOADING";
+    updateMiniPlayer();
     $("player-message").textContent = platform === "niconico" ? "ニコニコ動画プレイヤーで読み込み中…" : "YouTubeプレイヤーで読み込み中…";
     if (!replay) addHistory(id,currentTitle,platform);
 
@@ -1165,6 +1203,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       if (videoInfo.title) {
         currentTitle = videoInfo.title;
         $("now-title").textContent = currentTitle;
+        updateMiniPlayer();
         const song = songs.find(item => item.id === currentId);
         if (song) song.title = currentTitle;
         const past = history.find(item => item.id === currentId);
@@ -1236,6 +1275,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
             isPlaying = true;
             $("play-pause-button").textContent = "Ⅱ";
             $("play-status").textContent = "PLAYING";
+            updateMiniPlayer();
             $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
             applyVolumeAndSpeed();
             updateTitleFromPlayer();
@@ -1244,6 +1284,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
             isPlaying = false;
             $("play-pause-button").textContent = "▶";
             $("play-status").textContent = "PAUSED";
+            updateMiniPlayer();
           }
         },
         onError:event => {
@@ -1258,6 +1299,8 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     if (!currentId) { playRandom(); return; }
     if (activePlatform === "niconico") {
       sendNicoCommand(isPlaying ? "pause" : "play");
+      isPlaying = !isPlaying;
+      updateMiniPlayer();
       return;
     }
     if (!player || !apiReady) { playRandom(); return; }
@@ -1319,6 +1362,10 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   $("error-retry").addEventListener("click",()=>{ if(currentId) playTrack(currentId,currentTitle,true); });
   $("error-next").addEventListener("click",()=>{ clearPlaybackError(); playRandom(); });
   $("play-pause-button").addEventListener("click",togglePlayback);
+  $("mini-play-pause").addEventListener("click",togglePlayback);
+  $("mini-next").addEventListener("click",playNextTrack);
+  $("mini-open-player").addEventListener("click",()=>showScreen("player"));
+  $("mini-open-player").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showScreen("player");}});
   $("queue-clear").addEventListener("click",()=>{playQueue=[];saveQueue();renderQueue();showToast("キューを空にしました");});
   $("auto-next-toggle").addEventListener("change", event => {
     autoNextEnabled = event.target.checked; savePlaybackSettings();
@@ -1525,6 +1572,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     catch { setTheme("#8e9dff"); }
     renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue();
     setupLastPlaybackRestore();
+    updateMiniPlayer();
     if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
   }
   initialize();
