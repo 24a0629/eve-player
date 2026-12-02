@@ -119,8 +119,12 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .add-form { display:flex; gap:8px; margin-bottom:14px; }
 .add-form input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px 12px; font-size:11px; }
 .add-form button { border:1px solid rgba(var(--accent-rgb),.5); border-radius:9px; background:rgba(var(--accent-rgb),.12); padding:0 15px; cursor:pointer; font-size:11px; }
-.favorite-btn { flex:0 0 auto; border:1px solid rgba(var(--accent-rgb),.28); border-radius:8px; background:rgba(var(--accent-rgb),.07); color:var(--accent); cursor:pointer; font-size:16px; line-height:1; padding:6px 8px; }
-.favorite-btn:hover,.favorite-btn[aria-pressed="true"] { background:rgba(var(--accent-rgb),.2); border-color:var(--accent); }
+.favorite-btn { flex:0 0 auto; border:1px solid rgba(255,105,155,.25); border-radius:8px; background:rgba(255,105,155,.06); color:#ff82ad; cursor:pointer; font-size:20px; line-height:1; padding:5px 9px; transition:transform .18s,background .18s,color .18s; }
+.favorite-btn:hover { background:rgba(255,105,155,.14); transform:scale(1.06); }
+.favorite-btn[aria-pressed="true"] { color:#ff5d98; background:rgba(255,105,155,.15); border-color:rgba(255,105,155,.55); text-shadow:0 0 12px rgba(255,93,152,.35); }
+.song-row.swipe-delete-enabled { touch-action:pan-y; user-select:none; transition:background .18s,border-color .18s; }
+.song-row.swipe-delete-enabled.swipe-ready { border-color:rgba(255,105,155,.65); background:rgba(255,105,155,.10); }
+.swipe-hint { color:var(--muted); font-size:9px; margin:0 0 10px; }
 .favorite-actions { margin-bottom:16px; }
 .favorite-actions .primary-btn { min-width:0; padding:12px 20px; font-size:10px; }
 .remove-btn { border:0; color:#b7bbca; background:transparent; cursor:pointer; font-size:10px; padding:5px; }
@@ -252,6 +256,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
           </div>
         </div>
         <p class="search-summary" id="search-summary" aria-live="polite"></p>
+        <p class="swipe-hint">曲を左にスワイプすると削除確認が表示されます</p>
         <div class="library-list" id="song-list"></div>
       </section>
     </section>
@@ -319,6 +324,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
   let toastTimer = null;
   let songSearchQuery = "";
   let platformFilter = "all";
+  let suppressSongClickUntil = 0;
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -431,20 +437,16 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
       const id = document.createElement("span"); id.className = "song-id"; id.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.category || ""} · ${song.id}`;
       const favorite = document.createElement("button"); favorite.className = "favorite-btn"; favorite.type = "button";
-      favorite.textContent = favorites.has(song.id) ? "★" : "☆";
+      favorite.textContent = favorites.has(song.id) ? "♥" : "♡";
       favorite.setAttribute("aria-label", favorites.has(song.id) ? "お気に入りから削除" : "お気に入りに追加");
       favorite.setAttribute("aria-pressed", String(favorites.has(song.id)));
       favorite.addEventListener("click", event => { event.stopPropagation(); toggleFavorite(song.id); });
-      const remove = document.createElement("button"); remove.className = "remove-btn"; remove.textContent = "削除";
-      remove.addEventListener("click", event => {
-        event.stopPropagation();
-        songs = songs.filter(item => item.id !== song.id);
-        favorites.delete(song.id);
-        try { localStorage.setItem(STORAGE.favorites, JSON.stringify([...favorites])); } catch {}
-        save(); renderSongs(); renderFavorites(); showToast("ライブラリから削除しました");
+      info.append(title,id); row.append(number,info,favorite);
+      attachSwipeToDelete(row, song);
+      row.addEventListener("click", event => {
+        if (Date.now() < suppressSongClickUntil || event.target === favorite) return;
+        playTrack(song.id,song.title,true);
       });
-      info.append(title,id); row.append(number,info,favorite,remove);
-      row.addEventListener("click", event => { if (event.target !== remove) playTrack(song.id,song.title,true); });
       root.append(row);
     });
   }
@@ -464,6 +466,44 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     renderSongs(); renderFavorites();
     showToast(favorites.has(id) ? "お気に入りに追加しました" : "お気に入りから削除しました");
   }
+  function attachSwipeToDelete(row, song) {
+    row.classList.add("swipe-delete-enabled");
+    let startX = 0, startY = 0;
+    row.addEventListener("touchstart", event => {
+      if (!event.touches || event.touches.length !== 1) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    }, {passive:true});
+    row.addEventListener("touchend", event => {
+      if (!event.changedTouches || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - startX;
+      const dy = event.changedTouches[0].clientY - startY;
+      if (dx < -65 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        suppressSongClickUntil = Date.now() + 700;
+        row.classList.add("swipe-ready");
+        window.setTimeout(() => row.classList.remove("swipe-ready"), 700);
+        requestSongDelete(song);
+      }
+    }, {passive:true});
+    // Desktop: a short leftward mouse drag provides the same action.
+    row.addEventListener("mousedown", event => { startX = event.clientX; startY = event.clientY; });
+    row.addEventListener("mouseup", event => {
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (dx < -75 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        suppressSongClickUntil = Date.now() + 700;
+        requestSongDelete(song);
+      }
+    });
+  }
+  function requestSongDelete(song) {
+    const confirmed = window.confirm(`「${song.title || "この曲"}」を曲一覧から削除しますか？\nお気に入りからも削除されます。`);
+    if (!confirmed) return;
+    songs = songs.filter(item => item.id !== song.id);
+    favorites.delete(song.id);
+    try { localStorage.setItem(STORAGE.favorites, JSON.stringify([...favorites])); } catch {}
+    save(); renderSongs(); renderFavorites();
+    showToast("曲を削除しました");
+  }
   function renderFavorites() {
     const root = $("favorite-list");
     if (!root) return;
@@ -471,7 +511,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
     const items = songs.filter(song => favorites.has(song.id));
     $("favorite-count").textContent = `${items.length} TRACKS`;
     if (!items.length) {
-      root.innerHTML = '<div class="empty">お気に入りはまだありません。曲一覧の☆を押して追加してください。</div>';
+      root.innerHTML = '<div class="empty">お気に入りはまだありません。曲一覧の♡を押して追加してください。</div>';
       return;
     }
     items.forEach((song,index) => {
@@ -480,7 +520,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
       const info = document.createElement("div"); info.className = "song-info";
       const title = document.createElement("span"); title.className = "song-title"; title.textContent = song.title || "Music track";
       const meta = document.createElement("span"); meta.className = "song-id"; meta.textContent = `${getPlatform(song) === "niconico" ? "NICONICO" : "YOUTUBE"} · ${song.category || ""} · ${song.id}`;
-      const star = document.createElement("button"); star.className = "favorite-btn active"; star.type = "button"; star.textContent = "★"; star.setAttribute("aria-label","お気に入りから削除");
+      const star = document.createElement("button"); star.className = "favorite-btn active"; star.type = "button"; star.textContent = "♥"; star.setAttribute("aria-label","お気に入りから削除");
       star.addEventListener("click", event => { event.stopPropagation(); toggleFavorite(song.id); });
       info.append(title,meta); row.append(number,info,star);
       row.addEventListener("click", () => { randomPool = null; playTrack(song.id,song.title,true); });
