@@ -1,24 +1,40 @@
-EVE PLAYER v4.4
+EVE PLAYER v4.1
 
-【v4.4 追加・変更】
-- メニューに SETTINGS（設定）を追加。
-- テーマカラー変更とJSONバックアップを設定画面に集約。
-- 再生画面のPLAYBACK SETTINGSを折りたたみ可能に変更。設定値や機能は削除していません。
-- 自動10曲予約を使わず、現在のランダム再生サイクルから次に再生される1曲をNEXT UPに表示。
-- 手動キューに曲がある場合は、その先頭曲をNEXT UPに表示。手動キューは従来どおり優先再生。
-- Service Workerのキャッシュ名を更新し、新版を読み込みやすく変更。
+【内容】
+- index.html : プレイヤー本体
+- data/songs.json : 初期楽曲データ
+- manifest.webmanifest / sw.js / icons : PWA・オフライン用シェル
+
+【v4.1 追加機能】
+- キーボードショートカット：Spaceで再生/一時停止、←で前の曲、→で次の曲
+- 入力欄・検索欄・ボタンなどの操作中はショートカットを抑制し、文字入力や画面操作を妨げない設計
 
 【主な機能】
-- YouTube / ニコニコ動画の再生、ランダム再生（同一サイクル内で重複なし）
-- ライブラリ、プレイリスト、お気に入り、再生履歴、手動再生キュー
-- 音量・再生速度・リピート・自動次曲・スリープタイマー
-- ミニプレイヤー、拡大Now Playing、キーボード操作、PWA
-- JSONバックアップの書き出し・読み込み
+- ミニプレイヤーに「前の曲」「拡大表示」を追加
+- Spotify風の拡大Now Playing画面
+- YouTube曲では動画サムネイルをジャケット風に表示
+- Media Session API対応ブラウザで、OS/ブラウザのメディア操作に曲情報と再生操作を連携
+- PWAとしてインストール可能な構成と、アプリ本体・楽曲JSONのキャッシュ
 
 【重要な制限】
 - YouTube / ニコニコ動画の埋め込みプレイヤーを使うため、ブラウザやOSがバックグラウンド再生を止める場合があります。
+- 別タブ・別サイトを見ながらの再生は、ブラウザが許可する範囲で動作します。
+- ブラウザやタブを完全に終了した後も音楽を再生し続けることは保証できません。PWA化やMedia Session APIでも、この制限は回避できません。
 - オフラインキャッシュはアプリ画面と楽曲データが対象です。動画・音声そのものはキャッシュしません。
-- NEXT UPは現在の再生状態に基づく次曲プレビューです。自動10曲予約・先行読み込みは行いません。
 
 【公開】
-ZIP内のeve_v4_2フォルダの中身をGitHubリポジトリに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+従来どおり、GitHubにファイル一式を配置し、Vercelからデプロイしてください。
+PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+
+
+EVE PLAYER v4.2
+- Added sleep timer: stop after 5–120 minutes or at the end of the current track.
+- Timer is temporary and is cleared when the page is reloaded.
+- Existing library, playlists, favorites, queue, playback settings, and PWA files are preserved.
+
+
+EVE PLAYER v4.4
+- Manual queue playback is kept separate from the shuffle cycle.
+- Tracks played from the manual queue do not count as played in the current shuffle cycle.
+- Directly selected tracks continue to count as played; previous/replay behavior remains unchanged.
+- Existing songs.json and other project files are preserved.
