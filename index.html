@@ -229,6 +229,17 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .queue-move:hover:not(:disabled) { color:var(--text); border-color:rgba(var(--accent-rgb),.6); background:rgba(var(--accent-rgb),.13); }
 .queue-move:disabled { opacity:.22; cursor:default; }
 .queue-remove { border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; padding:4px 7px; }
+.saved-queues-panel { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.saved-queue-actions { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.saved-queue-actions button,.saved-queue-item button { border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.035); color:var(--text); padding:8px 12px; font-size:10px; cursor:pointer; }
+.saved-queue-actions button.primary { border-color:rgba(var(--accent-rgb),.6); background:rgba(var(--accent-rgb),.14); }
+.saved-queue-list { display:flex; flex-direction:column; gap:7px; }
+.saved-queue-item { display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.025); min-width:0; }
+.saved-queue-copy { flex:1; min-width:0; }
+.saved-queue-copy strong,.saved-queue-copy small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.saved-queue-copy strong { font-size:11px; }
+.saved-queue-copy small { margin-top:3px; color:var(--muted); font-size:9px; }
+.saved-queue-item .delete { color:#f09aaa; }
 .queue-clear { margin-top:9px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); padding:7px 11px; font-size:9px; letter-spacing:.1em; cursor:pointer; }
 .confirm-backdrop { position:fixed; inset:0; z-index:50; display:none; place-items:center; padding:20px; background:rgba(2,4,10,.72); backdrop-filter:blur(8px); }
 .confirm-backdrop.open { display:grid; animation:appear .18s ease both; }
@@ -383,7 +394,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 }
 
 
-.settings-collapse{border:0}.settings-collapse-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0 13px;color:var(--text)}.settings-collapse-summary::-webkit-details-marker{display:none}.settings-collapse-summary>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-collapse-summary strong{font-size:10px;letter-spacing:.16em}.settings-collapse-summary small{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0}.settings-collapse-summary .panel-count{transition:transform .2s}.settings-collapse[open] .settings-collapse-summary .panel-count{transform:rotate(180deg)}.settings-collapse-body{padding-top:4px}.next-up-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.next-up-content{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}.next-up-song{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--accent-rgb),.06)}.next-up-number{font-size:10px;color:var(--accent);letter-spacing:.12em}.next-up-copy{min-width:0;display:flex;flex-direction:column;gap:4px}.next-up-title{font-size:12px;color:var(--text);overflow-wrap:anywhere}.next-up-meta{font-size:9px;color:var(--muted);letter-spacing:.08em}.settings-page-panel{margin-top:14px}.settings-page-panel .theme-panel{position:static;display:flex;justify-content:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:12px 0 2px}.settings-page-panel .swatches{flex-wrap:wrap}
+.settings-collapse{border:0}.settings-collapse-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0 13px;color:var(--text)}.settings-collapse-summary::-webkit-details-marker{display:none}.settings-collapse-summary>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-collapse-summary strong{font-size:10px;letter-spacing:.16em}.settings-collapse-summary small{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0}.settings-collapse-summary .panel-count{transition:transform .2s}.settings-collapse[open] .settings-collapse-summary .panel-count{transform:rotate(180deg)}.settings-collapse-body{padding-top:4px}.next-up-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.next-up-content{margin-top:10px}.next-up-song{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--accent-rgb),.06)}.next-up-number{font-size:10px;color:var(--accent);letter-spacing:.12em}.next-up-copy{min-width:0;display:flex;flex-direction:column;gap:4px}.next-up-title{font-size:12px;color:var(--text);overflow-wrap:anywhere}.next-up-meta{font-size:9px;color:var(--muted);letter-spacing:.08em}.settings-page-panel{margin-top:14px}.settings-page-panel .theme-panel{position:static;display:flex;justify-content:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:12px 0 2px}.settings-page-panel .swatches{flex-wrap:wrap}
 
 </style>
 </head>
@@ -462,6 +473,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
               <button type="button" id="error-next">次の曲へ　↠</button>
             </div>
             <section class="queue-panel"><div class="panel-title"><span>MANUAL QUEUE</span><span class="panel-count" id="queue-count">0 TRACKS</span></div><div class="queue-list" id="queue-list"><div class="empty">キューは空です。曲一覧の「追加」から追加できます。</div></div><button class="queue-clear" id="queue-clear" type="button">CLEAR QUEUE</button></section>
+            <section class="saved-queues-panel" aria-label="保存したキュー"><div class="panel-title"><span>SAVED QUEUES</span><span class="panel-count" id="saved-queue-count">0 SAVED</span></div><div class="saved-queue-actions"><button class="primary" id="save-current-queue" type="button">現在のキューを保存</button></div><div class="saved-queue-list" id="saved-queue-list"><div class="empty">保存したキューはありません。</div></div></section>
           </section>
         </div>
       </div>
@@ -577,7 +589,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.5</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.4.1</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -618,6 +630,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     favorites: "eve_player_v2_favorites",
     playlists: "eve_player_v2_playlists",
     queue: "eve_player_v2_queue",
+    savedQueues: "eve_player_v4_saved_queues",
     settings: "eve_player_v3_settings",
     playback: "eve_player_v3_playback"
   };
@@ -627,6 +640,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   let favorites = new Set();
   let playlists = [];
   let playQueue = [];
+  let savedQueues = [];
   let pendingDelete = null;
   let openedSwipeRow = null;
   let activePlaylistId = null;
@@ -1126,80 +1140,77 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   function saveQueue() {
     try { localStorage.setItem(STORAGE.queue, JSON.stringify(playQueue)); } catch { showToast("キューを保存できませんでした"); }
   }
+  function saveSavedQueues() {
+    try { localStorage.setItem(STORAGE.savedQueues, JSON.stringify(savedQueues)); }
+    catch { showToast("保存キューを保存できませんでした"); }
+  }
+  function renderSavedQueues() {
+    const root=$("saved-queue-list"); if(!root) return;
+    root.replaceChildren();
+    $("saved-queue-count").textContent=`${savedQueues.length} SAVED`;
+    if(!savedQueues.length){root.innerHTML='<div class="empty">保存したキューはありません。</div>';return;}
+    savedQueues.forEach(saved=>{
+      const row=document.createElement("div"); row.className="saved-queue-item";
+      const copy=document.createElement("div"); copy.className="saved-queue-copy";
+      const name=document.createElement("strong"); name.textContent=saved.name;
+      const meta=document.createElement("small"); meta.textContent=`${saved.tracks.length} TRACKS`;
+      copy.append(name,meta);
+      const load=document.createElement("button"); load.type="button"; load.textContent="読み込む"; load.addEventListener("click",()=>loadSavedQueue(saved.id));
+      const remove=document.createElement("button"); remove.type="button"; remove.className="delete"; remove.textContent="削除"; remove.addEventListener("click",()=>deleteSavedQueue(saved.id));
+      row.append(copy,load,remove); root.append(row);
+    });
+  }
+  function saveCurrentQueue() {
+    if(!playQueue.length){showToast("保存するキューがありません");return;}
+    const name=prompt("保存するキューの名前を入力してください",`キュー ${savedQueues.length+1}`);
+    if(name===null)return;
+    const cleanName=name.trim().slice(0,50);
+    if(!cleanName){showToast("キュー名を入力してください");return;}
+    savedQueues.push({id:`sq_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,name:cleanName,tracks:playQueue.map(item=>({...item}))});
+    saveSavedQueues();renderSavedQueues();showToast("キューを保存しました");
+  }
+  function loadSavedQueue(id) {
+    const saved=savedQueues.find(item=>item.id===id); if(!saved)return;
+    const mode=prompt(`「${saved.name}」を読み込みます。\n1：現在のキューを置き換える\n2：現在のキューの末尾に追加する\nキャンセル：読み込みを中止`,"1");
+    if(mode!=="1" && mode!=="2")return;
+    const validTracks=saved.tracks.filter(item=>songs.some(song=>song.id===item.id)).map(item=>({...item,autoGenerated:false}));
+    if(mode==="1") {
+      if(playQueue.length && !confirm("現在の手動キューを置き換えます。よろしいですか？"))return;
+      playQueue=validTracks;
+    } else {
+      const existing=new Set(playQueue.map(item=>item.id));
+      validTracks.forEach(item=>{if(!existing.has(item.id)){playQueue.push(item);existing.add(item.id);}});
+    }
+    saveQueue();renderQueue();showToast(mode==="1"?"保存キューに置き換えました":"保存キューを末尾に追加しました");
+  }
+  function deleteSavedQueue(id) {
+    const saved=savedQueues.find(item=>item.id===id);if(!saved)return;
+    if(!confirm(`「${saved.name}」を削除しますか？`))return;
+    savedQueues=savedQueues.filter(item=>item.id!==id);saveSavedQueues();renderSavedQueues();showToast("保存キューを削除しました");
+  }
+
   function addToQueue(song) {
     if (playQueue.some(item => item.id === song.id)) { showToast("この曲はすでにキューにあります"); return; }
     playQueue.push({id:song.id,title:song.title || "Music track",platform:getPlatform(song)});
     saveQueue(); renderQueue(); showToast("再生キューに追加しました");
   }
-  function getNextUpTracks(limit = SHUFFLE_PREVIEW_SIZE) {
-    const result = [];
-    // Manual queue always has priority and does not alter the random-cycle played set.
-    for (const item of playQueue) {
-      const track = songs.find(song => song.id === item.id);
-      if (track) result.push(track);
-      if (result.length >= limit) return result;
-    }
-
-    const source = (randomPool || songs).filter(song => !failedThisRun.has(song.id));
-    if (!source.length) return result;
-
-    if (shuffleEnabled || randomPool) {
-      ensureRandomCycle(source);
-      let remainingIds = randomCycle.order.filter(id =>
-        !randomCycle.played.includes(id) && !playQueue.some(item => item.id === id)
-      );
-      // If the current cycle is exhausted, prepare the next cycle once for preview.
-      if (!remainingIds.length && currentId && autoNextEnabled && repeatMode !== "infinite") {
-        const first = chooseRandomTrack();
-        if (first) remainingIds = randomCycle.order.filter(id => !randomCycle.played.includes(id) && !playQueue.some(item => item.id === id));
-      }
-      for (const id of remainingIds) {
-        const track = source.find(song => song.id === id);
-        if (track) result.push(track);
-        if (result.length >= limit) break;
-      }
-      return result;
-    }
-
-    const currentIndex = songs.findIndex(song => song.id === currentId);
-    for (let offset = 1; offset <= songs.length && result.length < limit; offset++) {
-      const track = songs[(Math.max(currentIndex, -1) + offset) % songs.length];
-      if (track && !failedThisRun.has(track.id) && !playQueue.some(item => item.id === track.id)) result.push(track);
-    }
-    return result;
-  }
   function renderNextUp() {
     const root = $("next-up-content");
     if (!root) return;
     root.replaceChildren();
-    if (!currentId) {
-      root.innerHTML='<div class="empty">再生を開始すると、次の曲がここに表示されます。</div>';
-      $("next-up-label").textContent="WAITING";
-      return;
+    let next = playQueue.length ? songs.find(song=>song.id===playQueue[0].id) : null;
+    let sourceLabel = playQueue.length ? "MANUAL QUEUE" : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER"));
+    if (!next) {
+      if (currentId && autoNextEnabled && !(repeatMode === "infinite")) next = chooseRandomTrack();
+      else if (!currentId) { root.innerHTML='<div class="empty">再生を開始すると、次の曲がここに表示されます。</div>'; $("next-up-label").textContent="WAITING"; return; }
     }
-    if (repeatMode === "infinite" && currentId) {
-      const current = songs.find(song => song.id === currentId);
-      if (current) {
-        appendNextUpRow(root, current, 0, "REPEAT");
-        $("next-up-label").textContent="REPEAT CURRENT TRACK";
-        return;
-      }
-    }
-    const upcoming = getNextUpTracks(SHUFFLE_PREVIEW_SIZE);
-    if (!upcoming.length) {
-      root.innerHTML='<div class="empty">次に再生できる曲はありません。</div>';
-      $("next-up-label").textContent="NO NEXT TRACK";
-      return;
-    }
-    $("next-up-label").textContent = playQueue.length ? "QUEUE + NEXT UP" : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER"));
-    upcoming.forEach((track,index) => appendNextUpRow(root, track, index, index === 0 ? "NEXT" : "UP NEXT"));
-  }
-  function appendNextUpRow(root, track, index, label) {
+    if (!next) { root.innerHTML='<div class="empty">次に再生できる曲はありません。</div>'; $("next-up-label").textContent="NO NEXT TRACK"; return; }
+    $("next-up-label").textContent=sourceLabel;
     const row=document.createElement("div"); row.className="next-up-song";
-    const number=document.createElement("span"); number.className="next-up-number"; number.textContent=label === "NEXT" ? "NEXT" : (label === "REPEAT" ? "REPEAT" : String(index + 1).padStart(2,"0"));
+    const number=document.createElement("span"); number.className="next-up-number"; number.textContent="NEXT";
     const copy=document.createElement("div"); copy.className="next-up-copy";
-    const title=document.createElement("strong"); title.className="next-up-title"; title.textContent=track.title || "Untitled";
-    const meta=document.createElement("span"); meta.className="next-up-meta"; meta.textContent=(getPlatform(track)==="niconico"?"NICONICO":"YOUTUBE")+" · "+(track.category||"カテゴリ未設定");
+    const title=document.createElement("strong"); title.className="next-up-title"; title.textContent=next.title || "Untitled";
+    const meta=document.createElement("span"); meta.className="next-up-meta"; meta.textContent=(getPlatform(next)==="niconico"?"NICONICO":"YOUTUBE")+" · "+(next.category||"カテゴリ未設定");
     copy.append(title,meta); row.append(number,copy); root.append(row);
   }
   function renderQueue() {
@@ -1818,7 +1829,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
         tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []),
-        queue: safeRead(STORAGE.queue, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
+        queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
         playback: safeRead(STORAGE.playback, null)
       }
     };
@@ -1837,6 +1848,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
     if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds)))) return false;
     if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
+    if (d.savedQueues !== undefined && (!Array.isArray(d.savedQueues) || d.savedQueues.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.tracks) || x.tracks.some(t=>!t || typeof t.id!=="string" || typeof t.title!=="string")))) return false;
     if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
     return true;
@@ -1849,7 +1861,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,settings:STORAGE.settings,playback:STORAGE.playback};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -1906,6 +1918,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
     const savedQueue = safeRead(STORAGE.queue, []);
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
+    const storedSavedQueues=safeRead(STORAGE.savedQueues, []);
+    savedQueues=Array.isArray(storedSavedQueues)?storedSavedQueues.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string"&&Array.isArray(item.tracks)).map(item=>({...item,tracks:item.tracks.filter(track=>track&&typeof track.id==="string"&&typeof track.title==="string")})):[];
     const savedSettings = safeRead(STORAGE.settings, {});
     autoNextEnabled = savedSettings && typeof savedSettings.autoNextEnabled === "boolean" ? savedSettings.autoNextEnabled : true;
     repeatMode = savedSettings && savedSettings.repeatMode === "one" ? "infinite" : savedSettings && ["off","once","infinite"].includes(savedSettings.repeatMode) ? savedSettings.repeatMode : "off";
@@ -1919,7 +1933,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     save();
     try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }
     catch { setTheme("#8e9dff"); }
-    renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue();
+    renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue(); renderSavedQueues();
     setupLastPlaybackRestore();
     updateMiniPlayer();
     if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
