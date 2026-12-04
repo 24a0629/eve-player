@@ -225,7 +225,9 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .queue-row.queue-swiping,.next-up-song.queue-swiping,.saved-queue-item.queue-swiping { transition:none; }
 .queue-row,.next-up-song,.saved-queue-item { touch-action:pan-y; user-select:none; cursor:grab; }
 .queue-row.delete-ready,.next-up-song.delete-ready,.saved-queue-item.delete-ready { background:rgba(255,45,75,.28); border-color:#ff405f; box-shadow:0 0 0 2px rgba(255,45,75,.25),0 0 24px rgba(255,45,75,.2); }
-.queue-row.is-dragging,.next-up-song.is-dragging,.saved-queue-item.is-dragging { opacity:.72; z-index:3; box-shadow:0 12px 30px rgba(0,0,0,.28); cursor:grabbing; }
+.queue-row.is-dragging,.next-up-song.is-dragging,.saved-queue-item.is-dragging { opacity:.22; z-index:2; cursor:grabbing; }
+.drag-card-ghost { position:fixed; z-index:9999; pointer-events:none; margin:0; opacity:.98; border:1px solid rgba(168,142,255,.95)!important; outline:2px solid rgba(168,142,255,.28); background:linear-gradient(135deg,rgba(47,39,79,.98),rgba(19,24,43,.98))!important; box-shadow:0 16px 42px rgba(0,0,0,.55),0 0 24px rgba(150,120,255,.28); border-radius:11px; transform:scale(1.015); }
+.drag-card-ghost * { pointer-events:none; }
 .queue-row.drop-target,.next-up-song.drop-target,.saved-queue-item.drop-target { border-color:rgba(var(--accent-rgb),.9); background:rgba(var(--accent-rgb),.16); }
 .queue-row .song-info { flex:1; min-width:0; }
 .queue-order-controls { display:none; }
@@ -593,7 +595,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.8</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.8.1</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -1317,9 +1319,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     }
   }
   function attachCardGestures(row, root, reorder, remove) {
-    let sx=0,sy=0,dx=0,tracking=false,mode="",from=-1;
+    let sx=0,sy=0,dx=0,tracking=false,mode="",from=-1,ghost=null;
     const getIndex=()=>Number(row.dataset.queueIndex ?? row.dataset.nextIndex ?? row.dataset.savedIndex ?? -1);
-    row.addEventListener("dragstart",event=>{ from=getIndex(); row.classList.add("is-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(from)); });
+    row.addEventListener("dragstart",event=>{ from=getIndex(); row.classList.add("is-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(from)); const preview=row.cloneNode(true); preview.classList.remove("is-dragging","drop-target"); preview.style.width=row.getBoundingClientRect().width+"px"; preview.style.position="absolute"; preview.style.top="-10000px"; preview.style.left="-10000px"; document.body.append(preview); event.dataTransfer.setDragImage(preview,Math.min(36,row.offsetWidth/3),20); setTimeout(()=>preview.remove(),0); });
     row.addEventListener("dragover",event=>{ event.preventDefault(); row.classList.add("drop-target"); });
     row.addEventListener("dragleave",()=>row.classList.remove("drop-target"));
     row.addEventListener("drop",event=>{ event.preventDefault(); row.classList.remove("drop-target"); const a=Number(event.dataTransfer.getData("text/plain")); const b=getIndex(); if(Number.isInteger(a)&&Number.isInteger(b)) reorder(a,b); });
@@ -1329,9 +1331,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       if(!tracking)return; const mx=event.clientX-sx,my=event.clientY-sy;
       if(!mode && (Math.abs(mx)>9||Math.abs(my)>9)) mode=Math.abs(mx)>Math.abs(my)*1.2?"swipe":"drag";
       if(mode==="swipe") { dx=mx; row.classList.add("queue-swiping"); row.style.transform=`translateX(${dx}px)`; if(Math.abs(dx)>=row.getBoundingClientRect().width/3) row.classList.add("delete-ready"); else row.classList.remove("delete-ready"); event.preventDefault(); }
-      else if(mode==="drag") { row.classList.add("is-dragging"); const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".queue-row,.next-up-song,.saved-queue-item"); if(target&&target!==row&&target.parentElement===root){ root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); target.classList.add("drop-target"); const to=Number(target.dataset.queueIndex??target.dataset.nextIndex??target.dataset.savedIndex); if(Number.isInteger(to)) row.dataset.pendingIndex=String(to); } event.preventDefault(); }
+      else if(mode==="drag") { if(!ghost){ ghost=row.cloneNode(true); ghost.classList.remove("is-dragging","drop-target","delete-ready"); ghost.classList.add("drag-card-ghost"); const rect=row.getBoundingClientRect(); ghost.style.width=rect.width+"px"; ghost.style.left=event.clientX+"px"; ghost.style.top=event.clientY+"px"; document.body.append(ghost); row.classList.add("is-dragging"); } if(ghost){ ghost.style.left=(event.clientX+12)+"px"; ghost.style.top=(event.clientY+12)+"px"; } const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".queue-row,.next-up-song,.saved-queue-item"); if(target&&target!==row&&target.parentElement===root){ root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); target.classList.add("drop-target"); const to=Number(target.dataset.queueIndex??target.dataset.nextIndex??target.dataset.savedIndex); if(Number.isInteger(to)) row.dataset.pendingIndex=String(to); } event.preventDefault(); }
     });
-    const finish=()=>{ if(!tracking)return; tracking=false; if(mode==="swipe"){ const threshold=row.getBoundingClientRect().width/3; if(Math.abs(dx)>=threshold) remove(); row.style.transform=""; row.classList.remove("queue-swiping","delete-ready"); } else if(mode==="drag"){ const to=Number(row.dataset.pendingIndex); if(Number.isInteger(to)) reorder(from,to); delete row.dataset.pendingIndex; row.classList.remove("is-dragging"); root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); } };
+    const finish=()=>{ if(!tracking)return; tracking=false; if(mode==="swipe"){ const threshold=row.getBoundingClientRect().width/3; if(Math.abs(dx)>=threshold) remove(); row.style.transform=""; row.classList.remove("queue-swiping","delete-ready"); } else if(mode==="drag"){ const to=Number(row.dataset.pendingIndex); if(Number.isInteger(to)) reorder(from,to); delete row.dataset.pendingIndex; row.classList.remove("is-dragging"); if(ghost){ghost.remove();ghost=null;} root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); } };
     row.addEventListener("pointerup",finish); row.addEventListener("pointercancel",finish);
   }
   function renderQueue() {
