@@ -66,3 +66,9 @@ ZIP内のeve_v4_2フォルダの中身をGitHubリポジトリに配置し、Ver
 ・削除判定の距離を超えるとカードが赤く表示されます。
 ・保存キュー一覧もカードのドラッグで順番変更でき、横スワイプで削除できます。
 ・並び替え操作用の上下ボタン、手動キューの削除ボタンを廃止しました。
+
+
+EVE PLAYER v4.11
+- Added per-track personal notes on the Song Detail screen. Notes can be saved, edited, and deleted.
+- Notes are stored locally in the browser and included in JSON backup/restore.
+- Existing backups without notes remain compatible.

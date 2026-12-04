@@ -423,6 +423,17 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   .eve-select-option:hover,.eve-select-option:focus-visible { background:rgba(var(--accent-rgb),.13); }
   .eve-select-option[aria-selected="true"] { background:linear-gradient(90deg,rgba(var(--accent-rgb),.2),rgba(var(--accent-rgb),.055)); }
   .eve-select-check { color:var(--accent); }
+  .track-note-panel{margin:28px auto 0;max-width:680px;padding:17px;text-align:left;border:1px solid var(--line);border-radius:14px;background:rgba(var(--accent-rgb),.045)}
+  .track-note-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .track-note-heading h4{margin:0;font-size:11px;letter-spacing:.16em;color:var(--accent)}
+  .track-note-heading span,.track-note-footer>span{font-size:10px;color:var(--muted)}
+  #track-note-input{display:block;width:100%;min-height:104px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2);color:var(--text);font:inherit;font-size:12px;line-height:1.7;outline:none}
+  #track-note-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.12)}
+  .track-note-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .track-note-footer>div{display:flex;gap:8px}
+  .track-note-footer button{border:1px solid rgba(var(--accent-rgb),.42);border-radius:999px;padding:8px 12px;background:rgba(var(--accent-rgb),.1);color:var(--text);font-size:10px;cursor:pointer}
+  .track-note-footer .track-note-delete{border-color:var(--line);background:transparent;color:var(--muted)}
+  @media(max-width:520px){.track-note-panel{padding:13px}.track-note-heading{display:block}.track-note-heading span{display:block;margin-top:5px}}
 </style>
 </head>
 <body>
@@ -594,6 +605,11 @@ body.has-mini-player .app-shell{padding-bottom:100px}
         <div class="song-detail-orbit" aria-hidden="true"></div>
         <h3 class="song-detail-title" id="detail-song-title">曲名</h3>
         <div class="song-detail-meta" id="detail-song-meta"></div>
+        <section class="track-note-panel" aria-labelledby="track-note-heading">
+          <div class="track-note-heading"><h4 id="track-note-heading">MY TRACK NOTE</h4><span>この曲についての自分用メモ</span></div>
+          <textarea id="track-note-input" rows="4" maxlength="2000" placeholder="好きなポイント、聴きたい場面、気づいたことなど..."></textarea>
+          <div class="track-note-footer"><span id="track-note-count">0 / 2000</span><div><button type="button" id="track-note-delete" class="track-note-delete">メモを削除</button><button type="button" id="track-note-save">メモを保存</button></div></div>
+        </section>
         <div class="song-detail-actions">
           <button class="detail-play" id="detail-play-button" type="button">▶　この曲を再生</button>
           <button id="detail-queue-button" type="button">＋　再生キューに追加</button>
@@ -616,7 +632,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.9</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.11</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -659,7 +675,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     queue: "eve_player_v2_queue",
     savedQueues: "eve_player_v4_saved_queues",
     settings: "eve_player_v3_settings",
-    playback: "eve_player_v3_playback"
+    playback: "eve_player_v3_playback",
+    notes: "eve_player_v4_track_notes"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -1093,12 +1110,30 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     selectedDetailSongId = song.id; detailReturnScreen = from;
     $("detail-song-title").textContent = song.title || "Music track";
     $("detail-song-meta").textContent = `${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.category || "カテゴリ未設定"} · ${song.id}`;
+    $("track-note-input").value = getTrackNotes()[getTrackNoteKey(song)] || "";
+    updateTrackNoteCount();
     const favorite = favorites.has(song.id);
     $("detail-favorite-button").textContent = favorite ? "♥　お気に入り登録済み" : "♡　お気に入りに追加";
     $("song-edit-form").hidden = true;
     $("edit-song-title").value = song.title || "";
     $("edit-song-category").value = song.category || "";
     showScreen("song-detail");
+  }
+  function getTrackNotes() { const value=safeRead(STORAGE.notes,{}); return value && typeof value==="object" && !Array.isArray(value) ? value : {}; }
+  function getTrackNoteKey(song) { return `${getPlatform(song)}:${song.id}`; }
+  function updateTrackNoteCount() { const input=$("track-note-input"); if(input) $("track-note-count").textContent=`${input.value.length} / 2000`; }
+  function saveTrackNote() {
+    const song=getDetailSong(); if(!song){showToast("対象の曲が見つかりません");return;}
+    const notes=getTrackNotes(), key=getTrackNoteKey(song), value=$("track-note-input").value.trim();
+    if(value) notes[key]=value; else delete notes[key];
+    try { localStorage.setItem(STORAGE.notes,JSON.stringify(notes)); showToast(value?"楽曲メモを保存しました":"空のメモを保存しました"); }
+    catch { showToast("メモを保存できませんでした。保存容量を確認してください。"); }
+  }
+  function deleteTrackNote() {
+    const song=getDetailSong(); if(!song)return;
+    const notes=getTrackNotes(); delete notes[getTrackNoteKey(song)];
+    try { localStorage.setItem(STORAGE.notes,JSON.stringify(notes)); $("track-note-input").value=""; updateTrackNoteCount(); showToast("楽曲メモを削除しました"); }
+    catch { showToast("メモを削除できませんでした"); }
   }
   function getDetailSong() { return songs.find(song=>song.id===selectedDetailSongId) || history.find(song=>song.id===selectedDetailSongId); }
   function saveSongEdits(event) {
@@ -1869,6 +1904,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   $("sleep-timer-start").addEventListener("click",()=>startSleepTimer(Number($("sleep-timer-duration").value)));
   $("sleep-timer-end-track").addEventListener("click",setSleepTimerForTrackEnd);
   $("sleep-timer-cancel").addEventListener("click",()=>clearSleepTimer(true));
+  $("track-note-input").addEventListener("input",updateTrackNoteCount);
+  $("track-note-save").addEventListener("click",saveTrackNote);
+  $("track-note-delete").addEventListener("click",deleteTrackNote);
   $("backup-export").addEventListener("click",exportBackup);
   $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
   $("backup-import-file").addEventListener("change",event=>{importBackup(event.target.files && event.target.files[0]);event.target.value="";});
@@ -1952,7 +1990,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []),
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
-        playback: safeRead(STORAGE.playback, null)
+        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {})
       }
     };
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1973,6 +2011,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     if (d.savedQueues !== undefined && (!Array.isArray(d.savedQueues) || d.savedQueues.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.tracks) || x.tracks.some(t=>!t || typeof t.id!=="string" || typeof t.title!=="string")))) return false;
     if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
+    if (d.notes !== undefined && (!d.notes || typeof d.notes!=="object" || Array.isArray(d.notes) || Object.values(d.notes).some(value=>typeof value!=="string" || value.length>2000))) return false;
     return true;
   }
   async function importBackup(file) {
@@ -1983,7 +2022,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
