@@ -589,7 +589,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.6.1</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.7</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -1156,8 +1156,10 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       const meta=document.createElement("small"); meta.textContent=`${saved.tracks.length} TRACKS`;
       copy.append(name,meta);
       const load=document.createElement("button"); load.type="button"; load.textContent="読み込む"; load.addEventListener("click",()=>loadSavedQueue(saved.id));
+      const rename=document.createElement("button"); rename.type="button"; rename.textContent="名前変更"; rename.addEventListener("click",()=>renameSavedQueue(saved.id));
+      const update=document.createElement("button"); update.type="button"; update.textContent="内容更新"; update.addEventListener("click",()=>updateSavedQueue(saved.id));
       const remove=document.createElement("button"); remove.type="button"; remove.className="delete"; remove.textContent="削除"; remove.addEventListener("click",()=>deleteSavedQueue(saved.id));
-      row.append(copy,load,remove); root.append(row);
+      row.append(copy,load,rename,update,remove); root.append(row);
     });
   }
   function saveCurrentQueue() {
@@ -1187,6 +1189,21 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     const saved=savedQueues.find(item=>item.id===id);if(!saved)return;
     if(!confirm(`「${saved.name}」を削除しますか？`))return;
     savedQueues=savedQueues.filter(item=>item.id!==id);saveSavedQueues();renderSavedQueues();showToast("保存キューを削除しました");
+  }
+  function renameSavedQueue(id) {
+    const saved=savedQueues.find(item=>item.id===id); if(!saved)return;
+    const name=prompt("新しいキュー名を入力してください",saved.name);
+    if(name===null)return;
+    const cleanName=name.trim().slice(0,50);
+    if(!cleanName){showToast("キュー名を入力してください");return;}
+    saved.name=cleanName;saveSavedQueues();renderSavedQueues();showToast("キュー名を変更しました");
+  }
+  function updateSavedQueue(id) {
+    const saved=savedQueues.find(item=>item.id===id); if(!saved)return;
+    if(!playQueue.length){showToast("現在のキューが空のため更新できません");return;}
+    if(!confirm(`「${saved.name}」を現在の手動キューの内容で上書きしますか？`))return;
+    saved.tracks=playQueue.map(item=>({...item}));
+    saveSavedQueues();renderSavedQueues();showToast("保存キューの内容を更新しました");
   }
 
   function addToQueue(song) {
