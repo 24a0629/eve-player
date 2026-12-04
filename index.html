@@ -394,7 +394,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 }
 
 
-.settings-collapse{border:0}.settings-collapse-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0 13px;color:var(--text)}.settings-collapse-summary::-webkit-details-marker{display:none}.settings-collapse-summary>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-collapse-summary strong{font-size:10px;letter-spacing:.16em}.settings-collapse-summary small{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0}.settings-collapse-summary .panel-count{transition:transform .2s}.settings-collapse[open] .settings-collapse-summary .panel-count{transform:rotate(180deg)}.settings-collapse-body{padding-top:4px}.next-up-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.next-up-content{margin-top:10px}.next-up-song{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--accent-rgb),.06)}.next-up-number{font-size:10px;color:var(--accent);letter-spacing:.12em}.next-up-copy{min-width:0;display:flex;flex-direction:column;gap:4px}.next-up-title{font-size:12px;color:var(--text);overflow-wrap:anywhere}.next-up-meta{font-size:9px;color:var(--muted);letter-spacing:.08em}.settings-page-panel{margin-top:14px}.settings-page-panel .theme-panel{position:static;display:flex;justify-content:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:12px 0 2px}.settings-page-panel .swatches{flex-wrap:wrap}
+.settings-collapse{border:0}.settings-collapse-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0 13px;color:var(--text)}.settings-collapse-summary::-webkit-details-marker{display:none}.settings-collapse-summary>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-collapse-summary strong{font-size:10px;letter-spacing:.16em}.settings-collapse-summary small{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0}.settings-collapse-summary .panel-count{transition:transform .2s}.settings-collapse[open] .settings-collapse-summary .panel-count{transform:rotate(180deg)}.settings-collapse-body{padding-top:4px}.next-up-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.next-up-content{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}.next-up-song{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--accent-rgb),.06)}.next-up-number{font-size:10px;color:var(--accent);letter-spacing:.12em}.next-up-copy{min-width:0;display:flex;flex-direction:column;gap:4px}.next-up-title{font-size:12px;color:var(--text);overflow-wrap:anywhere}.next-up-meta{font-size:9px;color:var(--muted);letter-spacing:.08em}.settings-page-panel{margin-top:14px}.settings-page-panel .theme-panel{position:static;display:flex;justify-content:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:12px 0 2px}.settings-page-panel .swatches{flex-wrap:wrap}
 
 </style>
 </head>
@@ -589,7 +589,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.4.1</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.6.1</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -1194,23 +1194,75 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     playQueue.push({id:song.id,title:song.title || "Music track",platform:getPlatform(song)});
     saveQueue(); renderQueue(); showToast("再生キューに追加しました");
   }
+  function getNextUpTracks(limit = SHUFFLE_PREVIEW_SIZE) {
+    const result = [];
+    // Manual queue always has priority and does not alter the random-cycle played set.
+    for (const item of playQueue) {
+      const track = songs.find(song => song.id === item.id);
+      if (track) result.push(track);
+      if (result.length >= limit) return result;
+    }
+
+    const source = (randomPool || songs).filter(song => !failedThisRun.has(song.id));
+    if (!source.length) return result;
+
+    if (shuffleEnabled || randomPool) {
+      ensureRandomCycle(source);
+      let remainingIds = randomCycle.order.filter(id =>
+        !randomCycle.played.includes(id) && !playQueue.some(item => item.id === id)
+      );
+      // If the current cycle is exhausted, prepare the next cycle once for preview.
+      if (!remainingIds.length && currentId && autoNextEnabled && repeatMode !== "infinite") {
+        const first = chooseRandomTrack();
+        if (first) remainingIds = randomCycle.order.filter(id => !randomCycle.played.includes(id) && !playQueue.some(item => item.id === id));
+      }
+      for (const id of remainingIds) {
+        const track = source.find(song => song.id === id);
+        if (track) result.push(track);
+        if (result.length >= limit) break;
+      }
+      return result;
+    }
+
+    const currentIndex = songs.findIndex(song => song.id === currentId);
+    for (let offset = 1; offset <= songs.length && result.length < limit; offset++) {
+      const track = songs[(Math.max(currentIndex, -1) + offset) % songs.length];
+      if (track && !failedThisRun.has(track.id) && !playQueue.some(item => item.id === track.id)) result.push(track);
+    }
+    return result;
+  }
   function renderNextUp() {
     const root = $("next-up-content");
     if (!root) return;
     root.replaceChildren();
-    let next = playQueue.length ? songs.find(song=>song.id===playQueue[0].id) : null;
-    let sourceLabel = playQueue.length ? "MANUAL QUEUE" : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER"));
-    if (!next) {
-      if (currentId && autoNextEnabled && !(repeatMode === "infinite")) next = chooseRandomTrack();
-      else if (!currentId) { root.innerHTML='<div class="empty">再生を開始すると、次の曲がここに表示されます。</div>'; $("next-up-label").textContent="WAITING"; return; }
+    if (!currentId) {
+      root.innerHTML='<div class="empty">再生を開始すると、次の曲がここに表示されます。</div>';
+      $("next-up-label").textContent="WAITING";
+      return;
     }
-    if (!next) { root.innerHTML='<div class="empty">次に再生できる曲はありません。</div>'; $("next-up-label").textContent="NO NEXT TRACK"; return; }
-    $("next-up-label").textContent=sourceLabel;
+    if (repeatMode === "infinite" && currentId) {
+      const current = songs.find(song => song.id === currentId);
+      if (current) {
+        appendNextUpRow(root, current, 0, "REPEAT");
+        $("next-up-label").textContent="REPEAT CURRENT TRACK";
+        return;
+      }
+    }
+    const upcoming = getNextUpTracks(SHUFFLE_PREVIEW_SIZE);
+    if (!upcoming.length) {
+      root.innerHTML='<div class="empty">次に再生できる曲はありません。</div>';
+      $("next-up-label").textContent="NO NEXT TRACK";
+      return;
+    }
+    $("next-up-label").textContent = playQueue.length ? "QUEUE + NEXT UP" : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER"));
+    upcoming.forEach((track,index) => appendNextUpRow(root, track, index, index === 0 ? "NEXT" : "UP NEXT"));
+  }
+  function appendNextUpRow(root, track, index, label) {
     const row=document.createElement("div"); row.className="next-up-song";
-    const number=document.createElement("span"); number.className="next-up-number"; number.textContent="NEXT";
+    const number=document.createElement("span"); number.className="next-up-number"; number.textContent=label === "NEXT" ? "NEXT" : (label === "REPEAT" ? "REPEAT" : String(index + 1).padStart(2,"0"));
     const copy=document.createElement("div"); copy.className="next-up-copy";
-    const title=document.createElement("strong"); title.className="next-up-title"; title.textContent=next.title || "Untitled";
-    const meta=document.createElement("span"); meta.className="next-up-meta"; meta.textContent=(getPlatform(next)==="niconico"?"NICONICO":"YOUTUBE")+" · "+(next.category||"カテゴリ未設定");
+    const title=document.createElement("strong"); title.className="next-up-title"; title.textContent=track.title || "Untitled";
+    const meta=document.createElement("span"); meta.className="next-up-meta"; meta.textContent=(getPlatform(track)==="niconico"?"NICONICO":"YOUTUBE")+" · "+(track.category||"カテゴリ未設定");
     copy.append(title,meta); row.append(number,copy); root.append(row);
   }
   function renderQueue() {
