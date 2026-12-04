@@ -402,6 +402,15 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 
 .settings-collapse{border:0}.settings-collapse-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0 13px;color:var(--text)}.settings-collapse-summary::-webkit-details-marker{display:none}.settings-collapse-summary>span:first-child{display:flex;flex-direction:column;gap:4px}.settings-collapse-summary strong{font-size:10px;letter-spacing:.16em}.settings-collapse-summary small{font-size:10px;color:var(--muted);font-weight:400;letter-spacing:0}.settings-collapse-summary .panel-count{transition:transform .2s}.settings-collapse[open] .settings-collapse-summary .panel-count{transform:rotate(180deg)}.settings-collapse-body{padding-top:4px}.next-up-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.next-up-content{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}.next-up-song{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--accent-rgb),.06)}.next-up-number{font-size:10px;color:var(--accent);letter-spacing:.12em}.next-up-copy{min-width:0;display:flex;flex-direction:column;gap:4px}.next-up-title{font-size:12px;color:var(--text);overflow-wrap:anywhere}.next-up-meta{font-size:9px;color:var(--muted);letter-spacing:.08em}.settings-page-panel{margin-top:14px}.settings-page-panel .theme-panel{position:static;display:flex;justify-content:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:12px 0 2px}.settings-page-panel .swatches{flex-wrap:wrap}
 
+/* v4.9 custom minimal scrollbar: thin cyan-blue line with a soft capsule thumb */
+  html, body { overflow-x:hidden; }
+  * { scrollbar-width:thin; scrollbar-color:rgba(105,166,224,.62) rgba(105,166,224,.055); }
+  *::-webkit-scrollbar { width:7px; height:0; }
+  *::-webkit-scrollbar:horizontal { display:none; height:0; }
+  *::-webkit-scrollbar-track { background:rgba(105,166,224,.045); border-radius:999px; }
+  *::-webkit-scrollbar-thumb { min-height:28px; border:2px solid transparent; border-radius:999px; background:linear-gradient(180deg,rgba(105,190,235,.68),rgba(112,139,220,.62)); background-clip:padding-box; }
+  *::-webkit-scrollbar-thumb:hover { background:linear-gradient(180deg,rgba(126,207,245,.88),rgba(130,153,235,.82)); background-clip:padding-box; }
+  *::-webkit-scrollbar-corner { background:transparent; }
 </style>
 </head>
 <body>
@@ -595,7 +604,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <section class="panel library-panel"><div class="history-list-page" id="history-list"><div class="empty">再生履歴はまだありません。</div></div></section>
     </section>
   </main>
-  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.8.1</footer>
+  <footer class="footer">EVE PLAYER · PERSONAL MUSIC PLAYER · v4.9</footer>
 </div>
 <div class="drawer-backdrop" id="menu-backdrop" aria-hidden="true">
   <aside class="menu-drawer" role="dialog" aria-modal="true" aria-label="サイトメニュー">
@@ -1319,21 +1328,21 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     }
   }
   function attachCardGestures(row, root, reorder, remove) {
-    let sx=0,sy=0,dx=0,tracking=false,mode="",from=-1,ghost=null;
+    let sx=0,sy=0,dx=0,tracking=false,mode="",from=-1,ghost=null,grabOffsetX=0,grabOffsetY=0;
     const getIndex=()=>Number(row.dataset.queueIndex ?? row.dataset.nextIndex ?? row.dataset.savedIndex ?? -1);
-    row.addEventListener("dragstart",event=>{ from=getIndex(); row.classList.add("is-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(from)); const preview=row.cloneNode(true); preview.classList.remove("is-dragging","drop-target"); preview.style.width=row.getBoundingClientRect().width+"px"; preview.style.position="absolute"; preview.style.top="-10000px"; preview.style.left="-10000px"; document.body.append(preview); event.dataTransfer.setDragImage(preview,Math.min(36,row.offsetWidth/3),20); setTimeout(()=>preview.remove(),0); });
+    row.addEventListener("dragstart",event=>{ from=getIndex(); row.classList.add("is-dragging"); event.dataTransfer.effectAllowed="move"; event.dataTransfer.setData("text/plain",String(from)); const preview=row.cloneNode(true); preview.classList.remove("is-dragging","drop-target"); preview.style.width=row.getBoundingClientRect().width+"px"; preview.style.position="absolute"; preview.style.top="-10000px"; preview.style.left="-10000px"; document.body.append(preview); event.dataTransfer.setDragImage(preview,event.offsetX,event.offsetY); setTimeout(()=>preview.remove(),0); });
     row.addEventListener("dragover",event=>{ event.preventDefault(); row.classList.add("drop-target"); });
     row.addEventListener("dragleave",()=>row.classList.remove("drop-target"));
     row.addEventListener("drop",event=>{ event.preventDefault(); row.classList.remove("drop-target"); const a=Number(event.dataTransfer.getData("text/plain")); const b=getIndex(); if(Number.isInteger(a)&&Number.isInteger(b)) reorder(a,b); });
     row.addEventListener("dragend",()=>{ row.classList.remove("is-dragging"); root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); });
-    row.addEventListener("pointerdown",event=>{ if(event.target.closest("button"))return; sx=event.clientX; sy=event.clientY; dx=0; tracking=true; mode=""; from=getIndex(); });
+    row.addEventListener("pointerdown",event=>{ if(event.target.closest("button"))return; sx=event.clientX; sy=event.clientY; dx=0; tracking=true; mode=""; from=getIndex(); const bounds=row.getBoundingClientRect(); grabOffsetX=event.clientX-bounds.left; grabOffsetY=event.clientY-bounds.top; if(event.pointerType!=="mouse" && row.setPointerCapture) { try { row.setPointerCapture(event.pointerId); } catch {} } });
     row.addEventListener("pointermove",event=>{
       if(!tracking)return; const mx=event.clientX-sx,my=event.clientY-sy;
       if(!mode && (Math.abs(mx)>9||Math.abs(my)>9)) mode=Math.abs(mx)>Math.abs(my)*1.2?"swipe":"drag";
-      if(mode==="swipe") { dx=mx; row.classList.add("queue-swiping"); row.style.transform=`translateX(${dx}px)`; if(Math.abs(dx)>=row.getBoundingClientRect().width/3) row.classList.add("delete-ready"); else row.classList.remove("delete-ready"); event.preventDefault(); }
-      else if(mode==="drag") { if(!ghost){ ghost=row.cloneNode(true); ghost.classList.remove("is-dragging","drop-target","delete-ready"); ghost.classList.add("drag-card-ghost"); const rect=row.getBoundingClientRect(); ghost.style.width=rect.width+"px"; ghost.style.left=event.clientX+"px"; ghost.style.top=event.clientY+"px"; document.body.append(ghost); row.classList.add("is-dragging"); } if(ghost){ ghost.style.left=(event.clientX+12)+"px"; ghost.style.top=(event.clientY+12)+"px"; } const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".queue-row,.next-up-song,.saved-queue-item"); if(target&&target!==row&&target.parentElement===root){ root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); target.classList.add("drop-target"); const to=Number(target.dataset.queueIndex??target.dataset.nextIndex??target.dataset.savedIndex); if(Number.isInteger(to)) row.dataset.pendingIndex=String(to); } event.preventDefault(); }
+      if(mode==="swipe") { dx=mx; row.classList.add("queue-swiping"); row.style.transform=`translateX(${dx}px)`; if(Math.abs(dx)>=row.getBoundingClientRect().width/4) row.classList.add("delete-ready"); else row.classList.remove("delete-ready"); event.preventDefault(); }
+      else if(mode==="drag") { if(!ghost){ ghost=row.cloneNode(true); ghost.classList.remove("is-dragging","drop-target","delete-ready"); ghost.classList.add("drag-card-ghost"); const rect=row.getBoundingClientRect(); ghost.style.width=rect.width+"px"; ghost.style.left=(event.clientX-grabOffsetX)+"px"; ghost.style.top=(event.clientY-grabOffsetY)+"px"; document.body.append(ghost); row.classList.add("is-dragging"); } if(ghost){ ghost.style.left=(event.clientX-grabOffsetX)+"px"; ghost.style.top=(event.clientY-grabOffsetY)+"px"; } const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".queue-row,.next-up-song,.saved-queue-item"); if(target&&target!==row&&target.parentElement===root){ root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); target.classList.add("drop-target"); const to=Number(target.dataset.queueIndex??target.dataset.nextIndex??target.dataset.savedIndex); if(Number.isInteger(to)) row.dataset.pendingIndex=String(to); } event.preventDefault(); }
     });
-    const finish=()=>{ if(!tracking)return; tracking=false; if(mode==="swipe"){ const threshold=row.getBoundingClientRect().width/3; if(Math.abs(dx)>=threshold) remove(); row.style.transform=""; row.classList.remove("queue-swiping","delete-ready"); } else if(mode==="drag"){ const to=Number(row.dataset.pendingIndex); if(Number.isInteger(to)) reorder(from,to); delete row.dataset.pendingIndex; row.classList.remove("is-dragging"); if(ghost){ghost.remove();ghost=null;} root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); } };
+    const finish=()=>{ if(!tracking)return; tracking=false; if(mode==="swipe"){ const threshold=row.getBoundingClientRect().width/4; if(Math.abs(dx)>=threshold) remove(); row.style.transform=""; row.classList.remove("queue-swiping","delete-ready"); } else if(mode==="drag"){ const to=Number(row.dataset.pendingIndex); if(Number.isInteger(to)) reorder(from,to); delete row.dataset.pendingIndex; row.classList.remove("is-dragging"); if(ghost){ghost.remove();ghost=null;} root.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target")); } };
     row.addEventListener("pointerup",finish); row.addEventListener("pointercancel",finish);
   }
   function renderQueue() {
