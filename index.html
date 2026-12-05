@@ -44,6 +44,16 @@
         <p class="daily-pick-reason" id="daily-pick-reason">ライブラリから今日の1曲を選びます。</p>
         <div class="daily-pick-actions"><button type="button" class="primary-btn" id="daily-pick-play">▶　この曲を再生</button><button type="button" class="daily-pick-refresh" id="daily-pick-refresh">↻　引き直す</button></div>
       </section>
+      <section class="radio-mode panel" aria-labelledby="radio-mode-title">
+        <div class="daily-pick-head"><div><p class="eyebrow">PLAY YOUR MOOD</p><h2 id="radio-mode-title">RADIO MODE</h2></div><span class="panel-count" id="radio-mode-status">READY TO TUNE</span></div>
+        <p class="radio-description">気分や曲を起点に、ライブラリから次々と曲を選びます。</p>
+        <div class="radio-controls">
+          <label>MOOD<select id="radio-mood"><option value="all">DISCOVERY · 全体から発見</option><option value="energy">ENERGY · 盛り上がる</option><option value="chill">CHILL · 落ち着く</option><option value="dream">DREAM · 幻想的</option><option value="intense">INTENSE · 力強い</option><option value="favorites">FAVORITES · お気に入り</option></select></label>
+          <label>SEED<select id="radio-seed"><option value="none">指定なし · テーマから選曲</option><option value="current">現在の再生曲を起点にする</option></select></label>
+        </div>
+        <div class="daily-pick-actions"><button type="button" class="primary-btn" id="radio-start">▶　RADIO START</button><button type="button" class="daily-pick-refresh" id="radio-stop" disabled>■　終了</button></div>
+        <p class="radio-description" id="radio-description" aria-live="polite">ラジオを開始すると、テーマに沿った曲を一巡するまで重複を避けて再生します。</p>
+      </section>
     </section>
 
     <section class="screen" id="player-screen">

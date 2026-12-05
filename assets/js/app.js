@@ -12,7 +12,7 @@
     playback: "eve_player_v3_playback",
     notes: "eve_player_v4_track_notes",
     stats: "eve_player_v415_listening_stats",
-    dailyPick: "eve_player_v416_daily_pick"
+    dailyPick: "eve_player_v416_daily_pick", radio: "eve_player_v418_radio"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -66,6 +66,7 @@
   let statsCountedToken = null;
   let statsLastTick = 0;
   let statsTickTimer = null;
+  let radioState = {active:false,mood:"all",seedId:null,order:[],played:[]};
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -754,6 +755,7 @@
       if (result.length >= limit) return result;
     }
 
+    if(radioState.active){const pool=radioCandidates(radioState.mood,radioState.seedId).filter(song=>!failedThisRun.has(song.id));let ids=radioState.order.filter(id=>!radioState.played.includes(id)&&!playQueue.some(item=>item.id===id));if(!ids.length)ids=shuffleArray(pool.map(song=>song.id));for(const id of ids){const track=pool.find(song=>song.id===id);if(track)result.push(track);if(result.length>=limit)break;}return result;}
     const source = (randomPool || songs).filter(song => !failedThisRun.has(song.id));
     if (!source.length) return result;
 
@@ -782,6 +784,23 @@
     }
     return result;
   }
+  const RADIO_MOODS = {
+    energy:["rock","punk","metal","dance","edm","upbeat","energetic","激しい","ロック","アップテンポ","疾走","戦闘","盛り上が"],
+    chill:["acoustic","piano","ambient","lofi","chill","slow","relax","落ち着","穏やか","静か","バラード","ピアノ"],
+    dream:["dream","幻想","透明","浮遊","空","夜","星","world","ether","夢","神秘","electro"],
+    intense:["intense","dark","heavy","power","激","重厚","力強","熱","fight","battle","怒り"]
+  };
+  function radioScore(song,terms){const text=[song.title,song.category,song.artist,song.artistName,song.description].filter(Boolean).join(" ").toLowerCase();return terms.reduce((n,t)=>n+(text.includes(t.toLowerCase())?1:0),0);}
+  function radioCandidates(mood,seedId){
+    let pool=mood==="favorites"?songs.filter(song=>favorites.has(song.id)):songs.slice();
+    if(seedId){const seed=songs.find(song=>song.id===seedId);if(seed&&!pool.some(song=>song.id===seed.id))pool.unshift(seed);if(seed){const artist=String(seed.artist||seed.artistName||"").toLowerCase(),cat=String(seed.category||"").toLowerCase();pool.sort((a,b)=>{const score=x=>(String(x.artist||x.artistName||"").toLowerCase()===artist&&artist?5:0)+(String(x.category||"").toLowerCase()===cat&&cat?3:0)+radioScore(x,RADIO_MOODS[mood]||[]);return score(b)-score(a);});}}
+    else if(RADIO_MOODS[mood]){const scored=pool.map(song=>({song,score:radioScore(song,RADIO_MOODS[mood])})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);if(scored.length>=3)pool=scored.map(x=>x.song);}
+    return pool;
+  }
+  function startRadio(mood,seedId=null){const pool=radioCandidates(mood,seedId);if(!pool.length){showToast(mood==="favorites"?"お気に入りに曲がありません":"ラジオで再生できる曲がありません");return;}radioState={active:true,mood,seedId,order:shuffleArray(pool.map(x=>x.id)),played:[]};randomPool=null;randomScopeKey="library";randomCycle={scopeKey:"",order:[],played:[]};try{localStorage.setItem(STORAGE.radio,JSON.stringify(radioState));}catch{}renderRadio();const first=chooseRadioTrack();if(first)playTrack(first.id,first.title,false);showToast("RADIO MODEを開始しました");}
+  function chooseRadioTrack(){const pool=radioCandidates(radioState.mood,radioState.seedId).filter(x=>!failedThisRun.has(x.id));const valid=new Set(pool.map(x=>x.id));radioState.order=radioState.order.filter(id=>valid.has(id));const added=pool.map(x=>x.id).filter(id=>!radioState.order.includes(id));if(added.length)radioState.order.push(...shuffleArray(added));let ids=radioState.order.filter(id=>!radioState.played.includes(id));if(!ids.length){radioState.order=shuffleArray(pool.map(x=>x.id));radioState.played=[];ids=radioState.order.slice();}if(ids.length>1&&ids[0]===currentId){const n=1+Math.floor(Math.random()*(ids.length-1));[ids[0],ids[n]]=[ids[n],ids[0]];}return pool.find(x=>x.id===ids[0])||null;}
+  function stopRadio(){radioState={active:false,mood:"all",seedId:null,order:[],played:[]};try{localStorage.setItem(STORAGE.radio,JSON.stringify(radioState));}catch{}renderRadio();renderNextUp();showToast("RADIO MODEを終了しました");}
+  function renderRadio(){const status=$("radio-mode-status"),start=$("radio-start"),stop=$("radio-stop"),desc=$("radio-description");if(!status)return;status.textContent=radioState.active?"RADIO IS ON":"READY TO TUNE";start.textContent=radioState.active?"↻　RADIOを再スタート":"▶　RADIO START";stop.disabled=!radioState.active;const label={all:"DISCOVERY",energy:"ENERGY",chill:"CHILL",dream:"DREAM",intense:"INTENSE",favorites:"FAVORITES"}[radioState.mood];desc.textContent=radioState.active?`${label} · ${radioState.played.length}/${radioState.order.length}曲を再生済み。手動キューを優先します。`:"ラジオを開始すると、テーマに沿った曲を一巡するまで重複を避けて再生します。";$("radio-mood").value=radioState.mood;$("radio-seed").value=radioState.seedId?"current":"none";}
   function renderNextUp() {
     const root = $("next-up-content");
     if (!root) return;
@@ -805,7 +824,7 @@
       $("next-up-label").textContent="NO NEXT TRACK";
       return;
     }
-    $("next-up-label").textContent = playQueue.length ? "QUEUE + NEXT UP" : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER"));
+    $("next-up-label").textContent = playQueue.length ? "QUEUE + NEXT UP" : (radioState.active ? `RADIO · ${radioState.mood.toUpperCase()}` : (randomPool ? "CURRENT PLAYLIST" : (shuffleEnabled ? "SHUFFLE CYCLE" : "LIBRARY ORDER")));
     upcoming.forEach((track,index) => appendNextUpRow(root, track, index, index === 0 ? "NEXT" : "UP NEXT"));
   }
   function appendNextUpRow(root, track, index, label) {
@@ -970,6 +989,7 @@
     }
     if (repeatMode === "once" && repeatOncePending) repeatOncePending = false;
     if (playQueue.length) { playNextTrack(); return; }
+    if(radioState.active){const next=chooseRadioTrack();if(next){playTrack(next.id,next.title,false);return;}}
     playRandom();
   }
   function playNextTrack() {
@@ -978,6 +998,7 @@
       const next=playQueue.shift(); saveQueue(); renderQueue();
       if (songs.some(song=>song.id===next.id)) { playTrack(next.id,next.title,false,true); return; }
     }
+    if(radioState.active){const next=chooseRadioTrack();if(next){playTrack(next.id,next.title,false);return;}}
     playRandom();
   }
   function shuffleArray(items) {
@@ -1094,7 +1115,8 @@
     const platform = getPlatform(track);
     showScreen("player");
     if (!replay && id !== currentId) repeatOncePending = false;
-    if (!replay && !fromManualQueue && (shuffleEnabled || randomPool)) {
+    if(!replay&&!fromManualQueue&&radioState.active&&radioState.order.includes(id)&&!radioState.played.includes(id)){radioState.played.push(id);try{localStorage.setItem(STORAGE.radio,JSON.stringify(radioState));}catch{}renderRadio();}
+    if (!replay && !fromManualQueue && !radioState.active && (shuffleEnabled || randomPool)) {
       const cycleSource = randomPool || songs;
       if (cycleSource.some(song => song.id === id)) {
         ensureRandomCycle(cycleSource);
@@ -1287,6 +1309,8 @@
 
   $("daily-pick-play").addEventListener("click",()=>{const song=dailyPick&&songs.find(item=>item.id===dailyPick.id);if(song)playTrack(song.id,song.title);});
   $("daily-pick-refresh").addEventListener("click",()=>{chooseDailyPick(true);showToast("今日のおすすめを引き直しました");});
+  $("radio-start").addEventListener("click",()=>startRadio($("radio-mood").value,$("radio-seed").value==="current"?currentId:null));
+  $("radio-stop").addEventListener("click",stopRadio);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)chooseDailyPick(false);});
   window.addEventListener("focus",()=>chooseDailyPick(false));
   $("menu-open").addEventListener("click", openMenu);
@@ -1482,7 +1506,7 @@
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
-        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null)
+        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]})
       }
     };
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1506,6 +1530,7 @@
     if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
     if (d.statistics !== undefined && (!d.statistics || typeof d.statistics!=="object" || !d.statistics.tracks || typeof d.statistics.tracks!=="object" || Array.isArray(d.statistics.tracks))) return false;
+    if(d.radio!==undefined&&(!d.radio||typeof d.radio!=="object"||typeof d.radio.active!=="boolean"||!["all","energy","chill","dream","intense","favorites"].includes(d.radio.mood)||!Array.isArray(d.radio.order)||!Array.isArray(d.radio.played)||d.radio.order.some(id=>typeof id!=="string")||d.radio.played.some(id=>typeof id!=="string")))return false;
     if (d.dailyPick !== undefined && d.dailyPick !== null && (!d.dailyPick || typeof d.dailyPick!=="object" || typeof d.dailyPick.id!=="string" || typeof d.dailyPick.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.dailyPick.date))) return false;
     if (d.notes !== undefined && (!d.notes || typeof d.notes!=="object" || Array.isArray(d.notes) || Object.values(d.notes).some(value=>typeof value!=="string" || value.length>2000))) return false;
     return true;
@@ -1518,7 +1543,7 @@
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick,radio:STORAGE.radio};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -1574,6 +1599,7 @@
     if (!Array.isArray(history)) history = [];
     const savedFavorites = safeRead(STORAGE.favorites, []);
     favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
+    const savedRadio=safeRead(STORAGE.radio,null);if(savedRadio&&typeof savedRadio==="object"&&["all","energy","chill","dream","intense","favorites"].includes(savedRadio.mood)&&Array.isArray(savedRadio.order)&&Array.isArray(savedRadio.played))radioState={active:!!savedRadio.active,mood:savedRadio.mood,seedId:typeof savedRadio.seedId==="string"?savedRadio.seedId:null,order:savedRadio.order.filter(id=>typeof id==="string"),played:savedRadio.played.filter(id=>typeof id==="string")};
     const savedQueue = safeRead(STORAGE.queue, []);
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
     const storedSavedQueues=safeRead(STORAGE.savedQueues, []);
@@ -1598,6 +1624,7 @@
     setupLastPlaybackRestore();
     updateMiniPlayer();
     chooseDailyPick(false);
+    renderRadio();
     if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
   }
   setupMediaSession();

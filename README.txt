@@ -132,3 +132,10 @@ EVE PLAYER v4.13
 - Playlist management: manual drag reorder, pinning, and sort by name/created/updated.
 - Playlist order, pin state, and sort mode are included in JSON backup/restore.
 - Existing playlists remain compatible; missing metadata is initialized on load.
+
+
+Version 4.18
+- Added RADIO MODE with mood-based and current-track-seeded selection.
+- Manual queue remains higher priority than radio-generated tracks.
+- Radio cycle avoids repeats until eligible tracks have been played.
+- Radio mode state is included in JSON backup/restore.

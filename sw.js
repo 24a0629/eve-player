@@ -1,4 +1,4 @@
-const CACHE_NAME = "eve-player-v4-17-shell";
+const CACHE_NAME = "eve-player-v4-18-shell";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/eve-icon.svg", "./icons/eve-icon-192.png", "./icons/eve-icon-512.png", "./data/songs.json", "./assets/css/app.css", "./assets/js/app.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
