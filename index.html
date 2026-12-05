@@ -114,7 +114,27 @@
     <section class="screen content-page" id="smart-playlists-screen">
       <button class="back-btn page-back" data-go-home>← HOME</button>
       <div class="page-heading"><div><p class="eyebrow">AUTOMATIC COLLECTIONS</p><h2>SMART PLAYLISTS</h2><p class="page-description">再生履歴やお気に入りなどの条件から、曲を自動で集めます。</p></div></div>
-      <div class="smart-playlist-grid" id="smart-playlist-grid"></div>
+      <div class="smart-playlist-grid" id="smart-playlist-grid"></div> 
+      <section class="panel smart-builder-panel">
+        <div class="settings-heading"><span>CREATE YOUR SMART PLAYLIST</span><span class="panel-count">RULE BUILDER</span></div>
+        <p class="backup-description">条件を設定すると、合致する曲が自動で集まります。</p>
+        <form id="smart-builder-form" class="smart-builder-form">
+          <label>PLAYLIST NAME<input id="smart-rule-name" type="text" maxlength="40" placeholder="例：MY DISCOVERY" required></label>
+          <label>CONDITION MATCH<select id="smart-rule-logic"><option value="all">すべての条件に一致（AND）</option><option value="any">いずれかの条件に一致（OR）</option></select></label>
+          <div class="smart-rule-row">
+            <label>CONDITION 1<select id="smart-rule-field-1"><option value="favorite">お気に入り</option><option value="playCount">再生回数</option><option value="platform">プラットフォーム</option><option value="category">カテゴリ</option></select></label>
+            <label>OPERATOR<select id="smart-rule-op-1"><option value="is">である</option><option value="isNot">ではない</option><option value="lte">以下</option><option value="gte">以上</option><option value="contains">を含む</option></select></label>
+            <label>VALUE<input id="smart-rule-value-1" type="text" maxlength="60" value="true" placeholder="値を入力"></label>
+          </div>
+          <div class="smart-rule-row">
+            <label>CONDITION 2<select id="smart-rule-field-2"><option value="none">使用しない</option><option value="favorite">お気に入り</option><option value="playCount">再生回数</option><option value="platform">プラットフォーム</option><option value="category">カテゴリ</option></select></label>
+            <label>OPERATOR<select id="smart-rule-op-2"><option value="is">である</option><option value="isNot">ではない</option><option value="lte">以下</option><option value="gte">以上</option><option value="contains">を含む</option></select></label>
+            <label>VALUE<input id="smart-rule-value-2" type="text" maxlength="60" placeholder="値を入力"></label>
+          </div>
+          <button class="primary-btn" type="submit">＋　スマートプレイリストを作成</button>
+        </form>
+        <div id="custom-smart-playlists" class="custom-smart-playlists"></div>
+      </section>
       <p class="player-message">スマートプレイリストは保存リストではなく、開くたびに現在のデータから内容を作り直します。</p>
     </section>
 

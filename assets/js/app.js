@@ -12,7 +12,7 @@
     playback: "eve_player_v3_playback",
     notes: "eve_player_v4_track_notes",
     stats: "eve_player_v415_listening_stats",
-    dailyPick: "eve_player_v416_daily_pick", radio: "eve_player_v418_radio"
+    dailyPick: "eve_player_v416_daily_pick", radio: "eve_player_v418_radio", smartRules: "eve_player_v420_smart_rules"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -67,6 +67,7 @@
   let statsLastTick = 0;
   let statsTickTimer = null;
   let radioState = {active:false,mood:"all",seedId:null,order:[],played:[]};
+  let customSmartRules = [];
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -475,6 +476,72 @@
     if(!items.length){showToast("この条件に合う曲はまだありません");return;}
     randomPool=items; randomScopeKey=`smart:${type}`; randomCycle={scopeKey:"",order:[],played:[]}; playRandom();
   }
+  function evaluateSmartCondition(song, condition) {
+    if (!condition || condition.field === "none") return true;
+    const stat = listeningStats.tracks && listeningStats.tracks[song.id] ? listeningStats.tracks[song.id] : {};
+    const expected = String(condition.value ?? "").trim();
+    if (condition.field === "favorite") {
+      const actual = favorites.has(song.id), wanted = /^(true|yes|はい|お気に入り)$/i.test(expected);
+      return condition.op === "isNot" ? actual !== wanted : actual === wanted;
+    }
+    if (condition.field === "playCount") {
+      const actual = Number(stat.playCount) || 0, n = Number(expected);
+      if (!Number.isFinite(n) || n < 0) return false;
+      if (condition.op === "gte") return actual >= n;
+      if (condition.op === "lte") return actual <= n;
+      if (condition.op === "isNot") return actual !== n;
+      return actual === n;
+    }
+    if (condition.field === "platform") {
+      const actual = getPlatform(song);
+      const normalized = /nico/i.test(expected) ? "niconico" : /youtube|you/i.test(expected) ? "youtube" : expected.toLowerCase();
+      return condition.op === "isNot" ? actual !== normalized : actual === normalized;
+    }
+    if (condition.field === "category") {
+      const actual = String(song.category || "").toLowerCase();
+      return condition.op === "isNot" ? !actual.includes(expected.toLowerCase()) : actual.includes(expected.toLowerCase());
+    }
+    return true;
+  }
+  function getCustomSmartItems(rule) {
+    const conditions = (rule.conditions || []).filter(c => c && c.field !== "none");
+    if (!conditions.length) return [];
+    return songs.filter(song => rule.logic === "any" ? conditions.some(c => evaluateSmartCondition(song,c)) : conditions.every(c => evaluateSmartCondition(song,c)));
+  }
+  function saveCustomSmartRules() {
+    try { localStorage.setItem(STORAGE.smartRules, JSON.stringify(customSmartRules)); }
+    catch { showToast("スマートプレイリストを保存できませんでした"); }
+  }
+  function playCustomSmartPlaylist(id) {
+    const rule = customSmartRules.find(item => item.id === id); if (!rule) return;
+    const items = getCustomSmartItems(rule);
+    if (!items.length) { showToast("この条件に合う曲はありません"); return; }
+    randomPool = items; randomScopeKey = `smart-custom:${id}`; randomCycle = {scopeKey:"",order:[],played:[]}; playRandom();
+  }
+  function renderCustomSmartPlaylists() {
+    const root = $("custom-smart-playlists"); if (!root) return;
+    root.replaceChildren();
+    if (!customSmartRules.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="作成したスマートプレイリストはここに表示されます。"; root.append(empty); return; }
+    customSmartRules.forEach(rule => {
+      const items=getCustomSmartItems(rule), card=document.createElement("article"); card.className="custom-smart-card";
+      const info=document.createElement("div"), title=document.createElement("strong"), desc=document.createElement("small"), actions=document.createElement("div");
+      title.textContent=rule.name; desc.textContent=`${items.length} TRACKS · ${rule.logic==="any"?"いずれか一致":"すべて一致"}`; info.append(title,desc);
+      const play=document.createElement("button"); play.type="button"; play.className="primary-btn"; play.textContent="▶ シャッフル"; play.disabled=!items.length; play.addEventListener("click",()=>playCustomSmartPlaylist(rule.id));
+      const remove=document.createElement("button"); remove.type="button"; remove.className="queue-clear"; remove.textContent="削除"; remove.addEventListener("click",()=>{if(!confirm(`「${rule.name}」を削除しますか？`))return;customSmartRules=customSmartRules.filter(x=>x.id!==rule.id);saveCustomSmartRules();renderCustomSmartPlaylists();});
+      actions.className="custom-smart-actions"; actions.append(play,remove); card.append(info,actions); root.append(card);
+    });
+  }
+  function createCustomSmartPlaylist(event) {
+    event.preventDefault();
+    const name=$("smart-rule-name").value.trim();
+    const conditions=[1,2].map(i=>({field:$(`smart-rule-field-${i}`).value,op:$(`smart-rule-op-${i}`).value,value:$(`smart-rule-value-${i}`).value.trim()})).filter(c=>c.field!=="none");
+    if(!name || !conditions.length){showToast("名前と条件を入力してください");return;}
+    if(conditions.some(c=>c.field!=="favorite" && !c.value)){showToast("条件の値を入力してください");return;}
+    if(conditions.some(c=>c.field==="playCount" && (!Number.isFinite(Number(c.value)) || Number(c.value)<0))){showToast("再生回数には0以上の数字を入力してください");return;}
+    customSmartRules.push({id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,logic:$("smart-rule-logic").value,conditions});
+    saveCustomSmartRules(); $("smart-rule-name").value=""; renderCustomSmartPlaylists(); showToast("スマートプレイリストを作成しました");
+  }
+
   function renderSmartPlaylists() {
     const root=$("smart-playlist-grid"); if(!root)return; root.replaceChildren();
     const definitions=[
@@ -493,6 +560,7 @@
       const play=document.createElement("button");play.type="button";play.className="primary-btn";play.textContent="▶　このリストをシャッフル";play.disabled=!items.length;play.addEventListener("click",()=>playSmartPlaylist(def.id));
       card.append(mark,title,desc,count,play);root.append(card);
     });
+    renderCustomSmartPlaylists();
   }
 
   function renderFavorites() {
@@ -1458,6 +1526,7 @@
   $("track-note-input").addEventListener("input",updateTrackNoteCount);
   $("track-note-save").addEventListener("click",saveTrackNote);
   $("track-note-delete").addEventListener("click",deleteTrackNote);
+  $("smart-builder-form").addEventListener("submit",createCustomSmartPlaylist);
   $("stats-reset").addEventListener("click",()=>{if(!confirm("これまでの再生統計をすべて削除します。この操作は取り消せません。よろしいですか？"))return;stopStatsSession();listeningStats={tracks:{}};saveListeningStats();if(isPlaying&&currentId)startStatsSession();renderStatistics();showToast("再生統計をリセットしました");});
   $("backup-export").addEventListener("click",exportBackup);
   $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
@@ -1542,7 +1611,7 @@
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
-        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]})
+        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]}), smartRules:safeRead(STORAGE.smartRules,[])
       }
     };
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1566,6 +1635,7 @@
     if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
     if (d.statistics !== undefined && (!d.statistics || typeof d.statistics!=="object" || !d.statistics.tracks || typeof d.statistics.tracks!=="object" || Array.isArray(d.statistics.tracks))) return false;
+    if(d.smartRules!==undefined&&(!Array.isArray(d.smartRules)||d.smartRules.some(r=>!r||typeof r.id!=="string"||typeof r.name!=="string"||r.name.length>40||!["all","any"].includes(r.logic)||!Array.isArray(r.conditions)||r.conditions.length<1||r.conditions.length>2||r.conditions.some(c=>!c||!["favorite","playCount","platform","category","none"].includes(c.field)||!["is","isNot","lte","gte","contains"].includes(c.op)||typeof c.value!=="string"||c.value.length>60))))return false;
     if(d.radio!==undefined&&(!d.radio||typeof d.radio!=="object"||typeof d.radio.active!=="boolean"||!["all","energy","chill","dream","intense","favorites"].includes(d.radio.mood)||!Array.isArray(d.radio.order)||!Array.isArray(d.radio.played)||d.radio.order.some(id=>typeof id!=="string")||d.radio.played.some(id=>typeof id!=="string")))return false;
     if (d.dailyPick !== undefined && d.dailyPick !== null && (!d.dailyPick || typeof d.dailyPick!=="object" || typeof d.dailyPick.id!=="string" || typeof d.dailyPick.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.dailyPick.date))) return false;
     if (d.notes !== undefined && (!d.notes || typeof d.notes!=="object" || Array.isArray(d.notes) || Object.values(d.notes).some(value=>typeof value!=="string" || value.length>2000))) return false;
@@ -1579,7 +1649,7 @@
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick,radio:STORAGE.radio};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick,radio:STORAGE.radio,smartRules:STORAGE.smartRules};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -1635,6 +1705,7 @@
     if (!Array.isArray(history)) history = [];
     const savedFavorites = safeRead(STORAGE.favorites, []);
     favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
+    const savedSmartRules=safeRead(STORAGE.smartRules,[]); customSmartRules=Array.isArray(savedSmartRules)?savedSmartRules.filter(r=>r&&typeof r.id==="string"&&typeof r.name==="string"&&["all","any"].includes(r.logic)&&Array.isArray(r.conditions)&&r.conditions.length>0&&r.conditions.length<=2):[];
     const savedRadio=safeRead(STORAGE.radio,null);if(savedRadio&&typeof savedRadio==="object"&&["all","energy","chill","dream","intense","favorites"].includes(savedRadio.mood)&&Array.isArray(savedRadio.order)&&Array.isArray(savedRadio.played))radioState={active:!!savedRadio.active,mood:savedRadio.mood,seedId:typeof savedRadio.seedId==="string"?savedRadio.seedId:null,order:savedRadio.order.filter(id=>typeof id==="string"),played:savedRadio.played.filter(id=>typeof id==="string")};
     const savedQueue = safeRead(STORAGE.queue, []);
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];

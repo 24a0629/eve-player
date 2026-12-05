@@ -1,3 +1,13 @@
+EVE PLAYER v4.20
+
+【v4.20 新機能：SMART PLAYLIST BUILDER】
+- 名前を付けたカスタムスマートプレイリストを作成できます。
+- お気に入り・再生回数・プラットフォーム・カテゴリを条件に指定できます。
+- 条件を最大2つ設定し、「すべて一致（AND）」「いずれか一致（OR）」を選べます。
+- 作成したルールはブラウザ内に保存され、曲や再生統計の変化に応じて内容が自動更新されます。
+- 作成したリストをシャッフル再生、削除できます。
+- JSONバックアップ／復元にカスタムルールを含めます。
+
 EVE PLAYER v4.17
 
 【v4.17 新機能：DAILY PICKの選曲アルゴリズム強化】
@@ -112,7 +122,7 @@ EVE PLAYER v4.14
 - オフラインキャッシュはアプリ画面と楽曲データが対象です。動画・音声そのものはキャッシュしません。
 
 【公開】
-ZIP内の EVE_PLAYER_v4.17 フォルダの中身（index.html / assets / data / icons / manifest.webmanifest / sw.js など）をGitHubリポジトリのルートに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+ZIP内の EVE_PLAYER_v4.20 フォルダの中身（index.html / assets / data / icons / manifest.webmanifest / sw.js など）をGitHubリポジトリのルートに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
 
 【v4.8 追加機能：キューのカード操作】
 ・MANUAL QUEUEとNEXT UPのカードをドラッグして順番変更できます。
