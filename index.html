@@ -154,7 +154,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .playlist-card p { color:var(--muted); font-size:10px; margin:0 0 13px; }
 .playlist-card-actions { display:flex; flex-wrap:wrap; gap:7px; }
 .playlist-card-actions button { border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.04); padding:7px 10px; cursor:pointer; font-size:9px; }
-.playlist-description-editor { margin:0 0 16px; padding:13px; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.025); }
+.folder-location{display:flex;align-items:center;gap:10px;margin:4px 0 12px;color:var(--muted);font-size:10px}.folder-location button{border:1px solid var(--line);border-radius:999px;background:rgba(var(--accent-rgb),.08);color:var(--text);padding:7px 11px;cursor:pointer}.folder-card{border:1px solid rgba(var(--accent-rgb),.25);border-radius:12px;padding:14px;background:linear-gradient(145deg,rgba(var(--accent-rgb),.09),rgba(255,255,255,.02));display:flex;flex-direction:column;gap:8px}.folder-card h3{margin:0;font-size:12px}.folder-card p{margin:0;color:var(--muted);font-size:10px}.folder-card-actions{display:flex;gap:6px;flex-wrap:wrap}.folder-card-actions button,.playlist-move-select{border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--text);padding:7px 9px;font-size:9px;cursor:pointer}.playlist-move-select{max-width:100%;border-radius:8px}.playlist-description-editor { margin:0 0 16px; padding:13px; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.025); }
 .playlist-description-editor label { display:block; color:var(--muted); font-size:9px; letter-spacing:.12em; margin-bottom:8px; }
 .playlist-description-editor textarea { display:block; width:100%; min-height:88px; resize:vertical; box-sizing:border-box; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px; font:inherit; font-size:11px; line-height:1.6; }
 .playlist-description-meta { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; color:var(--muted); font-size:9px; }
@@ -590,6 +590,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <div class="page-heading"><div><p class="eyebrow">YOUR PLAYLISTS</p><h2>PLAYLISTS</h2><p class="page-description">気分やシーンに合わせて、自分だけの曲集を作成できます。</p></div><span class="page-count" id="playlist-count">0 PLAYLISTS</span></div>
       <section class="panel library-panel">
         <form class="playlist-form" id="playlist-create-form"><input id="playlist-name-input" maxlength="32" placeholder="プレイリスト名（例：作業用）" autocomplete="off"><button type="submit">＋ CREATE</button></form>
+        <form class="playlist-form" id="folder-create-form"><input id="folder-name-input" maxlength="32" placeholder="フォルダ名（例：お気に入り）" autocomplete="off"><button type="submit">＋ FOLDER</button></form>
+        <div class="folder-location"><button type="button" id="folder-root-button">すべてのプレイリスト</button><span id="folder-breadcrumb">/ すべて</span></div>
+        <div class="playlist-grid" id="folder-grid"></div>
         <div class="playlist-toolbar"><label for="playlist-sort-select">SORT</label><select id="playlist-sort-select" aria-label="プレイリストの並び順"><option value="manual">手動</option><option value="name">名前順</option><option value="created">作成順</option><option value="updated">更新順</option></select><span id="playlist-sort-hint">カードをドラッグして並び替え</span></div>
         <div class="playlist-grid" id="playlist-grid"></div>
       </section>
@@ -690,6 +693,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   let history = [];
   let favorites = new Set();
   let playlists = [];
+  let folders = [];
+  let activeFolderId = null;
   let playlistSortMode = "manual";
   let draggedPlaylistId = null;
   let playQueue = [];
@@ -1061,35 +1066,53 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   }
 
   function savePlaylists() {
-    try { localStorage.setItem(STORAGE.playlists, JSON.stringify(playlists)); }
+    try { localStorage.setItem(STORAGE.playlists, JSON.stringify(playlists)); localStorage.setItem("eve_player_v414_folders", JSON.stringify(folders)); }
     catch { showToast("プレイリストを保存できませんでした"); }
   }
   function renderPlaylists() {
-    const root = $("playlist-grid"); if (!root) return;
-    root.replaceChildren();
+    const root = $("playlist-grid"), folderRoot=$("folder-grid"); if (!root || !folderRoot) return;
     $("playlist-count").textContent = `${playlists.length} PLAYLISTS`;
     const sortSelect=$("playlist-sort-select"); if(sortSelect) sortSelect.value=playlistSortMode;
     $("playlist-sort-hint").textContent=playlistSortMode==="manual"?"カードをドラッグして並び替え":"選択した順番で表示中";
-    if (!playlists.length) { root.innerHTML = '<div class="empty">プレイリストはまだありません。上の入力欄から作成できます。</div>'; return; }
-    const ordered=[...playlists];
+    const currentFolder=folders.find(f=>f.id===activeFolderId);
+    $("folder-breadcrumb").textContent=currentFolder?`/ ${getFolderPath(currentFolder.id)}`:"/ すべて";
+    $("folder-root-button").textContent=currentFolder?"← ひとつ上へ":"すべてのプレイリスト";
+    const visibleFolders=folders.filter(f=>(f.parentId||null)===activeFolderId);
+    folderRoot.replaceChildren();
+    visibleFolders.forEach(folder=>{
+      const card=document.createElement("article");card.className="folder-card";
+      const title=document.createElement("h3");title.textContent=`▰ ${folder.name}`;
+      const count=document.createElement("p");count.textContent=`${folders.filter(x=>x.parentId===folder.id).length} フォルダ · ${playlists.filter(x=>x.folderId===folder.id).length} プレイリスト`;
+      const actions=document.createElement("div");actions.className="folder-card-actions";
+      const open=document.createElement("button");open.textContent="開く";open.onclick=()=>{activeFolderId=folder.id;renderPlaylists();};
+      const rename=document.createElement("button");rename.textContent="名前変更";rename.onclick=()=>{const name=prompt("新しいフォルダ名",folder.name);if(name&&name.trim()){folder.name=name.trim().slice(0,32);savePlaylists();renderPlaylists();}};
+      const move=document.createElement("button");move.textContent="移動";move.onclick=()=>moveFolder(folder);
+      const remove=document.createElement("button");remove.textContent="削除";remove.onclick=()=>{if(!confirm(`「${folder.name}」を削除しますか？中身はひとつ上に移動します。`))return;folders.filter(x=>x.parentId===folder.id).forEach(x=>x.parentId=folder.parentId||null);playlists.filter(x=>x.folderId===folder.id).forEach(x=>x.folderId=folder.parentId||null);folders=folders.filter(x=>x.id!==folder.id);if(activeFolderId===folder.id)activeFolderId=folder.parentId||null;savePlaylists();renderPlaylists();};
+      actions.append(open,rename,move,remove);card.append(title,count,actions);folderRoot.append(card);
+    });
+    root.replaceChildren();
+    const ordered=playlists.filter(x=>(x.folderId||null)===activeFolderId);
     if(playlistSortMode==="name") ordered.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
     else if(playlistSortMode==="created") ordered.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
     else if(playlistSortMode==="updated") ordered.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
     else ordered.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
-    ordered.forEach(list => {
-      const card = document.createElement("article"); card.className = "playlist-card"; card.dataset.playlistId=list.id;
-      if(playlistSortMode==="manual"){card.draggable=true;card.addEventListener("dragstart",event=>{draggedPlaylistId=list.id;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",list.id);card.classList.add("is-dragging");});card.addEventListener("dragend",()=>{draggedPlaylistId=null;root.querySelectorAll(".playlist-card").forEach(el=>el.classList.remove("is-dragging","drop-target"));});card.addEventListener("dragover",event=>{if(!draggedPlaylistId||draggedPlaylistId===list.id)return;event.preventDefault();card.classList.add("drop-target");});card.addEventListener("dragleave",()=>card.classList.remove("drop-target"));card.addEventListener("drop",event=>{event.preventDefault();card.classList.remove("drop-target");const from=playlists.findIndex(x=>x.id===draggedPlaylistId),to=playlists.findIndex(x=>x.id===list.id);if(from<0||to<0||from===to)return;const [moved]=playlists.splice(from,1);playlists.splice(to,0,moved);playlists.forEach((x,i)=>x.sortOrder=i);savePlaylists();renderPlaylists();});}
-      const heading = document.createElement("h3"); heading.textContent = list.name;
-      const count = document.createElement("p"); count.textContent = `${list.trackIds.length} TRACKS`;
-      const description = document.createElement("p"); description.textContent = list.description || "説明はまだありません"; description.className = "playlist-card-description";
-      const actions = document.createElement("div"); actions.className = "playlist-card-actions";
-      const open = document.createElement("button"); open.textContent = "OPEN"; open.addEventListener("click", () => { activePlaylistId=list.id; renderPlaylistDetail(list.id); showScreen("playlist-detail"); });
-      const play = document.createElement("button"); play.textContent = "▶ RANDOM"; play.addEventListener("click", () => playPlaylistRandom(list.id));
-      const pin = document.createElement("button"); pin.textContent=list.pinned?"★ PINNED":"☆ PIN"; if(list.pinned)pin.classList.add("playlist-card-pin");pin.addEventListener("click",()=>{list.pinned=!list.pinned;list.updatedAt=Date.now();savePlaylists();renderPlaylists();});
-      const remove = document.createElement("button"); remove.textContent = "DELETE"; remove.addEventListener("click", () => { if (!confirm(`「${list.name}」を削除しますか？`)) return; playlists=playlists.filter(item=>item.id!==list.id); savePlaylists(); renderPlaylists(); showToast("プレイリストを削除しました"); });
-      actions.append(open,play,pin,remove); card.append(heading,count); if (list.description) card.append(description); card.append(actions); root.append(card);
+    ordered.forEach(list=>{
+      const card=document.createElement("article");card.className="playlist-card";card.dataset.playlistId=list.id;
+      const heading=document.createElement("h3");heading.textContent=list.name;
+      const count=document.createElement("p");count.textContent=`${list.trackIds.length} TRACKS`;
+      const description=document.createElement("p");description.textContent=list.description||"説明はまだありません";description.className="playlist-card-description";
+      const actions=document.createElement("div");actions.className="playlist-card-actions";
+      const open=document.createElement("button");open.textContent="OPEN";open.onclick=()=>{activePlaylistId=list.id;renderPlaylistDetail(list.id);showScreen("playlist-detail");};
+      const play=document.createElement("button");play.textContent="▶ RANDOM";play.onclick=()=>playPlaylistRandom(list.id);
+      const pin=document.createElement("button");pin.textContent=list.pinned?"★ PINNED":"☆ PIN";if(list.pinned)pin.classList.add("playlist-card-pin");pin.onclick=()=>{list.pinned=!list.pinned;list.updatedAt=Date.now();savePlaylists();renderPlaylists();};
+      const move=document.createElement("select");move.className="playlist-move-select";move.setAttribute("aria-label",`${list.name}の移動先`);move.innerHTML='<option value="">移動先...</option><option value="__root">すべて（ルート）</option>';folders.forEach(f=>{if(f.id!==list.folderId){const o=document.createElement("option");o.value=f.id;o.textContent=getFolderPath(f.id);move.append(o);}});move.value="";move.onchange=()=>{if(!move.value)return;list.folderId=move.value==="__root"?null:move.value;list.updatedAt=Date.now();savePlaylists();renderPlaylists();};
+      const remove=document.createElement("button");remove.textContent="DELETE";remove.onclick=()=>{if(!confirm(`「${list.name}」を削除しますか？`))return;playlists=playlists.filter(x=>x.id!==list.id);savePlaylists();renderPlaylists();showToast("プレイリストを削除しました");};
+      actions.append(open,play,pin,move,remove);card.append(heading,count);if(list.description)card.append(description);card.append(actions);root.append(card);
     });
+    if(!visibleFolders.length&&!ordered.length)root.innerHTML='<div class="empty">この場所にはまだ項目がありません。</div>';
   }
+  function getFolderPath(id){const names=[];let current=folders.find(f=>f.id===id),guard=0;while(current&&guard++<20){names.unshift(current.name);current=folders.find(f=>f.id===current.parentId);}return names.join(" / ");}
+  function moveFolder(folder){const options=folders.filter(f=>f.id!==folder.id&&!getFolderPath(f.id).startsWith(getFolderPath(folder.id)+" / "));const labels=["ひとつ上（ルート）",...options.map(f=>getFolderPath(f.id))];const answer=prompt("移動先を番号で選択:\n"+labels.map((x,i)=>`${i+1}. ${x}`).join("\n"));const n=Number(answer);if(!Number.isInteger(n)||n<1||n>labels.length)return;folder.parentId=n===1?null:options[n-2].id;savePlaylists();renderPlaylists();}
   function renderPlaylistDetail(id) {
     const list = playlists.find(item => item.id === id); if (!list) { showScreen("playlists"); return; }
     $("playlist-detail-title").textContent = list.name;
@@ -1873,7 +1896,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   $("brand-home").addEventListener("click",() => showScreen("home"));
   $("next-button").addEventListener("click",playNextTrack);
   $("play-favorites-button").addEventListener("click",playRandomFavorites);
-  $("playlist-create-form").addEventListener("submit", event => { event.preventDefault(); const name=$("playlist-name-input").value.trim(); if(!name){showToast("プレイリスト名を入力してください");return;} if(playlists.some(item=>item.name.toLowerCase()===name.toLowerCase())){showToast("同じ名前のプレイリストがあります");return;} playlists.push({id:`pl-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,trackIds:[],pinned:false,createdAt:Date.now(),updatedAt:Date.now()}); $("playlist-name-input").value=""; savePlaylists(); renderPlaylists(); showToast("プレイリストを作成しました"); });
+  $("playlist-create-form").addEventListener("submit", event => { event.preventDefault(); const name=$("playlist-name-input").value.trim(); if(!name){showToast("プレイリスト名を入力してください");return;} if(playlists.some(item=>item.name.toLowerCase()===name.toLowerCase())){showToast("同じ名前のプレイリストがあります");return;} playlists.push({id:`pl-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,trackIds:[],pinned:false,folderId:activeFolderId,createdAt:Date.now(),updatedAt:Date.now()}); $("playlist-name-input").value=""; savePlaylists(); renderPlaylists(); showToast("プレイリストを作成しました"); });
+  $("folder-create-form").addEventListener("submit",event=>{event.preventDefault();const name=$("folder-name-input").value.trim();if(!name){showToast("フォルダ名を入力してください");return;}if(folders.some(f=>f.parentId===activeFolderId&&f.name.toLowerCase()===name.toLowerCase())){showToast("同じ場所に同じ名前のフォルダがあります");return;}folders.push({id:`fd-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name:name.slice(0,32),parentId:activeFolderId,createdAt:Date.now()});$("folder-name-input").value="";savePlaylists();renderPlaylists();showToast("フォルダを作成しました");});
+  $("folder-root-button").addEventListener("click",()=>{const current=folders.find(f=>f.id===activeFolderId);activeFolderId=current?(current.parentId||null):null;renderPlaylists();});
   $("playlist-sort-select").addEventListener("change",event=>{playlistSortMode=event.target.value;try{localStorage.setItem("eve_player_v4_playlist_sort",playlistSortMode);}catch{}renderPlaylists();});
   $("playlist-detail-back").addEventListener("click",()=>showScreen("playlists"));
   $("playlist-description-input").addEventListener("input",event=>{ $("playlist-description-count").textContent = `${event.target.value.length} / 500`; });
@@ -2012,7 +2037,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       data: {
         tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
-        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
+        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
         playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {})
       }
@@ -2030,6 +2055,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     if (d.tracks !== null && (!Array.isArray(d.tracks) || d.tracks.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
     if (d.history !== undefined && (!Array.isArray(d.history) || d.history.some(x=>!x || typeof x.id!=="string"))) return false;
     if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
+    if (d.folders !== undefined && (!Array.isArray(d.folders) || d.folders.some(f=>!f||typeof f.id!=="string"||typeof f.name!=="string"||(f.parentId!==null&&f.parentId!==undefined&&typeof f.parentId!=="string")))) return false;
     if (d.playlistSortMode !== undefined && !["manual","name","created","updated"].includes(d.playlistSortMode)) return false;
     if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds) || (x.description!==undefined && (typeof x.description!=="string" || x.description.length>500))))) return false;
     if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
@@ -2047,7 +2073,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -2115,6 +2141,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     applyPlaybackSettings();
     const savedPlaylists = safeRead(STORAGE.playlists, []);
     playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map((item,index) => ({...item,pinned:!!item.pinned,createdAt:Number.isFinite(item.createdAt)?item.createdAt:index,updatedAt:Number.isFinite(item.updatedAt)?item.updatedAt:(item.createdAt||index),trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
+    const savedFolders=safeRead("eve_player_v414_folders",[]);folders=Array.isArray(savedFolders)?savedFolders.filter(f=>f&&typeof f.id==="string"&&typeof f.name==="string").map(f=>({...f,parentId:typeof f.parentId==="string"?f.parentId:null})):[];
+    const folderIds=new Set(folders.map(f=>f.id));playlists.forEach(p=>{if(!folderIds.has(p.folderId))p.folderId=null;});folders.forEach(f=>{if(!folderIds.has(f.parentId)||f.parentId===f.id)f.parentId=null;});
     playlistSortMode=["manual","name","created","updated"].includes(localStorage.getItem("eve_player_v4_playlist_sort"))?localStorage.getItem("eve_player_v4_playlist_sort"):"manual";
     history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
     save();
