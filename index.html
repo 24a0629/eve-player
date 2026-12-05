@@ -148,7 +148,7 @@ h1 { font-size:clamp(36px,7vw,64px); letter-spacing:.2em; font-weight:500; margi
 .playlist-form { display:flex; gap:8px; margin-bottom:16px; }
 .playlist-form input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; background:rgba(0,0,0,.2); color:var(--text); padding:11px 12px; font-size:11px; }
 .playlist-form button,.playlist-add-btn,.playlist-remove-btn { border:1px solid rgba(var(--accent-rgb),.5); border-radius:9px; background:rgba(var(--accent-rgb),.12); padding:9px 12px; cursor:pointer; font-size:10px; }
-.playlist-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.playlist-toolbar{display:flex;align-items:center;gap:9px;margin:0 0 12px;color:var(--muted);font-size:9px;letter-spacing:.1em}.playlist-toolbar select{border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.22);color:var(--text);padding:8px 10px;font:inherit}.playlist-toolbar span{margin-left:auto;letter-spacing:0}.playlist-card{cursor:grab;transition:border-color .18s,transform .18s,opacity .18s}.playlist-card.is-dragging{opacity:.42;border-color:var(--accent);transform:scale(.985)}.playlist-card.drop-target{border-color:var(--accent);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.2)}.playlist-card-pin{border-color:rgba(var(--accent-rgb),.5)!important;color:var(--accent)}.playlist-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .playlist-card { border:1px solid var(--line); border-radius:13px; padding:15px; background:rgba(255,255,255,.025); min-width:0; }
 .playlist-card h3 { margin:0 0 7px; font-size:13px; font-weight:600; }
 .playlist-card p { color:var(--muted); font-size:10px; margin:0 0 13px; }
@@ -590,6 +590,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       <div class="page-heading"><div><p class="eyebrow">YOUR PLAYLISTS</p><h2>PLAYLISTS</h2><p class="page-description">気分やシーンに合わせて、自分だけの曲集を作成できます。</p></div><span class="page-count" id="playlist-count">0 PLAYLISTS</span></div>
       <section class="panel library-panel">
         <form class="playlist-form" id="playlist-create-form"><input id="playlist-name-input" maxlength="32" placeholder="プレイリスト名（例：作業用）" autocomplete="off"><button type="submit">＋ CREATE</button></form>
+        <div class="playlist-toolbar"><label for="playlist-sort-select">SORT</label><select id="playlist-sort-select" aria-label="プレイリストの並び順"><option value="manual">手動</option><option value="name">名前順</option><option value="created">作成順</option><option value="updated">更新順</option></select><span id="playlist-sort-hint">カードをドラッグして並び替え</span></div>
         <div class="playlist-grid" id="playlist-grid"></div>
       </section>
     </section>
@@ -689,6 +690,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   let history = [];
   let favorites = new Set();
   let playlists = [];
+  let playlistSortMode = "manual";
+  let draggedPlaylistId = null;
   let playQueue = [];
   let savedQueues = [];
   let pendingDelete = null;
@@ -1065,17 +1068,26 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     const root = $("playlist-grid"); if (!root) return;
     root.replaceChildren();
     $("playlist-count").textContent = `${playlists.length} PLAYLISTS`;
+    const sortSelect=$("playlist-sort-select"); if(sortSelect) sortSelect.value=playlistSortMode;
+    $("playlist-sort-hint").textContent=playlistSortMode==="manual"?"カードをドラッグして並び替え":"選択した順番で表示中";
     if (!playlists.length) { root.innerHTML = '<div class="empty">プレイリストはまだありません。上の入力欄から作成できます。</div>'; return; }
-    playlists.forEach(list => {
-      const card = document.createElement("article"); card.className = "playlist-card";
+    const ordered=[...playlists];
+    if(playlistSortMode==="name") ordered.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+    else if(playlistSortMode==="created") ordered.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    else if(playlistSortMode==="updated") ordered.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+    else ordered.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
+    ordered.forEach(list => {
+      const card = document.createElement("article"); card.className = "playlist-card"; card.dataset.playlistId=list.id;
+      if(playlistSortMode==="manual"){card.draggable=true;card.addEventListener("dragstart",event=>{draggedPlaylistId=list.id;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",list.id);card.classList.add("is-dragging");});card.addEventListener("dragend",()=>{draggedPlaylistId=null;root.querySelectorAll(".playlist-card").forEach(el=>el.classList.remove("is-dragging","drop-target"));});card.addEventListener("dragover",event=>{if(!draggedPlaylistId||draggedPlaylistId===list.id)return;event.preventDefault();card.classList.add("drop-target");});card.addEventListener("dragleave",()=>card.classList.remove("drop-target"));card.addEventListener("drop",event=>{event.preventDefault();card.classList.remove("drop-target");const from=playlists.findIndex(x=>x.id===draggedPlaylistId),to=playlists.findIndex(x=>x.id===list.id);if(from<0||to<0||from===to)return;const [moved]=playlists.splice(from,1);playlists.splice(to,0,moved);playlists.forEach((x,i)=>x.sortOrder=i);savePlaylists();renderPlaylists();});}
       const heading = document.createElement("h3"); heading.textContent = list.name;
       const count = document.createElement("p"); count.textContent = `${list.trackIds.length} TRACKS`;
       const description = document.createElement("p"); description.textContent = list.description || "説明はまだありません"; description.className = "playlist-card-description";
       const actions = document.createElement("div"); actions.className = "playlist-card-actions";
       const open = document.createElement("button"); open.textContent = "OPEN"; open.addEventListener("click", () => { activePlaylistId=list.id; renderPlaylistDetail(list.id); showScreen("playlist-detail"); });
       const play = document.createElement("button"); play.textContent = "▶ RANDOM"; play.addEventListener("click", () => playPlaylistRandom(list.id));
+      const pin = document.createElement("button"); pin.textContent=list.pinned?"★ PINNED":"☆ PIN"; if(list.pinned)pin.classList.add("playlist-card-pin");pin.addEventListener("click",()=>{list.pinned=!list.pinned;list.updatedAt=Date.now();savePlaylists();renderPlaylists();});
       const remove = document.createElement("button"); remove.textContent = "DELETE"; remove.addEventListener("click", () => { if (!confirm(`「${list.name}」を削除しますか？`)) return; playlists=playlists.filter(item=>item.id!==list.id); savePlaylists(); renderPlaylists(); showToast("プレイリストを削除しました"); });
-      actions.append(open,play,remove); card.append(heading,count); if (list.description) card.append(description); card.append(actions); root.append(card);
+      actions.append(open,play,pin,remove); card.append(heading,count); if (list.description) card.append(description); card.append(actions); root.append(card);
     });
   }
   function renderPlaylistDetail(id) {
@@ -1861,10 +1873,11 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   $("brand-home").addEventListener("click",() => showScreen("home"));
   $("next-button").addEventListener("click",playNextTrack);
   $("play-favorites-button").addEventListener("click",playRandomFavorites);
-  $("playlist-create-form").addEventListener("submit", event => { event.preventDefault(); const name=$("playlist-name-input").value.trim(); if(!name){showToast("プレイリスト名を入力してください");return;} if(playlists.some(item=>item.name.toLowerCase()===name.toLowerCase())){showToast("同じ名前のプレイリストがあります");return;} playlists.push({id:`pl-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,trackIds:[]}); $("playlist-name-input").value=""; savePlaylists(); renderPlaylists(); showToast("プレイリストを作成しました"); });
+  $("playlist-create-form").addEventListener("submit", event => { event.preventDefault(); const name=$("playlist-name-input").value.trim(); if(!name){showToast("プレイリスト名を入力してください");return;} if(playlists.some(item=>item.name.toLowerCase()===name.toLowerCase())){showToast("同じ名前のプレイリストがあります");return;} playlists.push({id:`pl-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,trackIds:[],pinned:false,createdAt:Date.now(),updatedAt:Date.now()}); $("playlist-name-input").value=""; savePlaylists(); renderPlaylists(); showToast("プレイリストを作成しました"); });
+  $("playlist-sort-select").addEventListener("change",event=>{playlistSortMode=event.target.value;try{localStorage.setItem("eve_player_v4_playlist_sort",playlistSortMode);}catch{}renderPlaylists();});
   $("playlist-detail-back").addEventListener("click",()=>showScreen("playlists"));
   $("playlist-description-input").addEventListener("input",event=>{ $("playlist-description-count").textContent = `${event.target.value.length} / 500`; });
-  $("playlist-description-save").addEventListener("click",()=>{ const list=playlists.find(item=>item.id===activePlaylistId); if(!list)return; list.description=$("playlist-description-input").value.slice(0,500).trim(); savePlaylists(); renderPlaylists(); showToast("プレイリストの説明を保存しました"); });
+  $("playlist-description-save").addEventListener("click",()=>{ const list=playlists.find(item=>item.id===activePlaylistId); if(!list)return; list.description=$("playlist-description-input").value.slice(0,500).trim(); list.updatedAt=Date.now(); savePlaylists(); renderPlaylists(); showToast("プレイリストの説明を保存しました"); });
   $("song-detail-back").addEventListener("click",()=>showScreen(detailReturnScreen));
   $("detail-play-button").addEventListener("click",()=>{const song=getDetailSong();if(song){randomPool=null;playTrack(song.id,song.title,true);}});
   $("detail-queue-button").addEventListener("click",()=>{const song=getDetailSong();if(song)addToQueue(song);});
@@ -1999,7 +2012,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       data: {
         tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
-        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []),
+        favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
         playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {})
       }
@@ -2017,6 +2030,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     if (d.tracks !== null && (!Array.isArray(d.tracks) || d.tracks.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
     if (d.history !== undefined && (!Array.isArray(d.history) || d.history.some(x=>!x || typeof x.id!=="string"))) return false;
     if (d.favorites !== undefined && (!Array.isArray(d.favorites) || d.favorites.some(x=>typeof x!=="string"))) return false;
+    if (d.playlistSortMode !== undefined && !["manual","name","created","updated"].includes(d.playlistSortMode)) return false;
     if (d.playlists !== undefined && (!Array.isArray(d.playlists) || d.playlists.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.trackIds) || (x.description!==undefined && (typeof x.description!=="string" || x.description.length>500))))) return false;
     if (d.queue !== undefined && (!Array.isArray(d.queue) || d.queue.some(x=>!x || typeof x.id!=="string" || typeof x.title!=="string"))) return false;
     if (d.savedQueues !== undefined && (!Array.isArray(d.savedQueues) || d.savedQueues.some(x=>!x || typeof x.id!=="string" || typeof x.name!=="string" || !Array.isArray(x.tracks) || x.tracks.some(t=>!t || typeof t.id!=="string" || typeof t.title!=="string")))) return false;
@@ -2033,7 +2047,7 @@ body.has-mini-player .app-shell{padding-bottom:100px}
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -2100,7 +2114,8 @@ body.has-mini-player .app-shell{padding-bottom:100px}
     playbackSpeed = savedSettings && [0.75,1,1.25,1.5,2].includes(savedSettings.playbackSpeed) ? savedSettings.playbackSpeed : 1;
     applyPlaybackSettings();
     const savedPlaylists = safeRead(STORAGE.playlists, []);
-    playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map(item => ({...item,trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
+    playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map((item,index) => ({...item,pinned:!!item.pinned,createdAt:Number.isFinite(item.createdAt)?item.createdAt:index,updatedAt:Number.isFinite(item.updatedAt)?item.updatedAt:(item.createdAt||index),trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
+    playlistSortMode=["manual","name","created","updated"].includes(localStorage.getItem("eve_player_v4_playlist_sort"))?localStorage.getItem("eve_player_v4_playlist_sort"):"manual";
     history = history.filter(item => item && typeof item.id === "string" && (/^[\w-]{11}$/.test(item.id) || /^(sm|so)\d+$/.test(item.id))).slice(0,20);
     save();
     try { setTheme(localStorage.getItem(STORAGE.theme) || "#8e9dff"); }

@@ -72,3 +72,9 @@ EVE PLAYER v4.11
 - Added per-track personal notes on the Song Detail screen. Notes can be saved, edited, and deleted.
 - Notes are stored locally in the browser and included in JSON backup/restore.
 - Existing backups without notes remain compatible.
+
+
+EVE PLAYER v4.13
+- Playlist management: manual drag reorder, pinning, and sort by name/created/updated.
+- Playlist order, pin state, and sort mode are included in JSON backup/restore.
+- Existing playlists remain compatible; missing metadata is initialized on load.
