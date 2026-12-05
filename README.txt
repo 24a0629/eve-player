@@ -1,4 +1,23 @@
-EVE PLAYER v4.14
+EVE PLAYER v4.15
+
+【v4.15 新機能：再生統計】
+- 実際にプレイヤーが再生中と判定したタイミングで再生回数を記録します。
+- 曲ごとの累計再生時間を記録します。
+- 総再生回数・累計再生時間・再生した曲数を表示します。
+- 再生回数の多い曲を最大10曲ランキング表示します。
+- 直近7日間の日別再生回数を簡易グラフで表示します。
+- 統計データはブラウザのローカルストレージに保存し、JSONバックアップ・復元に対応します。
+- 統計データのみをリセットできます。
+- 一時停止からの再開は同じ再生セッションとして扱い、再生回数を重複加算しません。
+
+【v4.15 フォルダ構成の整理】
+- CSSを assets/css/app.css に分離しました。
+- JavaScriptを assets/js/app.js に分離しました。
+- 曲データは data/songs.json、PWA関連ファイルはルートおよび icons/ に整理しています。
+- index.html は画面構造と各ファイルの読み込みを担当します。
+- Service Workerのキャッシュ対象にCSS・JavaScriptを追加しました。
+
+EVE PLAYER v4.15
 
 【v4.14 新機能：プレイリストフォルダ】
 - プレイリストをフォルダに分類できます。
@@ -72,7 +91,7 @@ EVE PLAYER v4.14
 - オフラインキャッシュはアプリ画面と楽曲データが対象です。動画・音声そのものはキャッシュしません。
 
 【公開】
-ZIP内のeve_v4_2フォルダの中身をGitHubリポジトリに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+ZIP内の EVE_PLAYER_v4.15 フォルダの中身（index.html / assets / data / icons / manifest.webmanifest / sw.js など）をGitHubリポジトリのルートに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
 
 【v4.8 追加機能：キューのカード操作】
 ・MANUAL QUEUEとNEXT UPのカードをドラッグして順番変更できます。
