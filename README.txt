@@ -1,3 +1,13 @@
+EVE PLAYER v4.17
+
+【v4.17 新機能：DAILY PICKの選曲アルゴリズム強化】
+- 再生回数が少ない曲・未再生曲を選びやすくします。
+- 最終再生日から時間が経った曲を選びやすくします。
+- お気に入り曲には小さな選出ボーナスを付けます。
+- 完全な固定ランキングではなく、重み付きランダムで毎回の意外性を残します。
+- 同じ日の選曲保持、手動での引き直し、前回曲の回避は維持します。
+- おすすめ理由に再生履歴・お気に入り情報を反映します。
+
 EVE PLAYER v4.16
 
 【v4.16 新機能：DAILY PICK】
@@ -102,7 +112,7 @@ EVE PLAYER v4.14
 - オフラインキャッシュはアプリ画面と楽曲データが対象です。動画・音声そのものはキャッシュしません。
 
 【公開】
-ZIP内の EVE_PLAYER_v4.16 フォルダの中身（index.html / assets / data / icons / manifest.webmanifest / sw.js など）をGitHubリポジトリのルートに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
+ZIP内の EVE_PLAYER_v4.17 フォルダの中身（index.html / assets / data / icons / manifest.webmanifest / sw.js など）をGitHubリポジトリのルートに配置し、Vercelからデプロイしてください。PWA・Service WorkerはHTTPS環境（またはlocalhost）で動作します。
 
 【v4.8 追加機能：キューのカード操作】
 ・MANUAL QUEUEとNEXT UPのカードをドラッグして順番変更できます。

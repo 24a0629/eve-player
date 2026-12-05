@@ -118,11 +118,24 @@
     const validStored=stored && stored.date===today && typeof stored.id==="string" && songs.some(song=>song.id===stored.id);
     if (!force && validStored) dailyPick=stored;
     else {
-      const pool=songs;
       const previousId=stored && stored.id;
-      let candidates=pool.filter(song=>song.id!==previousId);
-      if(!candidates.length)candidates=pool;
-      const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+      let candidates=songs.filter(song=>song.id!==previousId);
+      if(!candidates.length)candidates=songs.slice();
+      const now=Date.now();
+      const weighted=candidates.map(song=>{
+        const stat=(listeningStats.tracks||{})[song.id]||{};
+        const plays=Math.max(0,Number(stat.playCount)||0);
+        const last=stat.lastPlayed ? Date.parse(stat.lastPlayed) : 0;
+        const daysSince=last>0 ? Math.max(0,(now-last)/86400000) : 365;
+        // Unplayed and long-unheard tracks receive more weight; frequently played tracks remain eligible.
+        let weight=1 + (plays===0 ? 3 : 0) + Math.min(4,daysSince/14);
+        weight*=1/(1+Math.log2(plays+1)*0.45);
+        if(favorites.has(song.id)) weight*=1.2;
+        return {song,weight:Math.max(0.15,weight)};
+      });
+      const total=weighted.reduce((sum,item)=>sum+item.weight,0);
+      let pick=Math.random()*total, chosen=weighted[weighted.length-1].song;
+      for(const item of weighted){pick-=item.weight;if(pick<=0){chosen=item.song;break;}}
       dailyPick={date:today,id:chosen.id};
       try { localStorage.setItem(STORAGE.dailyPick,JSON.stringify(dailyPick)); } catch {}
     }
@@ -137,7 +150,13 @@
     meta.textContent=`${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.category||"未分類"}`;
     date.textContent=dailyPick.date===localDateKey()?"TODAY":dailyPick.date;
     const stats=listeningStats.tracks && listeningStats.tracks[song.id];
-    reason.textContent=stats && Number(stats.playCount)>0 ? `これまで${Number(stats.playCount)}回再生。今日はこの曲を聴いてみよう。` : "まだ再生回数の少ない曲かも。新しい発見を楽しもう。";
+    const plays=stats ? Number(stats.playCount)||0 : 0;
+    const last=stats && stats.lastPlayed ? Date.parse(stats.lastPlayed) : 0;
+    const days=last>0 ? Math.floor((Date.now()-last)/86400000) : null;
+    if(plays===0) reason.textContent="まだ再生していない曲。今日、新しいお気に入りに出会えるかも。";
+    else if(days!==null && days>=30) reason.textContent=`最後に聴いたのは約${days}日前。久しぶりに聴いてみよう。`;
+    else if(favorites.has(song.id)) reason.textContent=`お気に入りの1曲。これまで${plays}回再生しています。`;
+    else reason.textContent=`これまで${plays}回再生。今日はこの曲を聴いてみよう。`;
     $("daily-pick-play").disabled=false;
   }
 
