@@ -135,7 +135,16 @@ EVE PLAYER v4.13
 
 
 Version 4.18
-- Added RADIO MODE with mood-based and current-track-seeded selection.
+- Added RADIO MODE / SMART PLAYLISTS with mood-based and current-track-seeded selection.
 - Manual queue remains higher priority than radio-generated tracks.
 - Radio cycle avoids repeats until eligible tracks have been played.
 - Radio mode state is included in JSON backup/restore.
+
+
+SMART PLAYLISTS (v4.19)
+- Recently Added: ライブラリ末尾の20曲を表示
+- Most Played: 再生回数上位30曲（再生記録がある曲のみ）
+- Rarely Played: 再生回数下位30曲
+- Favorites: お気に入り曲
+- Not Recently Played: 最終再生日時が古い曲・未再生曲
+各リストは開くたびに現在のライブラリ・再生統計・お気に入りから自動生成されます。

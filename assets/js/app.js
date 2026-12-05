@@ -251,12 +251,13 @@
   }
   function showScreen(name) {
     const actual = name === "playlists" ? "playlists" : name;
-    ["home","player","library","history","statistics","favorites","playlists","playlist-detail","song-detail","settings"].forEach(screen => {
+    ["home","player","library","history","statistics","favorites","playlists","playlist-detail","song-detail","smart-playlists","settings"].forEach(screen => {
       $(`${screen}-screen`).classList.toggle("active", actual === screen);
     });
     window.scrollTo({top:0,behavior:"smooth"});
     updateMiniPlayer();
     if(name === "statistics") renderStatistics();
+    if(name === "smart-playlists") renderSmartPlaylists();
     if(name === "home") chooseDailyPick(false);
   }
   function closeMenu() {
@@ -459,6 +460,41 @@
     if (activePlaylistId) renderPlaylistDetail(activePlaylistId);
     showToast("曲を削除しました");
   }
+  function getSmartPlaylistItems(type) {
+    const statFor = song => listeningStats.tracks && listeningStats.tracks[song.id] ? listeningStats.tracks[song.id] : {};
+    const byLastPlayed = (a,b) => (Date.parse(statFor(a).lastPlayed)||0) - (Date.parse(statFor(b).lastPlayed)||0);
+    if (type === "recent") return songs.slice(-20).reverse();
+    if (type === "most") return [...songs].sort((a,b)=>(Number(statFor(b).playCount)||0)-(Number(statFor(a).playCount)||0)).filter(song=>(Number(statFor(song).playCount)||0)>0).slice(0,30);
+    if (type === "rare") return [...songs].sort((a,b)=>(Number(statFor(a).playCount)||0)-(Number(statFor(b).playCount)||0)).slice(0,30);
+    if (type === "favorites") return songs.filter(song=>favorites.has(song.id));
+    if (type === "unrecent") return [...songs].sort(byLastPlayed).slice(0,30);
+    return [];
+  }
+  function playSmartPlaylist(type) {
+    const items=getSmartPlaylistItems(type);
+    if(!items.length){showToast("この条件に合う曲はまだありません");return;}
+    randomPool=items; randomScopeKey=`smart:${type}`; randomCycle={scopeKey:"",order:[],played:[]}; playRandom();
+  }
+  function renderSmartPlaylists() {
+    const root=$("smart-playlist-grid"); if(!root)return; root.replaceChildren();
+    const definitions=[
+      {id:"recent",title:"RECENTLY ADDED",desc:"ライブラリの末尾に追加された20曲",symbol:"＋"},
+      {id:"most",title:"MOST PLAYED",desc:"再生回数の多い曲",symbol:"↗"},
+      {id:"rare",title:"RARELY PLAYED",desc:"再生回数が少ない曲",symbol:"◇"},
+      {id:"favorites",title:"FAVORITES",desc:"お気に入りに登録した曲",symbol:"♥"},
+      {id:"unrecent",title:"NOT RECENTLY PLAYED",desc:"最後に再生した日時が古い曲・未再生の曲",symbol:"◷"}
+    ];
+    definitions.forEach(def=>{
+      const items=getSmartPlaylistItems(def.id); const card=document.createElement("article"); card.className="panel smart-playlist-card";
+      const mark=document.createElement("div");mark.className="smart-playlist-symbol";mark.textContent=def.symbol;
+      const title=document.createElement("h3");title.textContent=def.title;
+      const desc=document.createElement("p");desc.textContent=def.desc;
+      const count=document.createElement("span");count.className="panel-count";count.textContent=`${items.length} TRACKS`;
+      const play=document.createElement("button");play.type="button";play.className="primary-btn";play.textContent="▶　このリストをシャッフル";play.disabled=!items.length;play.addEventListener("click",()=>playSmartPlaylist(def.id));
+      card.append(mark,title,desc,count,play);root.append(card);
+    });
+  }
+
   function renderFavorites() {
     const root = $("favorite-list");
     if (!root) return;

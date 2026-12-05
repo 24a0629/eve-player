@@ -466,3 +466,13 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 .radio-controls select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(10,12,20,.8);color:var(--text);font:inherit;font-size:12px;}
 #radio-stop:disabled{opacity:.42;cursor:not-allowed;}
 @media(max-width:560px){.radio-mode{padding:17px}.radio-controls{grid-template-columns:1fr;}}
+
+
+/* v4.19 SMART PLAYLISTS */
+.smart-playlist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:20px 0;}
+.smart-playlist-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px;min-height:220px;}
+.smart-playlist-symbol{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--accent,#8e9dff);border-radius:14px;color:var(--accent,#8e9dff);font-size:22px;background:color-mix(in srgb,var(--accent,#8e9dff) 10%,transparent);}
+.smart-playlist-card h3{margin:2px 0 0;font-size:15px;letter-spacing:.08em;}
+.smart-playlist-card p{margin:0;color:var(--muted,#a5a8bb);font-size:13px;line-height:1.6;flex:1;}
+.smart-playlist-card .primary-btn{width:100%;margin-top:6px;}
+.smart-playlist-card .primary-btn:disabled{opacity:.4;cursor:not-allowed;}
