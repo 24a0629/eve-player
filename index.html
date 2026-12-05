@@ -116,7 +116,7 @@
       <div class="page-heading"><div><p class="eyebrow">AUTOMATIC COLLECTIONS</p><h2>SMART PLAYLISTS</h2><p class="page-description">再生履歴やお気に入りなどの条件から、曲を自動で集めます。</p></div></div>
       <div class="smart-playlist-grid" id="smart-playlist-grid"></div> 
       <section class="panel smart-builder-panel">
-        <div class="settings-heading"><span>CREATE YOUR SMART PLAYLIST</span><span class="panel-count">RULE BUILDER</span></div>
+        <div class="settings-heading"><span id="smart-builder-heading">CREATE YOUR SMART PLAYLIST</span><span class="panel-count">RULE BUILDER</span></div>
         <p class="backup-description">条件を設定すると、合致する曲が自動で集まります。</p>
         <form id="smart-builder-form" class="smart-builder-form">
           <label>PLAYLIST NAME<input id="smart-rule-name" type="text" maxlength="40" placeholder="例：MY DISCOVERY" required></label>
@@ -131,7 +131,11 @@
             <label>OPERATOR<select id="smart-rule-op-2"><option value="is">である</option><option value="isNot">ではない</option><option value="lte">以下</option><option value="gte">以上</option><option value="contains">を含む</option></select></label>
             <label>VALUE<input id="smart-rule-value-2" type="text" maxlength="60" placeholder="値を入力"></label>
           </div>
-          <button class="primary-btn" type="submit">＋　スマートプレイリストを作成</button>
+          <div class="smart-builder-preview" id="smart-builder-preview" aria-live="polite">条件に一致する曲：0曲</div>
+          <div class="smart-builder-actions">
+            <button class="primary-btn" id="smart-rule-submit" type="submit">＋　スマートプレイリストを作成</button>
+            <button class="queue-clear" id="smart-rule-cancel" type="button" hidden>編集をキャンセル</button>
+          </div>
         </form>
         <div id="custom-smart-playlists" class="custom-smart-playlists"></div>
       </section>

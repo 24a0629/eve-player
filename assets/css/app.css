@@ -490,3 +490,9 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 .custom-smart-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .custom-smart-actions .primary-btn{white-space:nowrap;padding:10px 13px;}
 @media(max-width:620px){.smart-rule-row{grid-template-columns:1fr;}.custom-smart-card{align-items:flex-start;flex-direction:column;}.custom-smart-actions{width:100%;}.custom-smart-actions button{flex:1;}}
+
+.smart-builder-preview{padding:12px 14px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;background:rgba(110,125,255,.08);font-size:13px;color:var(--text,#f4f5ff);}
+.smart-builder-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.smart-builder-actions [hidden]{display:none!important;}
+.custom-smart-actions .queue-clear{white-space:nowrap;padding:9px 12px;}
+@media(max-width:620px){.smart-builder-actions{display:grid;grid-template-columns:1fr;}.custom-smart-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;}.custom-smart-actions button{min-width:0;padding:9px 6px!important;font-size:12px;}}

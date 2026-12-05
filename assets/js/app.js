@@ -68,6 +68,7 @@
   let statsTickTimer = null;
   let radioState = {active:false,mood:"all",seedId:null,order:[],played:[]};
   let customSmartRules = [];
+  let editingSmartRuleId = null;
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -527,19 +528,61 @@
       const info=document.createElement("div"), title=document.createElement("strong"), desc=document.createElement("small"), actions=document.createElement("div");
       title.textContent=rule.name; desc.textContent=`${items.length} TRACKS · ${rule.logic==="any"?"いずれか一致":"すべて一致"}`; info.append(title,desc);
       const play=document.createElement("button"); play.type="button"; play.className="primary-btn"; play.textContent="▶ シャッフル"; play.disabled=!items.length; play.addEventListener("click",()=>playCustomSmartPlaylist(rule.id));
-      const remove=document.createElement("button"); remove.type="button"; remove.className="queue-clear"; remove.textContent="削除"; remove.addEventListener("click",()=>{if(!confirm(`「${rule.name}」を削除しますか？`))return;customSmartRules=customSmartRules.filter(x=>x.id!==rule.id);saveCustomSmartRules();renderCustomSmartPlaylists();});
-      actions.className="custom-smart-actions"; actions.append(play,remove); card.append(info,actions); root.append(card);
+      const edit=document.createElement("button"); edit.type="button"; edit.className="queue-clear"; edit.textContent="編集"; edit.addEventListener("click",()=>beginEditSmartRule(rule.id));
+      const remove=document.createElement("button"); remove.type="button"; remove.className="queue-clear"; remove.textContent="削除"; remove.addEventListener("click",()=>{if(!confirm(`「${rule.name}」を削除しますか？`))return;customSmartRules=customSmartRules.filter(x=>x.id!==rule.id);if(editingSmartRuleId===rule.id)resetSmartRuleForm();saveCustomSmartRules();renderCustomSmartPlaylists();});
+      actions.className="custom-smart-actions"; actions.append(play,edit,remove); card.append(info,actions); root.append(card);
     });
   }
+  function setSmartConditionForm(index, condition) {
+    $(`smart-rule-field-${index}`).value=condition?.field || (index===1?"favorite":"none");
+    $(`smart-rule-op-${index}`).value=condition?.op || "is";
+    $(`smart-rule-value-${index}`).value=condition?.value ?? (index===1?"true":"");
+  }
+  function beginEditSmartRule(id) {
+    const rule=customSmartRules.find(item=>item.id===id); if(!rule)return;
+    editingSmartRuleId=id; $("smart-rule-name").value=rule.name; $("smart-rule-logic").value=rule.logic;
+    setSmartConditionForm(1,rule.conditions[0]); setSmartConditionForm(2,rule.conditions[1]);
+    $("smart-builder-heading").textContent="EDIT SMART PLAYLIST";
+    $("smart-rule-submit").textContent="変更を保存"; $("smart-rule-cancel").hidden=false;
+    updateSmartRulePreview(); $("smart-rule-name").focus();
+  }
+  function resetSmartRuleForm() {
+    editingSmartRuleId=null; $("smart-builder-form").reset();
+    setSmartConditionForm(1,{field:"favorite",op:"is",value:"true"});
+    setSmartConditionForm(2,{field:"none",op:"is",value:""});
+    $("smart-builder-heading").textContent="CREATE YOUR SMART PLAYLIST";
+    $("smart-rule-submit").textContent="＋　スマートプレイリストを作成"; $("smart-rule-cancel").hidden=true;
+    updateSmartRulePreview();
+  }
+  function readSmartRuleForm() {
+    return {name:$("smart-rule-name").value.trim(),logic:$("smart-rule-logic").value,
+      conditions:[1,2].map(i=>({field:$(`smart-rule-field-${i}`).value,op:$(`smart-rule-op-${i}`).value,value:$(`smart-rule-value-${i}`).value.trim()})).filter(c=>c.field!=="none")};
+  }
+  function validateSmartRule(rule) {
+    if(!rule.name || !rule.conditions.length){showToast("名前と条件を入力してください");return false;}
+    if(rule.conditions.some(c=>c.field!=="favorite" && !c.value)){showToast("条件の値を入力してください");return false;}
+    if(rule.conditions.some(c=>c.field==="playCount" && (!Number.isFinite(Number(c.value)) || Number(c.value)<0))){showToast("再生回数には0以上の数字を入力してください");return false;}
+    if(rule.conditions.some(c=>c.field==="favorite" && !/^(true|false|yes|no|はい|いいえ|お気に入り|非お気に入り)$/i.test(c.value))){showToast("お気に入りの値は true または false にしてください");return false;}
+    if(!["all","any"].includes(rule.logic)){showToast("条件の組み合わせを確認してください");return false;}
+    return true;
+  }
+  function updateSmartRulePreview() {
+    const preview=$("smart-builder-preview"); if(!preview)return;
+    const rule=readSmartRuleForm();
+    if(!rule.conditions.length || rule.conditions.some(c=>c.field!=="favorite"&&!c.value)){preview.textContent="条件に一致する曲：条件を入力してください";return;}
+    preview.textContent=`条件に一致する曲：${getCustomSmartItems(rule).length}曲`;
+  }
+
   function createCustomSmartPlaylist(event) {
-    event.preventDefault();
-    const name=$("smart-rule-name").value.trim();
-    const conditions=[1,2].map(i=>({field:$(`smart-rule-field-${i}`).value,op:$(`smart-rule-op-${i}`).value,value:$(`smart-rule-value-${i}`).value.trim()})).filter(c=>c.field!=="none");
-    if(!name || !conditions.length){showToast("名前と条件を入力してください");return;}
-    if(conditions.some(c=>c.field!=="favorite" && !c.value)){showToast("条件の値を入力してください");return;}
-    if(conditions.some(c=>c.field==="playCount" && (!Number.isFinite(Number(c.value)) || Number(c.value)<0))){showToast("再生回数には0以上の数字を入力してください");return;}
-    customSmartRules.push({id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,logic:$("smart-rule-logic").value,conditions});
-    saveCustomSmartRules(); $("smart-rule-name").value=""; renderCustomSmartPlaylists(); showToast("スマートプレイリストを作成しました");
+    event.preventDefault(); const rule=readSmartRuleForm(); if(!validateSmartRule(rule))return;
+    if(editingSmartRuleId) {
+      const target=customSmartRules.find(item=>item.id===editingSmartRuleId);
+      if(!target){resetSmartRuleForm();return;}
+      Object.assign(target,rule); saveCustomSmartRules(); resetSmartRuleForm(); renderCustomSmartPlaylists(); showToast("スマートプレイリストを更新しました");
+    } else {
+      customSmartRules.push({id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,...rule});
+      saveCustomSmartRules(); resetSmartRuleForm(); renderCustomSmartPlaylists(); showToast("スマートプレイリストを作成しました");
+    }
   }
 
   function renderSmartPlaylists() {
@@ -1527,6 +1570,9 @@
   $("track-note-save").addEventListener("click",saveTrackNote);
   $("track-note-delete").addEventListener("click",deleteTrackNote);
   $("smart-builder-form").addEventListener("submit",createCustomSmartPlaylist);
+  $("smart-rule-cancel").addEventListener("click",resetSmartRuleForm);
+  ["smart-rule-name","smart-rule-logic","smart-rule-field-1","smart-rule-op-1","smart-rule-value-1","smart-rule-field-2","smart-rule-op-2","smart-rule-value-2"].forEach(id=>$(id).addEventListener("input",updateSmartRulePreview));
+  ["smart-rule-logic","smart-rule-field-1","smart-rule-op-1","smart-rule-field-2","smart-rule-op-2"].forEach(id=>$(id).addEventListener("change",updateSmartRulePreview));
   $("stats-reset").addEventListener("click",()=>{if(!confirm("これまでの再生統計をすべて削除します。この操作は取り消せません。よろしいですか？"))return;stopStatsSession();listeningStats={tracks:{}};saveListeningStats();if(isPlaying&&currentId)startStatsSession();renderStatistics();showToast("再生統計をリセットしました");});
   $("backup-export").addEventListener("click",exportBackup);
   $("backup-import-trigger").addEventListener("click",()=>$("backup-import-file").click());
