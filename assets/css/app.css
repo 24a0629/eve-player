@@ -440,3 +440,20 @@ body.has-mini-player .app-shell{padding-bottom:100px}
   .stats-day{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:7px;height:132px;min-width:0}.stats-day-bar-wrap{height:94px;width:100%;display:flex;align-items:end;justify-content:center}.stats-day-bar{width:min(24px,70%);min-height:2px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--accent),rgba(var(--accent-rgb),.28));box-shadow:0 0 14px rgba(var(--accent-rgb),.13)}.stats-day strong{font-size:9px;color:var(--muted);font-weight:500}.stats-day small{font-size:8px;color:var(--muted);font-variant-numeric:tabular-nums}
   .stats-footnote{font-size:10px;line-height:1.7;color:var(--muted);margin:12px 2px}.stats-actions{display:flex;justify-content:flex-end;margin-top:12px}.stats-actions button{border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
   @media(max-width:520px){.stats-summary-grid{gap:7px}.stats-summary-card{padding:12px 10px}.stats-summary-card strong{font-size:22px}.stats-panel{padding:14px}}
+
+/* v4.16 DAILY PICK */
+.daily-pick { width:min(760px,100%); margin:0 auto 54px; padding:22px; border:1px solid rgba(var(--accent-rgb),.28); background:linear-gradient(135deg,rgba(var(--accent-rgb),.09),rgba(17,19,29,.72)); box-shadow:0 12px 42px rgba(0,0,0,.18); }
+.daily-pick-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.daily-pick-head h2 { margin:3px 0 0; font-size:clamp(21px,4vw,28px); letter-spacing:.16em; }
+.daily-pick-track { display:flex; align-items:center; gap:16px; margin:22px 0 12px; min-width:0; }
+.daily-pick-orbit { flex:0 0 54px; width:54px; height:54px; display:grid; place-items:center; border:1px solid rgba(var(--accent-rgb),.55); border-radius:50%; color:var(--accent); font-size:24px; box-shadow:0 0 24px var(--glow),inset 0 0 18px rgba(var(--accent-rgb),.12); }
+.daily-pick-info { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.daily-pick-info strong { font-size:clamp(16px,3vw,20px); overflow-wrap:anywhere; }
+.daily-pick-info small,.daily-pick-reason { color:var(--muted); font-size:12px; letter-spacing:.04em; }
+.daily-pick-reason { margin:0 0 18px; line-height:1.7; }
+.daily-pick-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.daily-pick-actions .primary-btn { min-width:0; padding:12px 20px; font-size:11px; }
+.daily-pick-refresh { border:1px solid var(--line); background:rgba(255,255,255,.035); color:var(--text); border-radius:999px; padding:11px 16px; cursor:pointer; }
+.daily-pick-refresh:hover { border-color:rgba(var(--accent-rgb),.55); }
+.daily-pick button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:560px){.daily-pick{margin-bottom:36px;padding:18px}.daily-pick-actions{align-items:stretch}.daily-pick-actions button{flex:1}}

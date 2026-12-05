@@ -11,7 +11,8 @@
     settings: "eve_player_v3_settings",
     playback: "eve_player_v3_playback",
     notes: "eve_player_v4_track_notes",
-    stats: "eve_player_v415_listening_stats"
+    stats: "eve_player_v415_listening_stats",
+    dailyPick: "eve_player_v416_daily_pick"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -108,6 +109,38 @@
     const mins=Math.floor((Number(seconds)||0)/60); const hours=Math.floor(mins/60);
     return hours ? `${hours}時間${mins%60}分` : `${mins}分`;
   }
+  function localDateKey(date = new Date()) { const y=date.getFullYear(); const m=String(date.getMonth()+1).padStart(2,"0"); const d=String(date.getDate()).padStart(2,"0"); return `${y}-${m}-${d}`; }
+  let dailyPick = null;
+  function chooseDailyPick(force = false) {
+    if (!songs.length) { dailyPick=null; renderDailyPick(); return; }
+    const today=localDateKey();
+    const stored=safeRead(STORAGE.dailyPick,null);
+    const validStored=stored && stored.date===today && typeof stored.id==="string" && songs.some(song=>song.id===stored.id);
+    if (!force && validStored) dailyPick=stored;
+    else {
+      const pool=songs;
+      const previousId=stored && stored.id;
+      let candidates=pool.filter(song=>song.id!==previousId);
+      if(!candidates.length)candidates=pool;
+      const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+      dailyPick={date:today,id:chosen.id};
+      try { localStorage.setItem(STORAGE.dailyPick,JSON.stringify(dailyPick)); } catch {}
+    }
+    renderDailyPick();
+  }
+  function renderDailyPick() {
+    const title=$("daily-pick-song-title"),meta=$("daily-pick-song-meta"),date=$("daily-pick-date"),reason=$("daily-pick-reason");
+    if(!title)return;
+    const song=dailyPick && songs.find(item=>item.id===dailyPick.id);
+    if(!song){title.textContent="まだ曲が登録されていません";meta.textContent="ADD TRACKS TO YOUR LIBRARY";reason.textContent="曲を登録すると、今日の1曲を選べます。";$ ("daily-pick-play").disabled=true;return;}
+    title.textContent=song.title||song.id;
+    meta.textContent=`${getPlatform(song)==="niconico"?"NICONICO":"YOUTUBE"} · ${song.category||"未分類"}`;
+    date.textContent=dailyPick.date===localDateKey()?"TODAY":dailyPick.date;
+    const stats=listeningStats.tracks && listeningStats.tracks[song.id];
+    reason.textContent=stats && Number(stats.playCount)>0 ? `これまで${Number(stats.playCount)}回再生。今日はこの曲を聴いてみよう。` : "まだ再生回数の少ない曲かも。新しい発見を楽しもう。";
+    $("daily-pick-play").disabled=false;
+  }
+
   function renderStatistics() {
     const entries=Object.entries(listeningStats.tracks||{}).map(([id,data])=>({id,...data}));
     const plays=entries.reduce((sum,item)=>sum+(Number(item.playCount)||0),0);
@@ -204,6 +237,7 @@
     window.scrollTo({top:0,behavior:"smooth"});
     updateMiniPlayer();
     if(name === "statistics") renderStatistics();
+    if(name === "home") chooseDailyPick(false);
   }
   function closeMenu() {
     $("menu-backdrop").classList.remove("open");
@@ -1232,6 +1266,10 @@
     showToast("ライブラリに追加しました");
   }
 
+  $("daily-pick-play").addEventListener("click",()=>{const song=dailyPick&&songs.find(item=>item.id===dailyPick.id);if(song)playTrack(song.id,song.title);});
+  $("daily-pick-refresh").addEventListener("click",()=>{chooseDailyPick(true);showToast("今日のおすすめを引き直しました");});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)chooseDailyPick(false);});
+  window.addEventListener("focus",()=>chooseDailyPick(false));
   $("menu-open").addEventListener("click", openMenu);
   $("menu-close").addEventListener("click", closeMenu);
   $("menu-backdrop").addEventListener("click", event => {
@@ -1425,7 +1463,7 @@
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
-        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}})
+        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null)
       }
     };
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1449,6 +1487,7 @@
     if (d.settings !== undefined && (!d.settings || typeof d.settings.autoNextEnabled!=="boolean" || !["off","one","once","infinite"].includes(d.settings.repeatMode))) return false;
     if (d.theme !== undefined && (typeof d.theme!=="string" || !/^#[0-9a-f]{6}$/i.test(d.theme))) return false;
     if (d.statistics !== undefined && (!d.statistics || typeof d.statistics!=="object" || !d.statistics.tracks || typeof d.statistics.tracks!=="object" || Array.isArray(d.statistics.tracks))) return false;
+    if (d.dailyPick !== undefined && d.dailyPick !== null && (!d.dailyPick || typeof d.dailyPick!=="object" || typeof d.dailyPick.id!=="string" || typeof d.dailyPick.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.dailyPick.date))) return false;
     if (d.notes !== undefined && (!d.notes || typeof d.notes!=="object" || Array.isArray(d.notes) || Object.values(d.notes).some(value=>typeof value!=="string" || value.length>2000))) return false;
     return true;
   }
@@ -1460,7 +1499,7 @@
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -1539,6 +1578,7 @@
     renderSongs(); renderHistory(); renderFavorites(); renderPlaylists(); renderQueue(); renderSavedQueues();
     setupLastPlaybackRestore();
     updateMiniPlayer();
+    chooseDailyPick(false);
     if (songs.length) $("play-status").textContent = "PLAYER STANDBY";
   }
   setupMediaSession();
