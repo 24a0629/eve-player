@@ -74,3 +74,7 @@ npm test
 - 設定画面から5つの主要セクションの表示・非表示と順序をカスタマイズできます。
 - 設定は `eve_player_v5_preferences` に保存され、再起動後も復元されます。
 - プレイヤー本体・ヘッダーは常時表示です。
+
+
+### Foundation 17 UI navigation
+The main navigation provides direct access to Playback, Library, Collections, History, and Preferences. It remains visible while scrolling, supports keyboard focus, adapts to narrow screens with horizontal scrolling, and respects reduced-motion preferences.

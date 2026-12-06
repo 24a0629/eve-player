@@ -62,3 +62,9 @@
 - 設定画面を基本設定と詳細設定に整理
 - 現在のテーマ・レイアウトを表示するサマリーを追加
 - テーマ・レイアウトをまとめて初期化する操作を追加
+
+
+## Foundation 17
+- Added persistent, horizontally scrollable primary navigation for playback, library, collections, history, and preferences.
+- Added section anchors, keyboard focus styling, smooth scrolling, reduced-motion support, and mobile navigation behavior.
+- Improved sticky navigation layering and page section spacing.
