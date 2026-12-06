@@ -1,11 +1,10 @@
-# Foundation 5 acceptance checklist
-- [ ] App loads over HTTP and displays all 279 tracks.
-- [ ] Search filters tracks.
-- [ ] Play action initializes YouTube IFrame API and loads a playable public video.
-- [ ] Pause/resume/stop controls work.
-- [ ] NEXT UP add/remove/clear works.
-- [ ] Queue item play removes it and plays it.
-- [ ] Ended event advances to queue/next catalog item.
-- [ ] Embed-disabled, private, deleted, age-restricted videos show understandable errors.
-- [ ] NicoNico remains clearly marked unavailable until verified.
-- [ ] Test on desktop and mobile.
+# Foundation 6 acceptance checklist
+- [x] YouTube provider exposes current time, duration, seek, volume
+- [x] Playback manager exposes timeline and volume delegation
+- [x] Shuffle toggle and repeat OFF/ALL/ONE controls added
+- [x] YouTube timeline updates while playing
+- [ ] Browser runtime test on development PC
+- [ ] Confirm YouTube autoplay / embed restrictions
+- [ ] Confirm seeking and volume against real videos
+- [ ] NicoNico provider integration and runtime verification
+- [ ] Full v4.26 data migration

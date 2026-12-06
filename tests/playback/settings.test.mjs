@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {PlaybackManager} from "../../assets/js/playback/playback-manager.js";
+const events={emit(){}};const providers={get(){return {initialize:async()=>{},loadTrack:async()=>{},play:async()=>{},pause:async()=>{},stop:async()=>{},seekTo(){},setVolume(){},getCurrentTime(){return 12},getDuration(){return 120}}}};
+test("repeat mode accepts only off/all/one",()=>{const p=new PlaybackManager({providers,events});for(const mode of ["off","all","one"])p.setRepeatMode(mode);assert.throws(()=>p.setRepeatMode("random"));});
+test("shuffle setting toggles and can be read",()=>{const p=new PlaybackManager({providers,events});p.setShuffle(true);assert.equal(p.getSettings().shuffleEnabled,true);p.setShuffle(false);assert.equal(p.getSettings().shuffleEnabled,false);});
+test("timeline delegates time and seek to active provider",async()=>{const p=new PlaybackManager({providers,events});p.currentProvider=providers.get("youtube");assert.equal(p.getCurrentTime(),12);assert.equal(p.getDuration(),120);assert.equal(await p.seek(42),true);});

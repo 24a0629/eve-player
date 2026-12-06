@@ -35,6 +35,8 @@ export class YouTubeProvider extends ProviderBase {
   async stop(){this.player?.stopVideo();}
   getCurrentTime(){return this.player?.getCurrentTime?.()??0;}
   getDuration(){return this.player?.getDuration?.()??0;}
+  seekTo(seconds){if(Number.isFinite(Number(seconds)))this.player?.seekTo(Math.max(0,Number(seconds)),true);}
+  getVolume(){return this.player?.getVolume?.()??100;}
   setVolume(value){this.player?.setVolume(Math.max(0,Math.min(100,Number(value)||0)));}
   async destroy(){this.player?.destroy();this.player=null;this.ready=false;}
 }
