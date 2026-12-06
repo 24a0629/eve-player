@@ -1,3 +1,7 @@
+EVE PLAYER v4.26
+
+更新内容：AMBIENT MIXER（雨・波・焚き火・風の環境音をWeb Audioで生成、個別ON/OFF・音量調整、ミックスプリセット保存、JSONバックアップ対応）。
+
 EVE PLAYER v4.25
 
 【v4.25 SMART PLAYLIST EDITOR】

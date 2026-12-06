@@ -165,6 +165,19 @@
           </div>
         </div>
       </section>
+      <section class="panel settings-page-panel ambient-panel" aria-label="Ambient mixer">
+        <div class="settings-heading"><span>AMBIENT MIXER</span><span class="panel-count">SOUND SPACE</span></div>
+        <p class="backup-description">Web Audioで生成する環境音を音楽に重ねられます。音源ファイルのダウンロードは不要です。</p>
+        <label class="setting-item ambient-master"><span class="setting-copy"><strong>環境音ミキサー</strong><small>すべての環境音をまとめてON / OFF</small></span><input id="ambient-master-toggle" type="checkbox"></label>
+        <div class="ambient-grid">
+          <article class="ambient-card" data-ambient="rain"><div class="ambient-card-head"><span>RAIN <small>雨音</small></span><label><input type="checkbox" id="ambient-rain-toggle"> ON</label></div><input type="range" id="ambient-rain-volume" min="0" max="100" value="30" aria-label="雨音の音量"><output id="ambient-rain-value">30%</output></article>
+          <article class="ambient-card" data-ambient="ocean"><div class="ambient-card-head"><span>OCEAN <small>波音</small></span><label><input type="checkbox" id="ambient-ocean-toggle"> ON</label></div><input type="range" id="ambient-ocean-volume" min="0" max="100" value="30" aria-label="波音の音量"><output id="ambient-ocean-value">30%</output></article>
+          <article class="ambient-card" data-ambient="fire"><div class="ambient-card-head"><span>FIRE <small>焚き火</small></span><label><input type="checkbox" id="ambient-fire-toggle"> ON</label></div><input type="range" id="ambient-fire-volume" min="0" max="100" value="25" aria-label="焚き火の音量"><output id="ambient-fire-value">25%</output></article>
+          <article class="ambient-card" data-ambient="wind"><div class="ambient-card-head"><span>WIND <small>風の音</small></span><label><input type="checkbox" id="ambient-wind-toggle"> ON</label></div><input type="range" id="ambient-wind-volume" min="0" max="100" value="25" aria-label="風の音量"><output id="ambient-wind-value">25%</output></article>
+        </div>
+        <div class="ambient-presets"><label for="ambient-preset-select">保存したミックス</label><select id="ambient-preset-select"><option value="">プリセットを選択</option></select><button type="button" id="ambient-preset-save">＋ 現在の設定を保存</button><button type="button" id="ambient-preset-delete">選択したプリセットを削除</button></div>
+        <p class="player-message settings-note" id="ambient-status">再生ボタンを押すと環境音が有効になります。ブラウザの音声再生制限により、最初の操作が必要です。</p>
+      </section>
       <section class="panel settings-page-panel backup-panel" aria-label="保存とバックアップ">
         <div class="settings-heading"><span>DATA & BACKUP</span><span class="panel-count">LOCAL DATA</span></div>
         <p class="backup-description">お気に入り・プレイリスト・キュー・再生履歴・設定をJSONファイルに保存できます。</p>

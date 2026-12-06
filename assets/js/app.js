@@ -74,6 +74,10 @@
   let radioState = {active:false,mood:"all",seedId:null,order:[],played:[]};
   let customSmartRules = [];
   let editingSmartRuleId = null;
+  const AMBIENT_STORAGE = "eve_player_v426_ambient";
+  let ambientState = {enabled:false, sounds:{rain:{on:false,volume:30},ocean:{on:false,volume:30},fire:{on:false,volume:25},wind:{on:false,volume:25}},presets:[]};
+  let ambientContext = null;
+  const ambientNodes = {};
 
   function safeRead(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
@@ -1178,6 +1182,54 @@
     showToast("現在の曲の終了時に停止します");
   }
 
+  function saveAmbientState() { try { localStorage.setItem(AMBIENT_STORAGE, JSON.stringify(ambientState)); } catch { showToast("環境音の設定を保存できませんでした"); } }
+  function ambientNoiseBuffer(ctx) {
+    const length = ctx.sampleRate * 4, buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i=0;i<length;i++) { const white=Math.random()*2-1; last=(last+0.018*white)/1.018; data[i]=last*3.5; }
+    return buffer;
+  }
+  function createAmbientSound(name) {
+    if (!ambientContext) return;
+    const ctx=ambientContext, source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+    source.buffer=ambientNoiseBuffer(ctx); source.loop=true;
+    const config={rain:{type:"highpass",freq:900,q:.45},ocean:{type:"lowpass",freq:420,q:.7},fire:{type:"bandpass",freq:650,q:.8},wind:{type:"lowpass",freq:180,q:.5}}[name];
+    filter.type=config.type; filter.frequency.value=config.freq; filter.Q.value=config.q;
+    source.connect(filter); filter.connect(gain); gain.connect(ctx.destination); gain.gain.value=0;
+    source.start(); ambientNodes[name]={source,filter,gain};
+    if(name==="ocean"||name==="wind") { const lfo=ctx.createOscillator(), depth=ctx.createGain(); lfo.frequency.value=name==="ocean"?.12:.035; depth.gain.value=name==="ocean"?config.freq*.45:config.freq*.25; lfo.connect(depth); depth.connect(filter.frequency); lfo.start(); ambientNodes[name].lfo=lfo; }
+  }
+  function ensureAmbientAudio() {
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx){$("ambient-status").textContent="このブラウザはWeb Audioに対応していません。";return false;}
+    if(!ambientContext) { ambientContext=new Ctx(); ["rain","ocean","fire","wind"].forEach(createAmbientSound); }
+    if(ambientContext.state==="suspended") ambientContext.resume().catch(()=>{});
+    return true;
+  }
+  function updateAmbientAudio() {
+    const master=ambientState.enabled?1:0;
+    Object.keys(ambientState.sounds).forEach(name=>{const item=ambientState.sounds[name],node=ambientNodes[name];if(node&&ambientContext){const target=master&&item.on?Math.pow(item.volume/100,1.7)*.22:0;node.gain.gain.setTargetAtTime(target,ambientContext.currentTime,.12);} const card=document.querySelector(`[data-ambient="${name}"]`);if(card)card.classList.toggle("is-active",!!(master&&item.on));});
+    $("ambient-status").textContent=ambientState.enabled?"環境音ミキサー ON · 音量は各スライダーで調整できます。":"環境音ミキサー OFF";
+  }
+  function renderAmbientSettings() {
+    $("ambient-master-toggle").checked=!!ambientState.enabled;
+    Object.entries(ambientState.sounds).forEach(([name,item])=>{$(`ambient-${name}-toggle`).checked=!!item.on;$(`ambient-${name}-volume`).value=String(item.volume);$(`ambient-${name}-value`).textContent=`${item.volume}%`;});
+    const select=$("ambient-preset-select"),selected=select.value;select.innerHTML='<option value="">プリセットを選択</option>';
+    ambientState.presets.forEach(preset=>{const option=document.createElement("option");option.value=preset.id;option.textContent=preset.name;select.append(option);});
+    if(ambientState.presets.some(x=>x.id===selected))select.value=selected;
+    updateAmbientAudio();
+  }
+  function applyAmbientPreset(id) { const preset=ambientState.presets.find(x=>x.id===id);if(!preset)return;ambientState.enabled=!!preset.enabled;Object.keys(ambientState.sounds).forEach(name=>{if(preset.sounds&&preset.sounds[name])ambientState.sounds[name]={on:!!preset.sounds[name].on,volume:Math.max(0,Math.min(100,Number(preset.sounds[name].volume)||0))};});saveAmbientState();renderAmbientSettings(); }
+  function setupAmbientMixer() {
+    const saved=safeRead(AMBIENT_STORAGE,null);if(saved&&typeof saved==="object"&&saved.sounds){ambientState={...ambientState,...saved,sounds:{...ambientState.sounds,...saved.sounds},presets:Array.isArray(saved.presets)?saved.presets.filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string"&&x.name.length<=30):[]};}
+    $("ambient-master-toggle").addEventListener("change",event=>{ambientState.enabled=event.target.checked;if(ambientState.enabled)ensureAmbientAudio();saveAmbientState();updateAmbientAudio();});
+    Object.keys(ambientState.sounds).forEach(name=>{$(`ambient-${name}-toggle`).addEventListener("change",event=>{ambientState.sounds[name].on=event.target.checked;if(event.target.checked)ensureAmbientAudio();saveAmbientState();updateAmbientAudio();});$(`ambient-${name}-volume`).addEventListener("input",event=>{ambientState.sounds[name].volume=Number(event.target.value);$(`ambient-${name}-value`).textContent=`${event.target.value}%`;saveAmbientState();updateAmbientAudio();});});
+    $("ambient-preset-select").addEventListener("change",event=>applyAmbientPreset(event.target.value));
+    $("ambient-preset-save").addEventListener("click",()=>{const name=prompt("このミックスの名前（30文字以内）");if(!name||!name.trim())return;const clean=name.trim().slice(0,30);if(ambientState.presets.length>=20){showToast("プリセットは20件まで保存できます");return;}ambientState.presets.push({id:`ambient-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:clean,enabled:ambientState.enabled,sounds:JSON.parse(JSON.stringify(ambientState.sounds))});saveAmbientState();renderAmbientSettings();showToast("環境音ミックスを保存しました");});
+    $("ambient-preset-delete").addEventListener("click",()=>{const id=$("ambient-preset-select").value;if(!id)return;const preset=ambientState.presets.find(x=>x.id===id);if(!preset||!confirm(`「${preset.name}」を削除しますか？`))return;ambientState.presets=ambientState.presets.filter(x=>x.id!==id);saveAmbientState();renderAmbientSettings();showToast("プリセットを削除しました");});
+    $("settings-screen").addEventListener("pointerdown",()=>{if(ambientState.enabled){ensureAmbientAudio();updateAmbientAudio();}},{passive:true});
+    renderAmbientSettings();
+  }
   function savePlaybackSettings() {
     try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode, shuffleEnabled, volumeLevel, playbackSpeed, fadeTransitionEnabled, fadeDurationSeconds})); }
     catch { showToast("再生設定を保存できませんでした"); }
@@ -1814,7 +1866,7 @@
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
         queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1,fadeTransitionEnabled:false,fadeDurationSeconds:5}),
-        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]}), smartRules:safeRead(STORAGE.smartRules,[])
+        playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]}), smartRules:safeRead(STORAGE.smartRules,[]), ambient:safeRead(AMBIENT_STORAGE,null)
       }
     };
     const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1841,6 +1893,10 @@
     if(d.smartRules!==undefined&&(!Array.isArray(d.smartRules)||d.smartRules.some(r=>!r||typeof r.id!=="string"||typeof r.name!=="string"||r.name.length>40||!["all","any"].includes(r.logic)||!Array.isArray(r.conditions)||r.conditions.length<1||r.conditions.length>2||r.conditions.some(c=>!c||!["favorite","playCount","platform","category","none"].includes(c.field)||!["is","isNot","lte","gte","contains"].includes(c.op)||typeof c.value!=="string"||c.value.length>60))))return false;
     if(d.radio!==undefined&&(!d.radio||typeof d.radio!=="object"||typeof d.radio.active!=="boolean"||!["all","energy","chill","dream","intense","favorites"].includes(d.radio.mood)||!Array.isArray(d.radio.order)||!Array.isArray(d.radio.played)||d.radio.order.some(id=>typeof id!=="string")||d.radio.played.some(id=>typeof id!=="string")))return false;
     if (d.dailyPick !== undefined && d.dailyPick !== null && (!d.dailyPick || typeof d.dailyPick!=="object" || typeof d.dailyPick.id!=="string" || typeof d.dailyPick.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.dailyPick.date))) return false;
+    if (d.ambient !== undefined && d.ambient !== null) {
+      if (typeof d.ambient !== "object" || typeof d.ambient.enabled !== "boolean" || !d.ambient.sounds || !Array.isArray(d.ambient.presets) || d.ambient.presets.length > 20) return false;
+      if (["rain","ocean","fire","wind"].some(k => !d.ambient.sounds[k] || typeof d.ambient.sounds[k].on !== "boolean" || !Number.isFinite(d.ambient.sounds[k].volume) || d.ambient.sounds[k].volume < 0 || d.ambient.sounds[k].volume > 100)) return false;
+    }
     if (d.notes !== undefined && (!d.notes || typeof d.notes!=="object" || Array.isArray(d.notes) || Object.values(d.notes).some(value=>typeof value!=="string" || value.length>2000))) return false;
     return true;
   }
@@ -1852,7 +1908,7 @@
       if (!validateBackup(parsed)) { showToast("EVE PLAYERのバックアップ形式ではないか、データに問題があります"); return; }
       if (!confirm("現在のEVE PLAYERの保存データを、バックアップの内容で置き換えます。よろしいですか？")) return;
       const d=parsed.data;
-      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick,radio:STORAGE.radio,smartRules:STORAGE.smartRules};
+      const mapping={tracks:STORAGE.tracks,history:STORAGE.history,theme:STORAGE.theme,favorites:STORAGE.favorites,playlists:STORAGE.playlists,folders:"eve_player_v414_folders",playlistSortMode:"eve_player_v4_playlist_sort",queue:STORAGE.queue,savedQueues:STORAGE.savedQueues,settings:STORAGE.settings,playback:STORAGE.playback,notes:STORAGE.notes,statistics:STORAGE.stats,dailyPick:STORAGE.dailyPick,radio:STORAGE.radio,smartRules:STORAGE.smartRules,ambient:AMBIENT_STORAGE};
       Object.entries(mapping).forEach(([key,storageKey])=>{
         if (Object.prototype.hasOwnProperty.call(d,key)) {
           const value=d[key];
@@ -1923,6 +1979,7 @@
     fadeTransitionEnabled = savedSettings && typeof savedSettings.fadeTransitionEnabled === "boolean" ? savedSettings.fadeTransitionEnabled : false;
     fadeDurationSeconds = savedSettings && [3,5,8].includes(savedSettings.fadeDurationSeconds) ? savedSettings.fadeDurationSeconds : 5;
     applyPlaybackSettings();
+    setupAmbientMixer();
     const savedPlaylists = safeRead(STORAGE.playlists, []);
     playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map((item,index) => ({...item,pinned:!!item.pinned,createdAt:Number.isFinite(item.createdAt)?item.createdAt:index,updatedAt:Number.isFinite(item.updatedAt)?item.updatedAt:(item.createdAt||index),trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
     const savedFolders=safeRead("eve_player_v414_folders",[]);folders=Array.isArray(savedFolders)?savedFolders.filter(f=>f&&typeof f.id==="string"&&typeof f.name==="string").map(f=>({...f,parentId:typeof f.parentId==="string"?f.parentId:null})):[];
