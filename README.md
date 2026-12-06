@@ -27,3 +27,12 @@ Serve the folder over HTTP(S); do not open `index.html` with `file://`. Browser 
 - Full browser and mobile runtime validation
 
 Do not replace the deployed v4.26 site with this build.
+
+
+## Foundation 3 — Provider / Playback core
+- Added a common provider contract and provider capability declarations.
+- Added a YouTube IFrame API adapter (requires browser/API runtime verification).
+- Added an isolated NicoNico iframe adapter; command/message compatibility remains provisional and must be tested against live embeds.
+- Added deterministic playback selection, manual queue priority, repeat modes, shuffle-cycle handling, and bounded error-skip attempts.
+- Run unit tests with `npm test` (Node.js required).
+- This build is still an engine foundation, not a finished player UI.
