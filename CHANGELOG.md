@@ -80,3 +80,11 @@
 - Added responsive library toolbar and card layout.
 - Added unit tests for search, filtering, sorting, category discovery, and source immutability.
 - Automated tests: 50 passed. Browser runtime verification remains pending.
+
+
+## Foundation 20
+- ライブラリに複数選択UIを追加。選択曲をNEXT UPへ一括追加可能
+- 表示中の曲を一括選択／一括解除
+- 現在再生中の曲をライブラリ内で強調表示
+- 曲詳細パネル（ID、カテゴリ、配信元、YouTubeリンク）を追加
+- 279曲のデータは維持
