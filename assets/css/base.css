@@ -32,3 +32,19 @@ body[data-layout="visual"] .shell{width:min(1240px,calc(100% - 32px))}body[data-
 
 /* Foundation 16: clearer basic and advanced settings hierarchy */
 .settings-summary{margin:10px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:12px;color:var(--text)}.settings-basic{display:grid;gap:7px;max-width:520px}.settings-basic .search-label:not(:first-child){margin-top:8px}.settings-advanced{margin:20px 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}.settings-advanced summary{cursor:pointer;padding:12px 14px;font-size:12px;font-weight:700;background:var(--panel2);color:var(--text)}.settings-advanced[open] summary{border-bottom:1px solid var(--line)}.settings-advanced-content{padding:0 14px 14px}.settings-advanced .custom-layout{border-top:0;margin-top:8px}.settings-advanced-content .custom-layout{padding-top:8px}.settings-advanced summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}#reset-appearance{margin:4px 8px 0 0}
+
+
+/* Foundation 17: persistent section navigation and clearer page hierarchy */
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+.shell{margin-top:28px}
+.topbar{padding:4px 2px 16px}
+.primary-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;margin:0 0 18px;padding:9px 10px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:0 8px 28px #0002;overflow-x:auto;scrollbar-width:none}
+.primary-nav::-webkit-scrollbar{display:none}
+.primary-nav a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:9px;color:var(--muted);font-size:12px;font-weight:700;text-decoration:none;transition:background .18s ease,color .18s ease}
+.primary-nav a:hover,.primary-nav a:focus-visible{background:var(--panel2);color:var(--text);outline:none}
+.primary-nav a:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+#player,#library,#collection,#history,#preferences{scroll-margin-top:88px}
+.panel+[data-custom-section],.columns+[data-custom-section],.panel[data-custom-section]{margin-top:18px}
+.status{padding:8px 12px;border-left:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:0 8px 8px 0}
+@media(max-width:760px){.shell{width:calc(100% - 20px);margin:16px auto 32px}.primary-nav{top:0;margin-bottom:12px;padding:7px;gap:3px;border-radius:11px}.primary-nav a{padding:8px 12px;font-size:11px}.topbar{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
