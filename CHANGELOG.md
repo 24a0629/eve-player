@@ -18,3 +18,10 @@
 - Added a collection view for favorites and playlists, including unmatched track counts.
 - Kept v4.26 source keys and imported payload unchanged.
 - Added user-data restoration tests.
+
+
+## Foundation 10
+- Added persistent favorites and playlist CRUD.
+- Added playlist track add/remove controls.
+- Added JSON collection backup export/import with validation.
+- Kept migrated legacy collections read-only and separate to avoid destructive merging.

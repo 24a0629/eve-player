@@ -33,3 +33,10 @@ npm test
 - Displays migrated v4.26 favorites and playlists after matching track IDs against the current catalog.
 - Reports unmatched IDs while keeping the original migrated data and legacy storage untouched.
 - This is a read-only restoration view; editing/saving legacy collections is not yet enabled.
+
+
+## Foundation 10
+- お気に入りの追加・解除とプレイリストの作成・名前変更・削除・曲の追加削除を実装。
+- コレクションは `eve_player_v5_collections` に保存し、v4.26移行データとは別領域で保持。
+- JSON形式のバックアップ出力・検証付き読み込みに対応。読み込み前の形式検証に失敗した場合は現在データを維持。
+- 旧v4.26コレクションは引き続き読み取り表示。新規コレクションへ自動統合はしない。
