@@ -32,3 +32,8 @@
 - Preserve existing v5 collections and legacy storage; merge by stable playlist ID and deduplicate track IDs.
 - Retain unmatched legacy track IDs and make repeated imports idempotent.
 - Strengthen collection backup validation and add merge/atomicity tests.
+
+## Foundation 12
+- 設定ストアを追加し、音量・リピート・シャッフルを保存
+- 旧設定・再生設定の明示的な取り込みを追加
+- 旧テーマ値と未知の設定項目を保持（テーマ描画は未適用）

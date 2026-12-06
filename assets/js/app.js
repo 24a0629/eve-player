@@ -2,6 +2,7 @@ import {createAppState} from "./core/state.js";
 import {EventBus} from "./core/events.js";
 import {startApplication} from "./core/lifecycle.js";
 import {StorageService} from "./data/storage.js";
+import {PreferencesStore} from "./data/preferences-store.js";
 import {inspectLegacyData,buildV5DataCandidate,applyMigration} from "./data/migration.js";
 import {validateV5Data} from "./data/validation.js";
 import {normalizeMigratedUserData,readMigratedUserData} from "./data/user-data.js";
@@ -12,7 +13,7 @@ import {PlaybackManager} from "./playback/playback-manager.js";
 import {Catalog} from "./library/catalog.js";
 import {CollectionStore} from "./library/collection-store.js";
 import {renderTrackList,renderQueue} from "./ui/library-ui.js";
-const state=createAppState(),events=new EventBus(),storage=new StorageService();
+const state=createAppState(),events=new EventBus(),storage=new StorageService(),preferences=new PreferencesStore();
 const $=s=>document.querySelector(s);const status=$("#app-status"),libraryStatus=$("#library-status"),migrationStatus=$("#migration-status"),message=$("#player-message"),nowTitle=$("#now-title");
 const elapsed=$("#elapsed-time"),duration=$("#duration-time"),seek=$("#seek-slider"),volume=$("#volume-slider");
 const providers=new ProviderManager();let playback;let seeking=false;
@@ -20,6 +21,15 @@ const formatTime=value=>{const n=Math.max(0,Math.floor(Number(value)||0));return
 const youtube=new YouTubeProvider({elementId:"youtube-player",onState:event=>{if(event.state==="playing")playback?.onProviderState("playing",{provider:"youtube"});if(event.state==="buffering")playback?.onProviderState("buffering",{provider:"youtube"});if(event.state==="paused")playback?.onProviderState("paused",{provider:"youtube"});if(event.state==="ended")playback?.playNext();},onError:event=>{message.textContent=event.message;events.emit("playback:error",event);}});providers.register(youtube);providers.register(new NicoNicoProvider());
 playback=new PlaybackManager({providers,events,storage,onTrackChange:track=>{nowTitle.textContent=track.title;message.textContent="動画プレイヤーを読み込んでいます…";seek.value="0";elapsed.textContent="0:00";duration.textContent="0:00";seek.disabled=true;},onStatus:data=>{const labels={playing:"再生中",paused:"一時停止中",stopped:"停止中",ended:"再生終了",loading:"読み込み中",error:"再生エラー"};if(data.status)message.textContent=labels[data.status]??data.status;}});
 let catalog=new Catalog();let visibleTracks=[];let collections;
+const initialPreferences=preferences.get();
+volume.value=String(initialPreferences.playback.volume);
+playback.setVolume(initialPreferences.playback.volume);
+playback.setShuffle(initialPreferences.playback.shuffleEnabled);
+playback.setRepeatMode(initialPreferences.playback.repeatMode);
+$("#shuffle-toggle").textContent=`シャッフル ${playback.shuffleEnabled?"ON":"OFF"}`;
+$("#shuffle-toggle").setAttribute("aria-pressed",String(playback.shuffleEnabled));
+$("#repeat-toggle").textContent=`リピート ${{off:"OFF",all:"ALL",one:"ONE"}[playback.repeatMode]}`;
+$("#repeat-toggle").setAttribute("aria-pressed",String(playback.repeatMode!=="off"));
 const trackActions=()=>({onAdd:track=>playback.enqueue(track),onPlay:track=>playback.playTrack(track),onFavorite:track=>{try{collections.toggleFavorite(track.id);renderMigratedCollection();renderTrackList($("#track-list"),visibleTracks,trackActions());}catch(error){message.textContent=error.message;}},onPlaylist:track=>{const lists=collections.getPlaylists();if(!lists.length){message.textContent="先にプレイリストを作成してください。";return;}const choice=prompt(`追加先の番号を入力してください。\n${lists.map((p,i)=>`${i+1}. ${p.name}`).join("\n")}`);const index=Number(choice)-1;if(Number.isInteger(index)&&lists[index]){collections.addTrack(lists[index].id,track.id);renderMigratedCollection();message.textContent=`「${track.title}」を追加しました。`;}} ,isFavorite:id=>collections?.isFavorite(id)??false});
 const queueRender=items=>{renderQueue($("#queue-list"),items,{onRemove:i=>playback.removeFromQueue(i),onPlay:(track,index)=>{playback.removeFromQueue(index);playback.playTrack(track);}});$("#queue-count").textContent=String(items.length);};events.on("queue:changed",queueRender);
 async function loadLibrary(){const response=await fetch("./data/songs.json");if(!response.ok)throw new Error(`songs.json: HTTP ${response.status}`);const data=await response.json();if(!Array.isArray(data))throw new Error("songs.json must contain an array");return data;}
@@ -33,11 +43,12 @@ if(ok){catalog=new Catalog(state.library.tracks);playback.setCatalog(catalog.tra
 else{status.textContent="初期化に失敗しました。";libraryStatus.textContent=state.errors.join(" / ");}
 $("#search-input").addEventListener("input",e=>{visibleTracks=catalog.search(e.target.value);renderTrackList($("#track-list"),visibleTracks,trackActions());});
 $("#clear-queue").addEventListener("click",()=>playback.clearQueue());$("#toggle-play").addEventListener("click",async()=>{const result=await playback.togglePlayPause();if(!result)message.textContent="再生できませんでした。動画ID・公開状態・埋め込み許可を確認してください。";});$("#next-track").addEventListener("click",async()=>{const result=await playback.playNext();if(!result)message.textContent="次に再生できる曲がありません。";});$("#stop-playback").addEventListener("click",()=>playback.stop());
-$("#shuffle-toggle").addEventListener("click",e=>{playback.setShuffle(!playback.shuffleEnabled);e.currentTarget.textContent=`シャッフル ${playback.shuffleEnabled?"ON":"OFF"}`;e.currentTarget.setAttribute("aria-pressed",String(playback.shuffleEnabled));});
-$("#repeat-toggle").addEventListener("click",e=>{const modes=["off","all","one"];const next=modes[(modes.indexOf(playback.repeatMode)+1)%modes.length];playback.setRepeatMode(next);e.currentTarget.textContent=`リピート ${{off:"OFF",all:"ALL",one:"ONE"}[next]}`;e.currentTarget.setAttribute("aria-pressed",String(next!=="off"));});
-seek.addEventListener("input",()=>{seeking=true;const total=playback.getDuration();if(total>0)elapsed.textContent=formatTime(total*Number(seek.value)/1000);});seek.addEventListener("change",()=>{const total=playback.getDuration();if(total>0)playback.seek(total*Number(seek.value)/1000);seeking=false;});volume.addEventListener("input",()=>playback.setVolume(Number(volume.value)));
+$("#shuffle-toggle").addEventListener("click",e=>{playback.setShuffle(!playback.shuffleEnabled);preferences.save({playback:{...preferences.get().playback,shuffleEnabled:playback.shuffleEnabled}});e.currentTarget.textContent=`シャッフル ${playback.shuffleEnabled?"ON":"OFF"}`;e.currentTarget.setAttribute("aria-pressed",String(playback.shuffleEnabled));});
+$("#repeat-toggle").addEventListener("click",e=>{const modes=["off","all","one"];const next=modes[(modes.indexOf(playback.repeatMode)+1)%modes.length];playback.setRepeatMode(next);preferences.save({playback:{...preferences.get().playback,repeatMode:next}});e.currentTarget.textContent=`リピート ${{off:"OFF",all:"ALL",one:"ONE"}[next]}`;e.currentTarget.setAttribute("aria-pressed",String(next!=="off"));});
+seek.addEventListener("input",()=>{seeking=true;const total=playback.getDuration();if(total>0)elapsed.textContent=formatTime(total*Number(seek.value)/1000);});seek.addEventListener("change",()=>{const total=playback.getDuration();if(total>0)playback.seek(total*Number(seek.value)/1000);seeking=false;});volume.addEventListener("input",()=>playback.setVolume(Number(volume.value)));volume.addEventListener("change",()=>preferences.save({playback:{...preferences.get().playback,volume:Number(volume.value)}}));
+$("#import-legacy-preferences")?.addEventListener("click",()=>{const raw=readMigratedUserData();if(!raw){message.textContent="取り込める旧設定がありません。";return;}if(!confirm("旧設定・再生設定を新しい設定領域へ取り込みます。元データは変更しません。実行しますか？"))return;try{const result=preferences.importLegacy(raw);volume.value=String(result.preferences.playback.volume);playback.setVolume(result.preferences.playback.volume);playback.setShuffle(result.preferences.playback.shuffleEnabled);playback.setRepeatMode(result.preferences.playback.repeatMode);message.textContent=`旧設定を取り込みました（対象: ${result.sourceKeys.join("・")||"設定項目なし"}）。テーマは次段階で適用します。`;}catch(error){message.textContent=`設定を取り込めませんでした：${error.message}`;}});
 let lastStatsTick=Date.now(),listeningRemainder=0;setInterval(()=>{const now=Date.now(),delta=Math.max(0,now-lastStatsTick);if(playback.status==="playing"){listeningRemainder+=delta;const wholeSeconds=Math.floor(listeningRemainder/1000);if(wholeSeconds){playback.addListeningSeconds(wholeSeconds);listeningRemainder-=wholeSeconds*1000;}}lastStatsTick=now;if(!playback.currentProvider||playback.currentProvider.name!=="youtube")return;const total=playback.getDuration(),current=playback.getCurrentTime();if(total>0){seek.disabled=false;seek.max="1000";if(!seeking)seek.value=String(Math.round(current/total*1000));duration.textContent=formatTime(total);if(!seeking)elapsed.textContent=formatTime(current);}},500);
-export {state,events,storage,providers,playback,catalog};
+export {state,events,storage,providers,playback,catalog,preferences};
 
 const historyList=$("#history-list"),statsSummary=$("#stats-summary");
 function renderHistory(){if(!historyList)return;const rows=playback.getHistory();historyList.replaceChildren();if(!rows.length){historyList.textContent="まだ再生履歴はありません。";return;}for(const row of rows.slice(0,20)){const item=document.createElement("div");item.className="history-item";const title=document.createElement("span");title.textContent=row.track.title||row.track.id;const time=document.createElement("time");time.dateTime=row.playedAt;time.textContent=new Date(row.playedAt).toLocaleString("ja-JP");item.append(title,time);historyList.append(item);}}
