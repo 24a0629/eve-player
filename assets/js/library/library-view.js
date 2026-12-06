@@ -6,3 +6,13 @@ export function selectLibraryTracks(tracks,{query='',category='all',sort='defaul
  return result;
 }
 export function getLibraryCategories(tracks){return [...new Set((tracks??[]).map(t=>t.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));}
+
+export function resolveSelectedTracks(tracks,selectedIds){
+ const selected=new Set(Array.from(selectedIds??[],String));
+ return (tracks??[]).filter(track=>selected.has(String(track.id)));
+}
+export function toggleSelectedId(selectedIds,id,checked){
+ const next=new Set(Array.from(selectedIds??[],String));
+ if(checked)next.add(String(id));else next.delete(String(id));
+ return next;
+}
