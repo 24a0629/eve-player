@@ -8,3 +8,16 @@
 .collection-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.collection-columns h3{font-size:13px;color:var(--muted);margin:4px 0 8px}.collection-item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.collection-item small{color:var(--muted);white-space:nowrap}.hint{font-size:11px;color:var(--muted);margin:12px 0 0}@media(max-width:760px){.collection-columns{grid-template-columns:1fr}}
 
 .collection-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.import-label{display:inline-flex;align-items:center;cursor:pointer}.playlist-group{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}.playlist-group .collection-item:last-child{border-bottom:0}.collection-item .track-actions{align-items:center}.collection-item button{padding:6px 9px}.collection-item strong{font-size:13px}
+
+/* Foundation 13 theme tokens */
+body{background:radial-gradient(ellipse at 80% -10%,color-mix(in srgb,var(--accent2) 24%,transparent) 0,transparent 38%),var(--bg);color:var(--text)}
+.panel{background:linear-gradient(145deg,color-mix(in srgb,var(--panel) 96%,transparent),color-mix(in srgb,var(--bg) 96%,transparent));border-color:var(--line)}
+.eyebrow{color:var(--accent)}.build-tag,.count{border-color:var(--line);color:var(--muted)}
+.search-input,.theme-select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px}
+.search-input:focus,.theme-select:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+.track-row,.queue-row{background:color-mix(in srgb,var(--panel2) 60%,transparent);border-color:var(--line)}
+.secondary-button,.add-button,.remove-button{background:var(--panel2);color:var(--text)}.secondary-button:hover,.add-button:hover,.remove-button:hover{background:var(--line)}
+.primary-button{background:linear-gradient(110deg,var(--accent),var(--accent2));color:var(--bg)}
+.orb{background:radial-gradient(circle at 35% 30%,var(--accent),var(--accent2) 68%,var(--panel));box-shadow:0 0 32px color-mix(in srgb,var(--accent) 35%,transparent);color:var(--bg)}
+.timeline input[type=range]{accent-color:var(--accent)}.volume-control input{accent-color:var(--accent2)}
+body[data-theme="paper"]{color-scheme:light}
