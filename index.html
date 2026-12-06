@@ -80,6 +80,11 @@
                 <label class="setting-item"><span class="setting-copy"><strong>自動で次の曲へ</strong><small>曲の終了後に次の曲を再生</small></span><input id="auto-next-toggle" type="checkbox" checked></label>
                 <label class="setting-item"><span class="setting-copy"><strong>リピート</strong><small>現在の曲を指定回数くり返す</small></span><select id="repeat-mode"><option value="off">OFF</option><option value="once">1曲リピート（1回）</option><option value="infinite">1曲リピート（無限）</option></select></label>
               </div>
+              <div class="settings-grid" style="margin-top:12px">
+                <label class="setting-item"><span class="setting-copy"><strong>フェード切り替え</strong><small>YouTubeのみ · 曲の終わりをフェードアウト</small></span><input id="fade-transition-toggle" type="checkbox"></label>
+                <label class="setting-item"><span class="setting-copy"><strong>フェード時間</strong><small>フェードイン・アウトの長さ</small></span><select id="fade-duration"><option value="3">3秒</option><option value="5" selected>5秒</option><option value="8">8秒</option></select></label>
+              </div>
+              <p class="player-message settings-note">ONにすると、YouTubeの曲終了前に音量を下げ、次の曲の開始時に音量を上げます。2曲の音声を重ねるクロスフェードではありません。ニコニコ動画では通常の切り替えになります。</p>
               <div class="settings-grid settings-extra-grid">
                 <label class="setting-item"><span class="setting-copy"><strong>シャッフル</strong><small>次の曲をランダムに予約</small></span><input id="shuffle-toggle" type="checkbox" checked></label>
                 <label class="setting-item range-setting"><span class="setting-copy"><strong>音量</strong><small id="volume-value">80%</small></span><input id="volume-control" type="range" min="0" max="100" value="80" step="1"></label>

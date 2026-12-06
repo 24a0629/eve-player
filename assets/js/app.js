@@ -56,6 +56,11 @@
   let repeatOncePending = false;
   let shuffleEnabled = true;
   let volumeLevel = 80;
+  let fadeTransitionEnabled = false;
+  let fadeDurationSeconds = 5;
+  let fadePollTimer = null;
+  let fadeAnimationTimer = null;
+  let fadeOutStartedForToken = 0;
   let playbackSpeed = 1;
   let sleepTimerInterval = null;
   let sleepTimerDeadline = 0;
@@ -1174,7 +1179,7 @@
   }
 
   function savePlaybackSettings() {
-    try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode, shuffleEnabled, volumeLevel, playbackSpeed})); }
+    try { localStorage.setItem(STORAGE.settings, JSON.stringify({autoNextEnabled, repeatMode, shuffleEnabled, volumeLevel, playbackSpeed, fadeTransitionEnabled, fadeDurationSeconds})); }
     catch { showToast("再生設定を保存できませんでした"); }
   }
   function applyPlaybackSettings() {
@@ -1184,8 +1189,45 @@
     $("volume-control").value = String(volumeLevel);
     $("volume-value").textContent = `${volumeLevel}%`;
     $("speed-mode").value = String(playbackSpeed);
+    $("fade-transition-toggle").checked = fadeTransitionEnabled;
+    $("fade-duration").value = String(fadeDurationSeconds);
+    startFadeMonitor();
     if (player && apiReady) { try { player.setVolume(volumeLevel); player.setPlaybackRate(playbackSpeed); } catch {} }
     if (shuffleEnabled) fillShufflePreview();
+  }
+  function stopFadeAnimation() {
+    if (fadeAnimationTimer) { clearInterval(fadeAnimationTimer); fadeAnimationTimer = null; }
+  }
+  function animatePlayerVolume(from, to, durationMs, token) {
+    if (!player || !apiReady || activePlatform !== "youtube") return;
+    stopFadeAnimation();
+    const started = Date.now();
+    const span = Math.max(1, durationMs);
+    const tick = () => {
+      if (token !== playbackToken || !player || activePlatform !== "youtube") { stopFadeAnimation(); return; }
+      const ratio = Math.min(1, (Date.now() - started) / span);
+      const value = Math.round(from + (to - from) * ratio);
+      try { player.setVolume(Math.max(0, Math.min(100, value))); } catch {}
+      if (ratio >= 1) stopFadeAnimation();
+    };
+    tick();
+    if (durationMs > 0) fadeAnimationTimer = setInterval(tick, 100);
+  }
+  function startFadeMonitor() {
+    if (fadePollTimer) clearInterval(fadePollTimer);
+    fadePollTimer = setInterval(() => {
+      if (!fadeTransitionEnabled || !autoNextEnabled || repeatMode !== "off" || !isPlaying || activePlatform !== "youtube" || !player || !apiReady || !currentId) return;
+      if (fadeOutStartedForToken === playbackToken) return;
+      try {
+        const duration = Number(player.getDuration());
+        const current = Number(player.getCurrentTime());
+        const remaining = duration - current;
+        if (duration > 0 && remaining > 0 && remaining <= fadeDurationSeconds + 0.15) {
+          fadeOutStartedForToken = playbackToken;
+          animatePlayerVolume(volumeLevel, 0, remaining * 1000, playbackToken);
+        }
+      } catch {}
+    }, 200);
   }
   function handleTrackEnded() {
     stopStatsSession();
@@ -1350,6 +1392,9 @@
     timelineSeeking = false;
     updatePlaybackTimeline();
     const token = ++playbackToken;
+    stopFadeAnimation();
+    fadeOutStartedForToken = 0;
+    if (platform === "youtube" && player && apiReady) { try { player.setVolume(fadeTransitionEnabled ? 0 : volumeLevel); } catch {} }
     $("now-title").textContent = currentTitle;
     $("now-category").textContent = track.category || (platform === "niconico" ? "ニコニコ動画" : "YouTube");
     $("player-platform-label").textContent = platform === "niconico" ? "NICONICO EMBED PLAYER" : "YOUTUBE IFRAME PLAYER";
@@ -1483,6 +1528,7 @@
             updateMiniPlayer();
             $("player-message").textContent = "再生中 · 終了すると自動で次の曲へ進みます";
             applyVolumeAndSpeed();
+            if (fadeTransitionEnabled) animatePlayerVolume(0, volumeLevel, fadeDurationSeconds * 1000, playbackToken);
             updateTitleFromPlayer();
           }
           if (event.data === YT.PlayerState.PAUSED) {
@@ -1653,7 +1699,21 @@
   });
   $("shuffle-toggle").addEventListener("change", event => setShuffle(event.target.checked));
   $("volume-control").addEventListener("input", event => {
-    volumeLevel = Number(event.target.value); $("volume-value").textContent = `${volumeLevel}%`; applyVolumeAndSpeed(); savePlaybackSettings();
+    volumeLevel = Number(event.target.value); $("volume-value").textContent = `${volumeLevel}%`; stopFadeAnimation(); applyVolumeAndSpeed(); savePlaybackSettings();
+  });
+  $("fade-transition-toggle").addEventListener("change", event => {
+    fadeTransitionEnabled = event.target.checked;
+    fadeOutStartedForToken = 0;
+    stopFadeAnimation();
+    if (player && apiReady && activePlatform === "youtube") { try { player.setVolume(volumeLevel); } catch {} }
+    savePlaybackSettings();
+    showToast(fadeTransitionEnabled ? "フェード切り替え：ON" : "フェード切り替え：OFF");
+  });
+  $("fade-duration").addEventListener("change", event => {
+    const value = Number(event.target.value);
+    fadeDurationSeconds = [3,5,8].includes(value) ? value : 5;
+    savePlaybackSettings();
+    showToast(`フェード時間：${fadeDurationSeconds}秒`);
   });
   $("speed-mode").addEventListener("change", event => {
     const speed=Number(event.target.value); playbackSpeed=[0.75,1,1.25,1.5,2].includes(speed)?speed:1; applyVolumeAndSpeed(); savePlaybackSettings();
@@ -1753,7 +1813,7 @@
         tracks: safeRead(STORAGE.tracks, null), history: safeRead(STORAGE.history, []),
         theme: localStorage.getItem(STORAGE.theme) || "#8e9dff",
         favorites: safeRead(STORAGE.favorites, []), playlists: safeRead(STORAGE.playlists, []), folders:safeRead("eve_player_v414_folders", []), playlistSortMode: localStorage.getItem("eve_player_v4_playlist_sort") || "manual",
-        queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1}),
+        queue: safeRead(STORAGE.queue, []), savedQueues: safeRead(STORAGE.savedQueues, []), settings: safeRead(STORAGE.settings, {autoNextEnabled:true,repeatMode:"off",shuffleEnabled:true,volumeLevel:80,playbackSpeed:1,fadeTransitionEnabled:false,fadeDurationSeconds:5}),
         playback: safeRead(STORAGE.playback, null), notes: safeRead(STORAGE.notes, {}), statistics:safeRead(STORAGE.stats,{tracks:{}}), dailyPick:safeRead(STORAGE.dailyPick,null), radio:safeRead(STORAGE.radio,{active:false,mood:"all",seedId:null,order:[],played:[]}), smartRules:safeRead(STORAGE.smartRules,[])
       }
     };
@@ -1860,6 +1920,8 @@
     shuffleEnabled = savedSettings && typeof savedSettings.shuffleEnabled === "boolean" ? savedSettings.shuffleEnabled : true;
     volumeLevel = savedSettings && Number.isFinite(savedSettings.volumeLevel) ? Math.max(0,Math.min(100,savedSettings.volumeLevel)) : 80;
     playbackSpeed = savedSettings && [0.75,1,1.25,1.5,2].includes(savedSettings.playbackSpeed) ? savedSettings.playbackSpeed : 1;
+    fadeTransitionEnabled = savedSettings && typeof savedSettings.fadeTransitionEnabled === "boolean" ? savedSettings.fadeTransitionEnabled : false;
+    fadeDurationSeconds = savedSettings && [3,5,8].includes(savedSettings.fadeDurationSeconds) ? savedSettings.fadeDurationSeconds : 5;
     applyPlaybackSettings();
     const savedPlaylists = safeRead(STORAGE.playlists, []);
     playlists = Array.isArray(savedPlaylists) ? savedPlaylists.filter(item => item && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.trackIds)).map((item,index) => ({...item,pinned:!!item.pinned,createdAt:Number.isFinite(item.createdAt)?item.createdAt:index,updatedAt:Number.isFinite(item.updatedAt)?item.updatedAt:(item.createdAt||index),trackIds:item.trackIds.filter(id=>typeof id==="string")})) : [];
