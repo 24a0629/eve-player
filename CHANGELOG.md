@@ -43,3 +43,9 @@
 - カラーテーマ機能を追加（Midnight / Ocean / Ember / Paper）。
 - テーマ選択の永続化・起動時復元を実装。
 - 旧テーマ値は安全のため保持し、未確認の値を自動変換しない。
+
+
+## v5.00 Foundation 14
+- Add Balanced, Compact, and Visual layout presets, independent of color themes.
+- Persist selected layout and restore it on startup.
+- Add responsive layout styling without hiding player/library features.
