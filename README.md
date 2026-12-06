@@ -1,32 +1,29 @@
-# EVE PLAYER v5.00 — Foundation
+# EVE PLAYER v5.00 — Foundation 2
 
-This is the first structural foundation for the v5.00 rebuild. It is **not** a complete music player and does not yet implement YouTube or NicoNico playback.
+This build adds an explicit, conservative v4.26 data-import step. It is still a foundation build, not a complete music player.
 
-## What is included
-- ES module-based application entry point
-- App state, event bus, and lifecycle foundation
-- Storage service and read-only v4.26 legacy-data inspection
-- v4.26 legacy storage-key map based on the inspected source
-- Data candidate validation (no automatic migration or deletion)
-- Provider interfaces and provider registry
-- Playback manager skeleton (manual queue priority only)
-- Existing 279-track `songs.json` copied without editing
-- App-scoped Service Worker cache cleanup
+## Included
+- ES module app structure
+- Centralized storage service
+- v4.26 legacy key inspection and validation
+- Explicit user-triggered import into a versioned v5 envelope
+- Original v4.26 localStorage keys are never overwritten or deleted
+- Existing 279-track `songs.json`
+- YouTube and NicoNico provider placeholders (playback is not implemented)
 
-## Important safety guarantees
-- The migration inspection only reads legacy localStorage keys.
-- It does not overwrite, delete, or migrate user data.
-- The YouTube and NicoNico adapters deliberately report that they are not implemented.
-- This foundation must not replace the deployed v4.26 site yet.
+## Data safety
+The app first inspects legacy data without modifying it. Import is only possible when the detected data passes the current validation checks. The user must confirm the import. Existing v5 data requires a separate overwrite confirmation. Imported data is stored as one JSON envelope in `eve_player_v5_user_data`; legacy keys remain untouched.
 
-## Run locally
-Because ES modules and fetch are used, serve this folder over HTTP (not `file://`). For example, use any local static HTTP server. Then open the served address in a modern browser.
+This is a conservative preservation import, not yet a full semantic conversion of every v4.26 data structure into normalized v5 domain models. That conversion will be implemented only after each legacy field schema is verified.
 
-## Current status
-- Static JavaScript syntax validation: expected to pass with modern Node.js.
-- Browser runtime validation: not performed in this package build.
-- YouTube/NicoNico playback: not implemented.
-- v4.26 migration: inspection only; conversion and rollback are not implemented.
+## Run
+Serve the folder over HTTP(S); do not open `index.html` with `file://`. Browser runtime tests are still required.
 
-## Repository upload
-Upload the *contents* of `EVE_PLAYER_v5.00_foundation/` to a separate GitHub repository or a separate branch. Do not overwrite the v4.26 production repository yet.
+## Not implemented
+- YouTube / NicoNico playback
+- Full queue and shuffle engine
+- Full normalized v5 data model
+- Automated backup export / restore
+- Full browser and mobile runtime validation
+
+Do not replace the deployed v4.26 site with this build.
