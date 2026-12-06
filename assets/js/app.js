@@ -58,14 +58,32 @@ function renderMigratedCollection(){
   for(const track of allFavorites){const row=document.createElement("div");row.className="collection-item";const title=document.createElement("span");title.textContent=track.title||track.id;const actions=document.createElement("div");actions.className="track-actions";const play=document.createElement("button");play.className="play-button";play.textContent="再生";play.addEventListener("click",()=>playback.playTrack(track));actions.append(play);if(collections?.isFavorite(track.id)){const remove=document.createElement("button");remove.className="remove-button";remove.textContent="解除";remove.addEventListener("click",()=>{collections.toggleFavorite(track.id);renderMigratedCollection();});actions.append(remove);}row.append(title,actions);favoriteList.append(row);}
   playlistList.replaceChildren();
   const lists=collections?collections.getPlaylists():[];
-  if(!lists.length)playlistList.textContent="プレイリストはまだありません。";
+  const legacyLists=migrated?.playlists??[];
+  if(!lists.length&&!legacyLists.length)playlistList.textContent="プレイリストはまだありません。";
   for(const list of lists){const group=document.createElement("div");group.className="playlist-group";const head=document.createElement("div");head.className="collection-item";const title=document.createElement("strong");title.textContent=list.name;const controls=document.createElement("div");controls.className="track-actions";const rename=document.createElement("button");rename.className="add-button";rename.textContent="名前変更";rename.addEventListener("click",()=>{const name=prompt("新しいプレイリスト名",list.name);if(name!==null){try{collections.renamePlaylist(list.id,name);renderMigratedCollection();}catch(e){message.textContent=e.message;}}});const del=document.createElement("button");del.className="remove-button";del.textContent="削除";del.addEventListener("click",()=>{if(confirm(`「${list.name}」を削除しますか？`)){collections.deletePlaylist(list.id);renderMigratedCollection();}});controls.append(rename,del);head.append(title,controls);group.append(head);
     for(const track of list.tracks){const item=document.createElement("div");item.className="collection-item";const name=document.createElement("span");name.textContent=track.title;const buttons=document.createElement("div");buttons.className="track-actions";const play=document.createElement("button");play.className="play-button";play.textContent="再生";play.addEventListener("click",()=>playback.playTrack(track));const remove=document.createElement("button");remove.className="remove-button";remove.textContent="削除";remove.addEventListener("click",()=>{collections.removeTrack(list.id,track.id);renderMigratedCollection();});buttons.append(play,remove);item.append(name,buttons);group.append(item);}
     playlistList.append(group);
   }
-  if(migrated){collectionStatus.textContent=`お気に入り ${allFavorites.length} · プレイリスト ${lists.length}`;const missing=migrated.missingFavoriteIds.length+migrated.playlists.reduce((n,p)=>n+p.missingTrackIds.length,0);migrationDataNote.textContent=`旧データ ${migrated.sourceKeys.length} 項目を保持中。${missing?`旧データ内の未照合曲ID ${missing} 件。`:"旧データの曲ID照合に問題はありません。"}`;}else{collectionStatus.textContent=`お気に入り ${allFavorites.length} · プレイリスト ${lists.length}`;migrationDataNote.textContent="新しいコレクションはこのブラウザに保存されます。";}
+  for(const list of legacyLists){
+    if(lists.some(current=>current.id===list.id))continue;
+    const group=document.createElement("div");group.className="playlist-group legacy-playlist";
+    const head=document.createElement("div");head.className="collection-item";
+    const title=document.createElement("strong");title.textContent=`${list.name}（旧データ・未取込）`;
+    const meta=document.createElement("span");meta.className="hint";meta.textContent=`${list.tracks.length}曲 · 未照合 ${list.missingTrackIds.length}曲`;
+    head.append(title,meta);group.append(head);
+    for(const track of list.tracks){const item=document.createElement("div");item.className="collection-item";const name=document.createElement("span");name.textContent=track.title||track.id;const play=document.createElement("button");play.className="play-button";play.textContent="再生";play.addEventListener("click",()=>playback.playTrack(track));item.append(name,play);group.append(item);}
+    playlistList.append(group);
+  }
+  if(migrated){collectionStatus.textContent=`お気に入り ${allFavorites.length} · プレイリスト ${lists.length+legacyLists.filter(p=>!lists.some(x=>x.id===p.id)).length}`;const missing=migrated.missingFavoriteIds.length+migrated.playlists.reduce((n,p)=>n+p.missingTrackIds.length,0);migrationDataNote.textContent=`旧データ ${migrated.sourceKeys.length} 項目を保持中。${missing?`旧データ内の未照合曲ID ${missing} 件。`:"旧データの曲ID照合に問題はありません。"}`;}else{collectionStatus.textContent=`お気に入り ${allFavorites.length} · プレイリスト ${lists.length}`;migrationDataNote.textContent="新しいコレクションはこのブラウザに保存されます。";}
 }
 renderMigratedCollection();
+$("#import-legacy-collections")?.addEventListener("click",()=>{
+  const raw=readMigratedUserData();
+  if(!raw){message.textContent="取り込める旧コレクションがありません。";return;}
+  if(!confirm("旧v4.26のお気に入り・プレイリストを新しいコレクションへ追加します。既存の新コレクションは残し、旧データも削除しません。実行しますか？"))return;
+  try{const result=collections.importLegacyData(raw);renderMigratedCollection();message.textContent=`旧コレクションを取り込みました（お気に入り +${result.favoritesAdded}・プレイリスト +${result.playlistsAdded}）。`;}
+  catch(error){message.textContent=`取り込めませんでした：${error.message}`;}
+});
 $("#create-playlist")?.addEventListener("click",()=>{const name=prompt("プレイリスト名");if(name!==null){try{collections.createPlaylist(name);renderMigratedCollection();}catch(e){message.textContent=e.message;}}});
 $("#export-collections")?.addEventListener("click",()=>{const blob=new Blob([collections.exportData()],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="eve-player-collections.json";a.click();URL.revokeObjectURL(url);});
 $("#import-collections")?.addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{collections.importData(await file.text());renderMigratedCollection();message.textContent="コレクションを復元しました。";}catch(error){message.textContent=`復元できませんでした：${error.message}`;}finally{e.target.value="";}});

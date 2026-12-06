@@ -7,3 +7,25 @@ test('favorite toggle persists and rejects unknown IDs',()=>{const storage=new M
 test('playlist CRUD and track management',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});const id=store.createPlaylist(' Mix ');store.addTrack(id,'a');store.addTrack(id,'a');assert.deepEqual(store.getPlaylists()[0].tracks.map(x=>x.id),['a']);store.renamePlaylist(id,'New Mix');assert.equal(store.getPlaylists()[0].name,'New Mix');store.removeTrack(id,'a');assert.equal(store.getPlaylists()[0].tracks.length,0);store.deletePlaylist(id);assert.equal(store.getPlaylists().length,0);});
 test('backup export/import validates before replacing current data',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});store.toggleFavorite('a');const backup=store.exportData();store.toggleFavorite('b');store.importData(backup);assert.deepEqual(store.getFavorites().map(x=>x.id),['a']);assert.throws(()=>store.importData({version:1,favorites:[],playlists:[{}]}));assert.deepEqual(store.getFavorites().map(x=>x.id),['a']);});
 test('unknown track IDs are retained in playlists and reported',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});const id=store.createPlaylist('Mix');store.importData({version:1,favorites:[],playlists:[{id,name:'Mix',trackIds:['gone']}]});assert.deepEqual(store.getPlaylists()[0].missingTrackIds,['gone']);});
+test('legacy collections merge idempotently and preserve existing collections and unknown IDs',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const own=store.createPlaylist('My list');store.addTrack(own,'b');
+  const legacy={favorites:['a','missing','a'],playlists:[{id:'legacy-1',name:'Old mix',trackIds:['a','missing']},{id:own,name:'My list',trackIds:['a']}]};
+  const first=store.importLegacyData(legacy);
+  assert.deepEqual(first,{favoritesAdded:2,playlistsAdded:1});
+  assert.deepEqual(store.getPlaylists().find(p=>p.id===own).trackIds,['b','a']);
+  assert.deepEqual(store.getPlaylists().find(p=>p.id==='legacy-1').missingTrackIds,['missing']);
+  const second=store.importLegacyData(legacy);
+  assert.deepEqual(second,{favoritesAdded:0,playlistsAdded:0});
+  assert.equal(storage.getItem('eve_player_v5_user_data'),null);
+});
+test('invalid legacy collection import leaves current collections unchanged',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});store.toggleFavorite('a');
+  assert.throws(()=>store.importLegacyData({favorites:['b'],playlists:[{id:'bad',name:'',trackIds:[]}]}));
+  assert.deepEqual(store.getFavorites().map(t=>t.id),['a']);
+});
+test('backup import rejects duplicate playlist IDs atomically',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});store.toggleFavorite('a');
+  assert.throws(()=>store.importData({version:1,favorites:['b'],playlists:[{id:'x',name:'X',trackIds:[]},{id:'x',name:'Y',trackIds:[]}]}));
+  assert.deepEqual(store.getFavorites().map(t=>t.id),['a']);
+});

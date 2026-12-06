@@ -36,11 +36,31 @@ export class CollectionStore {
   addTrack(id, trackId) { const p = this.#find(id); const key = String(trackId); if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です'); if (!p.trackIds.includes(key)) p.trackIds.push(key); this.#save(); }
   removeTrack(id, trackId) { const p = this.#find(id); p.trackIds = p.trackIds.filter(x => x !== String(trackId)); this.#save(); }
   #find(id) { const p = this.data.playlists.find(item => item.id === String(id)); if (!p) throw new Error('プレイリストが見つかりません'); return p; }
+  importLegacyData(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('旧データ形式が正しくありません');
+    const toId = value => typeof value === 'string' || typeof value === 'number' ? String(value) : value && typeof value.id === 'string' ? value.id : null;
+    const favoriteIds = uniqueIds((Array.isArray(raw.favorites) ? raw.favorites : []).map(toId).filter(Boolean));
+    const legacyPlaylists = Array.isArray(raw.playlists) ? raw.playlists : [];
+    if (legacyPlaylists.length > 500) throw new Error('プレイリスト数が上限を超えています');
+    const incoming = legacyPlaylists.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('旧プレイリストデータが正しくありません');
+      const id = String(item.id ?? `legacy-playlist-${index}`);
+      const name = cleanName(item.name ?? item.title ?? `プレイリスト ${index + 1}`);
+      const sourceIds = Array.isArray(item.trackIds) ? item.trackIds : Array.isArray(item.tracks) ? item.tracks : [];
+      if (!id || !name || sourceIds.length > 10000) throw new Error('旧プレイリストのID・名前・曲数を確認してください');
+      return { id, name, trackIds: uniqueIds(sourceIds.map(toId).filter(Boolean)) };
+    });
+    const next = { version: 1, favorites: uniqueIds([...this.data.favorites, ...favoriteIds]), playlists: this.data.playlists.map(p => ({ ...p, trackIds: [...p.trackIds] })) };
+    for (const legacy of incoming) { const existing = next.playlists.find(p => p.id === legacy.id); if (existing) existing.trackIds = uniqueIds([...existing.trackIds, ...legacy.trackIds]); else next.playlists.push(legacy); }
+    const previous = this.data; this.data = next;
+    try { this.#save(); } catch (error) { this.data = previous; throw error; }
+    return { favoritesAdded: next.favorites.length - previous.favorites.length, playlistsAdded: incoming.filter(p => !previous.playlists.some(old => old.id === p.id)).length };
+  }
   exportData() { return JSON.stringify(this.data, null, 2); }
   importData(raw) {
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.favorites) || !Array.isArray(parsed.playlists)) throw new Error('バックアップ形式が正しくありません');
-    const next = { version: 1, favorites: uniqueIds(parsed.favorites), playlists: parsed.playlists.map(p => { if (!p || typeof p.id !== 'string' || typeof p.name !== 'string' || !Array.isArray(p.trackIds)) throw new Error('プレイリストデータが正しくありません'); return { id: p.id, name: cleanName(p.name), trackIds: uniqueIds(p.trackIds) }; }) };
+    if (parsed.playlists.length > 500 || parsed.favorites.length > 50000) throw new Error('データ件数が上限を超えています'); const seen = new Set(); const next = { version: 1, favorites: uniqueIds(parsed.favorites), playlists: parsed.playlists.map(p => { if (!p || typeof p.id !== 'string' || !p.id.trim() || typeof p.name !== 'string' || !cleanName(p.name) || !Array.isArray(p.trackIds) || p.trackIds.length > 10000 || seen.has(p.id)) throw new Error('プレイリストデータが正しくありません'); seen.add(p.id); return { id: p.id, name: cleanName(p.name), trackIds: uniqueIds(p.trackIds) }; }) };
     const previous = this.data; this.data = next; try { this.#save(); } catch (error) { this.data = previous; throw error; }
   }
 }

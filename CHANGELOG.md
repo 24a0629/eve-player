@@ -25,3 +25,10 @@
 - Added playlist track add/remove controls.
 - Added JSON collection backup export/import with validation.
 - Kept migrated legacy collections read-only and separate to avoid destructive merging.
+
+
+## Foundation 11
+- Restore the read-only legacy playlist view and add explicit legacy collection merge.
+- Preserve existing v5 collections and legacy storage; merge by stable playlist ID and deduplicate track IDs.
+- Retain unmatched legacy track IDs and make repeated imports idempotent.
+- Strengthen collection backup validation and add merge/atomicity tests.
