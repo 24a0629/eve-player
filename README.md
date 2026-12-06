@@ -85,3 +85,6 @@ The main navigation provides direct access to Playback, Library, Collections, Hi
 - YouTube thumbnails are requested only for IDs matching the 11-character YouTube ID format; failed thumbnail loads fall back to an abstract EVE artwork tile.
 - Desktop and mobile layouts adapt independently.
 - Browser runtime and live provider playback still require manual acceptance testing.
+
+## Foundation 19
+The library now supports category filtering, title/category sorting, list/card views, and lazy YouTube thumbnail previews. The selected view lasts for the current page session; it is not yet persisted. Browser runtime verification is still required.

@@ -72,3 +72,11 @@
 ## v5.00 Foundation 18
 - Reworked the player presentation: artwork, now-playing metadata, accessible icon controls, responsive timeline and volume controls.
 - Added safe YouTube thumbnail fallback and playback-state styling.
+
+## v5.00 Foundation 19
+- Added library category filtering and title/category sorting.
+- Added list/card display switching with persistent-in-session view selection.
+- Added lazy-loaded YouTube thumbnails with safe fallback artwork for unavailable/non-YouTube thumbnails.
+- Added responsive library toolbar and card layout.
+- Added unit tests for search, filtering, sorting, category discovery, and source immutability.
+- Automated tests: 50 passed. Browser runtime verification remains pending.
