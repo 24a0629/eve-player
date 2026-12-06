@@ -49,3 +49,11 @@
 - Add Balanced, Compact, and Visual layout presets, independent of color themes.
 - Persist selected layout and restore it on startup.
 - Add responsive layout styling without hiding player/library features.
+
+
+## Foundation 15
+- セクション単位で表示・非表示を切り替えられる表示カスタマイズを追加。
+- ライブラリ・NEXT UP、コレクション、履歴・統計、設定、データ移行の並び順を変更可能。
+- 表示設定は既存の設定保存領域に保存し、次回起動時に復元。
+- 初期化ボタンで標準の表示・並び順に戻せる。
+- プレイヤー本体とヘッダーは常時表示として固定。
