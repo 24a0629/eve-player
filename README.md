@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 20
+# EVE PLAYER v5.00 — Foundation 21
 
 開発用の基盤版です。公開中のv4.26を直接上書きせず、別環境で確認してください。
 
@@ -90,7 +90,7 @@ The main navigation provides direct access to Playback, Library, Collections, Hi
 The library now supports category filtering, title/category sorting, list/card views, and lazy YouTube thumbnail previews. The selected view lasts for the current page session; it is not yet persisted. Browser runtime verification is still required.
 
 
-## Foundation 20
+## Foundation 21
 - ライブラリ内で再生中の曲を強調表示
 - 複数曲選択、表示中の曲の一括選択・解除
 - 選択した複数曲をNEXT UPへまとめて追加

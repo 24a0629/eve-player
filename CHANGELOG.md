@@ -1,5 +1,12 @@
 # Changelog
 
+## Foundation 21
+- Added playlist-wide NEXT UP enqueue while preserving playlist order.
+- Added direct playlist playback: starts the first track and queues the remainder. Existing NEXT UP replacement requires confirmation.
+- Added queue item up/down controls with persisted order.
+- Added bulk queue operations and reorder tests.
+
+
 ## v5.00 Foundation 8
 - v4.26レガシーデータの詳細検査を追加
 - 移行前バックアップと明示的な移行ボタンを追加
