@@ -13,6 +13,7 @@ import {PlaybackManager} from "./playback/playback-manager.js";
 import {Catalog} from "./library/catalog.js";
 import {CollectionStore} from "./library/collection-store.js";
 import {renderTrackList,renderQueue} from "./ui/library-ui.js";
+import {applySectionLayout,renderSectionCustomizer,normalizeSectionLayout} from "./ui/layout-customizer.js";
 const state=createAppState(),events=new EventBus(),storage=new StorageService(),preferences=new PreferencesStore();
 const $=s=>document.querySelector(s);const status=$("#app-status"),libraryStatus=$("#library-status"),migrationStatus=$("#migration-status"),message=$("#player-message"),nowTitle=$("#now-title");
 const elapsed=$("#elapsed-time"),duration=$("#duration-time"),seek=$("#seek-slider"),volume=$("#volume-slider");
@@ -26,6 +27,10 @@ function applyTheme(name){const theme=THEMES[name]??THEMES.midnight;const root=d
 applyTheme(initialPreferences.appearance.theme);
 function applyLayout(name){const valid=["balanced","compact","visual"].includes(name)?name:"balanced";document.body.dataset.layout=valid;const select=$("#layout-select");if(select)select.value=valid;}
 applyLayout(initialPreferences.appearance.layout);
+let sectionLayout=applySectionLayout(document.querySelector(".shell"),initialPreferences.appearance.sections);
+const saveSectionLayout=value=>{sectionLayout=normalizeSectionLayout(value);applySectionLayout(document.querySelector(".shell"),sectionLayout);preferences.save({appearance:{sections:sectionLayout}});};
+renderSectionCustomizer($("#section-customizer"),sectionLayout,{onChange:saveSectionLayout});
+$("#reset-section-layout")?.addEventListener("click",()=>saveSectionLayout({visible:null,order:null}));
 volume.value=String(initialPreferences.playback.volume);
 playback.setVolume(initialPreferences.playback.volume);
 playback.setShuffle(initialPreferences.playback.shuffleEnabled);
