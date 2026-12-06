@@ -1,1 +1,9 @@
-{"name":"eve-player","version":"5.0.0-foundation7","private":true,"type":"module","scripts":{"test":"node --test tests/**/*.test.mjs"}}
+{
+  "name": "eve-player",
+  "version": "5.0.0-foundation8",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs tests/**/*.test.mjs"
+  }
+}

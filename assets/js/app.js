@@ -2,7 +2,7 @@ import {createAppState} from "./core/state.js";
 import {EventBus} from "./core/events.js";
 import {startApplication} from "./core/lifecycle.js";
 import {StorageService} from "./data/storage.js";
-import {inspectLegacyData,buildV5DataCandidate} from "./data/migration.js";
+import {inspectLegacyData,buildV5DataCandidate,applyMigration} from "./data/migration.js";
 import {validateV5Data} from "./data/validation.js";
 import {ProviderManager} from "./providers/provider-manager.js";
 import {YouTubeProvider} from "./providers/youtube.js";
@@ -21,7 +21,10 @@ let catalog=new Catalog();let visibleTracks=[];
 const queueRender=items=>{renderQueue($("#queue-list"),items,{onRemove:i=>playback.removeFromQueue(i),onPlay:(track,index)=>{playback.removeFromQueue(index);playback.playTrack(track);}});$("#queue-count").textContent=String(items.length);};events.on("queue:changed",queueRender);
 async function loadLibrary(){const response=await fetch("./data/songs.json");if(!response.ok)throw new Error(`songs.json: HTTP ${response.status}`);const data=await response.json();if(!Array.isArray(data))throw new Error("songs.json must contain an array");return data;}
 const migration=inspectLegacyData();state.migration.status=migration.hasLegacyData?"legacy-found":"no-legacy-data";state.migration.sourceVersion=migration.hasLegacyData?"v4.26":null;
-if(migration.hasLegacyData){try{const candidate=buildV5DataCandidate(migration);const errors=validateV5Data(candidate);if(errors.length)throw new Error(errors.join(", "));migrationStatus.textContent=`旧データを検出：${Object.keys(migration.found).length}項目。読み取り専用で確認済み。移行は未実行です。`;}catch(error){migrationStatus.textContent=`旧データの検証で問題を検出：${error.message} 元データは変更していません。`;}}else migrationStatus.textContent="旧バージョンの保存データは見つかりませんでした。";
+let migrationCandidate=null;const migrationButton=$("#migration-run");
+if(migration.hasLegacyData){try{migrationCandidate=buildV5DataCandidate(migration);const errors=validateV5Data(migrationCandidate);if(errors.length)throw new Error(errors.join(", "));migrationStatus.textContent=`旧データを検出：${Object.keys(migration.found).length}項目・${migration.trackCount??"曲数不明"}曲。検証成功。移行はまだ実行していません。`;migrationButton.hidden=false;}catch(error){migrationStatus.textContent=`旧データの検証で問題を検出：${error.message} 元データは変更していません。`;}}
+else migrationStatus.textContent="旧バージョンの保存データは見つかりませんでした。";
+migrationButton.addEventListener("click",()=>{if(!migrationCandidate)return;if(!confirm("v4.26のデータをv5.00へ移行します。移行前バックアップを作成し、旧データは削除しません。実行しますか？"))return;try{const result=applyMigration(migrationCandidate,{storage:globalThis.localStorage});migrationStatus.textContent=`移行が完了しました。バックアップ: ${result.backupKey}。旧データはそのまま残しています。ページを再読み込みしてください。`;migrationButton.hidden=true;}catch(error){migrationStatus.textContent=`移行を中止しました：${error.message}`;}});
 const ok=await startApplication({state,events,storage,loadLibrary});
 if(ok){catalog=new Catalog(state.library.tracks);playback.setCatalog(catalog.tracks);status.textContent="ライブラリと再生画面を初期化しました。YouTube再生に対応しています。";libraryStatus.textContent=`${catalog.count}曲`;visibleTracks=catalog.tracks;renderTrackList($("#track-list"),visibleTracks,{onAdd:track=>playback.enqueue(track),onPlay:track=>playback.playTrack(track)});queueRender(playback.queue);}
 else{status.textContent="初期化に失敗しました。";libraryStatus.textContent=state.errors.join(" / ");}
