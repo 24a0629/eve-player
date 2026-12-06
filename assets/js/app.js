@@ -1609,6 +1609,14 @@
   $("mini-next").addEventListener("click",playNextTrack);
   $("mini-prev").addEventListener("click",playPreviousTrack);
   $("mini-expand").addEventListener("click",openExpandedPlayer);
+  function setTheaterMode(enabled) {
+    document.body.classList.toggle("theater-mode", enabled);
+    $("theater-toggle").setAttribute("aria-pressed", enabled ? "true" : "false");
+    $("theater-toggle").textContent = enabled ? "▣　THEATER ON" : "▣　THEATER MODE";
+    if (enabled) { closeMenu(); closeExpandedPlayer(); }
+  }
+  $("theater-toggle").addEventListener("click", () => setTheaterMode(true));
+  $("theater-exit").addEventListener("click", () => setTheaterMode(false));
   $("expanded-close").addEventListener("click",closeExpandedPlayer);
   $("timeline-seek").addEventListener("input", event => {
     timelineSeeking = true;
@@ -1631,7 +1639,7 @@
   $("expanded-next").addEventListener("click",playNextTrack);
   $("expanded-play-pause").addEventListener("click",togglePlayback);
   $("expanded-favorite").addEventListener("click",()=>{if(!currentId)return;toggleFavorite(currentId);$("expanded-favorite").textContent=favorites.has(currentId)?"♥":"♡";});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape" && $("expanded-player").classList.contains("open"))closeExpandedPlayer();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape" && document.body.classList.contains("theater-mode")){setTheaterMode(false);return;} if(event.key==="Escape" && $("expanded-player").classList.contains("open"))closeExpandedPlayer();});
   $("mini-open-player").addEventListener("click",()=>showScreen("player"));
   $("mini-open-player").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showScreen("player");}});
   $("queue-clear").addEventListener("click",()=>{playQueue=[];saveQueue();renderQueue();showToast("キューを空にしました");});

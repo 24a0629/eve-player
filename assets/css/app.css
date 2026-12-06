@@ -504,3 +504,20 @@ body.has-mini-player .app-shell{padding-bottom:100px}
 
 /* v4.23 playback timeline */
 .playback-timeline{margin:8px 0 4px;padding:0 2px}.timeline-times{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums;margin-bottom:5px}.playback-timeline input[type="range"]{display:block;width:100%;height:5px;margin:0;accent-color:var(--accent);cursor:pointer}.playback-timeline input[type="range"]:disabled{opacity:.35;cursor:not-allowed}.timeline-note{text-align:center;color:var(--muted);font-size:9px;margin-top:7px;min-height:13px}
+
+
+/* v4.24 THEATER MODE */
+.player-heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.theater-toggle{white-space:nowrap}
+.theater-exit{display:none}
+body.theater-mode{overflow:hidden;background:#020309}
+body.theater-mode .app-shell{width:100%;max-width:none;padding:0;margin:0}
+body.theater-mode .topbar,body.theater-mode .player-heading,body.theater-mode .player-grid>.side-column,body.theater-mode .now-top,body.theater-mode .now-title,body.theater-mode .now-category,body.theater-mode .controls,body.theater-mode .player-message,body.theater-mode .playback-settings{display:none!important}
+body.theater-mode .player-screen,body.theater-mode #player-screen{display:block!important}
+body.theater-mode .player-layout{padding:0}
+body.theater-mode .player-grid{display:block}
+body.theater-mode .now-panel{position:static;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none}
+body.theater-mode .video-frame{position:fixed;z-index:1001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw, calc(92vh * 16 / 9));aspect-ratio:16/9;margin:0;border:1px solid rgba(var(--accent-rgb),.28);border-radius:12px;box-shadow:0 0 70px rgba(var(--accent-rgb),.14),0 24px 90px rgba(0,0,0,.65)}
+body.theater-mode .theater-exit{display:block;position:fixed;z-index:1002;top:20px;right:22px;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:10px 15px;background:rgba(12,15,26,.82);color:var(--text);font-size:10px;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(12px)}
+body.theater-mode .theater-exit:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.14)}
+@media(max-width:560px){body.theater-mode .video-frame{width:100vw;border-radius:0;border-left:0;border-right:0}body.theater-mode .theater-exit{top:12px;right:12px;padding:8px 12px}}

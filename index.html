@@ -60,7 +60,7 @@
       <div class="player-layout">
         <div class="player-heading">
           <div><p class="eyebrow">NOW PLAYING</p><div class="now-title" id="now-title">曲を選択してください</div><div class="now-category" id="now-category">—</div></div>
-          <button class="back-btn" id="back-button">← HOME</button>
+          <div class="player-heading-actions"><button class="subtle-btn theater-toggle" id="theater-toggle" type="button" aria-pressed="false">▣　THEATER MODE</button><button class="back-btn" id="back-button">← HOME</button></div>
         </div>
         <div class="player-grid">
           <section class="panel now-panel">
@@ -307,6 +307,7 @@
   </div>
   <div class="mini-controls"><button class="mini-btn" id="mini-prev" type="button" aria-label="前の曲">↶</button><button class="mini-btn" id="mini-next" type="button" aria-label="次の曲">↠</button><button class="mini-btn primary" id="mini-play-pause" type="button" aria-label="再生または一時停止">Ⅱ</button><button class="mini-expand" id="mini-expand" type="button" aria-label="拡大プレイヤーを開く">⤢</button></div>
 </div>
+<button class="theater-exit" id="theater-exit" type="button" aria-label="シアターモードを終了">×　EXIT THEATER</button>
 <div class="expanded-player" id="expanded-player" aria-hidden="true"><section class="expanded-card" role="dialog" aria-modal="true" aria-label="拡大プレイヤー"><div class="expanded-top"><span>EVE PLAYER · NOW PLAYING</span><button class="expanded-close" id="expanded-close" type="button" aria-label="閉じる">×</button></div><div class="expanded-art"><img id="expanded-art-image" alt="楽曲サムネイル"><div class="expanded-art-mark" id="expanded-art-mark">♫</div></div><div class="expanded-track"><div class="expanded-track-copy"><div class="expanded-title" id="expanded-title">曲を選択してください</div><div class="expanded-sub" id="expanded-sub">EVE PLAYER</div></div><button class="expanded-fav" id="expanded-favorite" type="button" aria-label="お気に入り">♡</button></div><div class="playback-timeline" id="playback-timeline"><div class="timeline-times"><span id="timeline-current">0:00</span><span id="timeline-duration">0:00</span></div><input id="timeline-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置" disabled><div class="timeline-note" id="timeline-note">YouTube再生時にシークできます</div></div><div class="expanded-controls"><button id="expanded-prev" type="button" aria-label="前の曲">↶</button><button class="expanded-main" id="expanded-play-pause" type="button" aria-label="再生または一時停止">Ⅱ</button><button id="expanded-next" type="button" aria-label="次の曲">↠</button></div><p class="expanded-hint">再生は埋め込み元サービスの仕様に従います。ブラウザを完全に終了した後の再生は保証されません。</p></section></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
