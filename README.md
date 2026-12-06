@@ -1,38 +1,32 @@
-# EVE PLAYER v5.00 — Foundation 2
+# EVE PLAYER v5.00 — Foundation 4
 
-This build adds an explicit, conservative v4.26 data-import step. It is still a foundation build, not a complete music player.
+Foundation 4 adds the first usable library and NEXT UP interface on top of the v5 modular foundation.
 
 ## Included
-- ES module app structure
-- Centralized storage service
-- v4.26 legacy key inspection and validation
-- Explicit user-triggered import into a versioned v5 envelope
-- Original v4.26 localStorage keys are never overwritten or deleted
-- Existing 279-track `songs.json`
-- YouTube and NicoNico provider placeholders (playback is not implemented)
+- 279-track JSON library (source data retained from v4.26)
+- Search by title, category, or track ID
+- Add tracks to NEXT UP, remove individual entries, and clear the queue
+- Responsive dark UI
+- Catalog and queue unit tests
+- Read-only legacy-data detection remains in place
 
-## Data safety
-The app first inspects legacy data without modifying it. Import is only possible when the detected data passes the current validation checks. The user must confirm the import. Existing v5 data requires a separate overwrite confirmation. Imported data is stored as one JSON envelope in `eve_player_v5_user_data`; legacy keys remain untouched.
+## Not yet included
+- Actual YouTube or NicoNico playback; both provider adapters are still explicit placeholders
+- Full playback-engine integration, shuffle/repeat UI, playlists, and complete v4.26 data migration
+- Browser runtime verification
 
-This is a conservative preservation import, not yet a full semantic conversion of every v4.26 data structure into normalized v5 domain models. That conversion will be implemented only after each legacy field schema is verified.
+## Run locally
+Serve this folder through a local HTTP server (ES modules and fetch require HTTP); do not open `index.html` as a `file://` URL.
 
-## Run
-Serve the folder over HTTP(S); do not open `index.html` with `file://`. Browser runtime tests are still required.
+```bash
+python -m http.server 8000
+```
+Then open `http://localhost:8000`.
 
-## Not implemented
-- YouTube / NicoNico playback
-- Full queue and shuffle engine
-- Full normalized v5 data model
-- Automated backup export / restore
-- Full browser and mobile runtime validation
+Run unit tests with Node.js:
 
-Do not replace the deployed v4.26 site with this build.
+```bash
+node --test tests/*.test.mjs tests/library/*.test.mjs
+```
 
-
-## Foundation 3 — Provider / Playback core
-- Added a common provider contract and provider capability declarations.
-- Added a YouTube IFrame API adapter (requires browser/API runtime verification).
-- Added an isolated NicoNico iframe adapter; command/message compatibility remains provisional and must be tested against live embeds.
-- Added deterministic playback selection, manual queue priority, repeat modes, shuffle-cycle handling, and bounded error-skip attempts.
-- Run unit tests with `npm test` (Node.js required).
-- This build is still an engine foundation, not a finished player UI.
+Do not overwrite the live v4.26 deployment with this foundation build.

@@ -1,28 +1,22 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b16">
-  <title>EVE PLAYER v5.00 — Foundation</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/eve-icon.svg" type="image/svg+xml">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16"><title>EVE PLAYER v5.00</title>
+  <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/eve-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/css/base.css">
 </head>
 <body>
   <main class="shell">
-    <p class="eyebrow">YOUR MUSIC. YOUR UNIVERSE.</p>
-    <h1>EVE PLAYER <span>v5.00</span></h1>
-    <p id="app-status" role="status">初期化しています…</p>
-    <section class="panel">
-      <h2>Foundation 3 — Playback core</h2>
-      <p>これは新しい内部構造の土台です。旧版の全機能を移植した完成版ではありません。</p>
-      <p id="library-status">楽曲データを確認しています…</p>
-      <p id="migration-status">旧データの確認をしています…</p>
-      <button id="migration-button" type="button" hidden>v4.26のデータをv5.00へ取り込む</button>
-      <p class="note">取り込みは明示的な操作が必要です。元のv4.26データは削除しません。</p>
-    </section>
+    <header class="topbar"><div><p class="eyebrow">YOUR MUSIC. YOUR UNIVERSE.</p><h1>EVE PLAYER <span>v5.00</span></h1></div><span class="build-tag">FOUNDATION 4</span></header>
+    <p id="app-status" class="status" role="status">初期化しています…</p>
+    <section class="player-panel panel"><div class="now-playing"><span class="orb" aria-hidden="true">✦</span><div><p class="eyebrow">NOW PLAYING</p><h2>まだ再生していません</h2><p id="player-message">曲をキューに追加できます。動画再生機能は次工程で接続します。</p></div></div><button id="play-selected" class="primary-button" type="button">再生機能の状態を確認</button></section>
+    <div class="columns">
+      <section class="panel"><div class="section-heading"><div><p class="eyebrow">YOUR LIBRARY</p><h2>楽曲ライブラリ</h2></div><span id="library-status" class="count">読み込み中</span></div><label class="search-label" for="search-input">曲を検索</label><input id="search-input" class="search-input" type="search" placeholder="曲名・カテゴリ・IDで検索"><div id="track-list" class="track-list"><p class="empty">楽曲を読み込んでいます…</p></div></section>
+      <section class="panel"><div class="section-heading"><div><p class="eyebrow">UP NEXT</p><h2>NEXT UP</h2></div><span id="queue-count" class="count">0</span></div><div id="queue-list" class="queue-list"><p class="empty">キューは空です。</p></div><button id="clear-queue" class="secondary-button" type="button">キューをすべて削除</button></section>
+    </div>
+    <section class="panel migration-panel"><h2>データ移行ステータス</h2><p id="migration-status">旧データを確認しています…</p></section>
+    <footer>Foundation 4 · ライブラリUI / キュー操作の基礎 · 動画再生は未接続</footer>
   </main>
   <script type="module" src="./assets/js/app.js"></script>
-</body>
-</html>
+</body></html>

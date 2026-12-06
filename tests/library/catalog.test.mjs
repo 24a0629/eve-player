@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {Catalog} from '../../assets/js/library/catalog.js';import {QueueStore} from '../../assets/js/library/queue-store.js';
+test('catalog search and lookup',()=>{const c=new Catalog([{id:'a',title:'Eve Song',category:'MV'},{id:'b',title:'別の曲',category:'歌ってみた'}]);assert.equal(c.count,2);assert.equal(c.search('eve').length,1);assert.equal(c.get('b').title,'別の曲');assert.equal(c.get('x'),null);});
+test('queue add, move, remove and clear',()=>{const q=new QueueStore();q.add({id:'a'});q.add({id:'b'});assert.equal(q.move(0,1),true);assert.deepEqual(q.items.map(x=>x.id),['b','a']);assert.equal(q.remove(0),true);assert.equal(q.items[0].id,'a');q.clear();assert.equal(q.items.length,0);});
