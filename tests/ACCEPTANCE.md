@@ -1,11 +1,11 @@
-# Foundation 4 acceptance checks
-
-- [x] Library data loads from `data/songs.json`.
-- [x] Search filters by title, category, and ID.
-- [x] A track can be added to NEXT UP.
-- [x] A queued track can be removed.
-- [x] NEXT UP can be cleared.
-- [x] Empty search and queue states are displayed.
-- [ ] Browser runtime on desktop and mobile.
-- [ ] Actual YouTube and NicoNico playback (provider adapters remain placeholders).
-- [ ] v4.26 data migration in a real browser profile.
+# Foundation 5 acceptance checklist
+- [ ] App loads over HTTP and displays all 279 tracks.
+- [ ] Search filters tracks.
+- [ ] Play action initializes YouTube IFrame API and loads a playable public video.
+- [ ] Pause/resume/stop controls work.
+- [ ] NEXT UP add/remove/clear works.
+- [ ] Queue item play removes it and plays it.
+- [ ] Ended event advances to queue/next catalog item.
+- [ ] Embed-disabled, private, deleted, age-restricted videos show understandable errors.
+- [ ] NicoNico remains clearly marked unavailable until verified.
+- [ ] Test on desktop and mobile.

@@ -1,32 +1,27 @@
-# EVE PLAYER v5.00 — Foundation 4
+# EVE PLAYER v5.00 — Foundation 5
 
-Foundation 4 adds the first usable library and NEXT UP interface on top of the v5 modular foundation.
+Foundation 5 connects the library UI and playback manager to the YouTube IFrame Player API.
 
-## Included
-- 279-track JSON library (source data retained from v4.26)
-- Search by title, category, or track ID
-- Add tracks to NEXT UP, remove individual entries, and clear the queue
-- Responsive dark UI
-- Catalog and queue unit tests
-- Read-only legacy-data detection remains in place
+## Implemented
+- 279-track catalog retained from v4.26
+- Search, play-now, queue add/remove/clear
+- YouTube IFrame API adapter with state/error callbacks
+- Play/pause, next, stop controls
+- End-of-track queue/next handling
+- Responsive player area
 
-## Not yet included
-- Actual YouTube or NicoNico playback; both provider adapters are still explicit placeholders
-- Full playback-engine integration, shuffle/repeat UI, playlists, and complete v4.26 data migration
-- Browser runtime verification
+## Not implemented / not verified
+- NicoNico playback: adapter intentionally reports unsupported pending current real-device protocol verification
+- Complete v4.26 data migration
+- Shuffle/repeat UI and full policy integration
+- Browser autoplay and embed permission behavior across all videos
+- Browser runtime verification in this build environment
 
 ## Run locally
-Serve this folder through a local HTTP server (ES modules and fetch require HTTP); do not open `index.html` as a `file://` URL.
-
+Serve over HTTP, not file://:
 ```bash
 python -m http.server 8000
 ```
-Then open `http://localhost:8000`.
+Open http://localhost:8000. Internet access is required for YouTube IFrame API.
 
-Run unit tests with Node.js:
-
-```bash
-node --test tests/*.test.mjs tests/library/*.test.mjs
-```
-
-Do not overwrite the live v4.26 deployment with this foundation build.
+Do not replace the live v4.26 deployment.

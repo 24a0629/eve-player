@@ -1,6 +1,6 @@
 import {ProviderBase} from "./provider-base.js";
-// Adapter placeholder: iframe/postMessage behavior requires browser runtime verification.
+// NicoNico embed control protocol is not treated as stable until verified against current player behavior.
 export class NicoNicoProvider extends ProviderBase {
   constructor(){super("niconico");}
-  async initialize(){throw new Error("NicoNico adapter is not implemented in this foundation build.");}
+  async initialize(){throw new Error("ニコニコ動画の操作仕様は実機検証待ちです。現段階では再生できません。");}
 }

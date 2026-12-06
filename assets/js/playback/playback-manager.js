@@ -1,7 +1,15 @@
 export class PlaybackManager {
-  constructor({providers,events}){this.providers=providers;this.events=events;this.queue=[];this.current=null;this.repeatMode="off";this.shuffleEnabled=false;}
-  enqueue(track){this.queue.push(track);this.events?.emit("queue:changed",[...this.queue]);}
-  removeFromQueue(index){if(index<0||index>=this.queue.length)return false;this.queue.splice(index,1);this.events?.emit("queue:changed",[...this.queue]);return true;}
-  // Manual queue takes priority. Mode selection and repeat policy are injected in a later phase.
-  selectNext({selectByMode}={}){if(this.queue.length)return this.queue.shift();if(typeof selectByMode==="function")return selectByMode();return null;}
+  constructor({providers,events,onTrackChange=()=>{}}){this.providers=providers;this.events=events;this.onTrackChange=onTrackChange;this.queue=[];this.current=null;this.currentProvider=null;this.repeatMode="off";this.shuffleEnabled=false;this.catalog=[];this.playedIds=new Set();this.busy=false;}
+  setCatalog(tracks){this.catalog=[...tracks];}
+  enqueue(track){if(!track?.id)return false;this.queue.push(track);this.#emitQueue();return true;}
+  removeFromQueue(index){if(!Number.isInteger(index)||index<0||index>=this.queue.length)return false;this.queue.splice(index,1);this.#emitQueue();return true;}
+  clearQueue(){this.queue=[];this.#emitQueue();}
+  #emitQueue(){this.events?.emit("queue:changed",[...this.queue]);}
+  #providerFor(track){return /^[\w-]{11}$/.test(String(track?.id??""))?"youtube":"niconico";}
+  async playTrack(track){if(!track||this.busy)return false;this.busy=true;try{const providerName=this.#providerFor(track);const provider=this.providers.get(providerName);await provider.initialize();await provider.loadTrack(track);this.current=track;this.currentProvider=provider;this.playedIds.add(String(track.id));this.onTrackChange(track);this.events?.emit("playback:track",track);this.events?.emit("playback:status",{status:"playing",track,provider:providerName});return true;}catch(error){this.events?.emit("playback:error",{track,error});return false;}finally{this.busy=false;}}
+  async playNext(){if(this.busy)return false;let next=this.queue.shift();if(next){this.#emitQueue();return this.playTrack(next);}if(this.repeatMode==="one"&&this.current)return this.playTrack(this.current);const pool=this.catalog.filter(t=>String(t.id)!==String(this.current?.id));if(!pool.length){if(this.repeatMode==="all"&&this.catalog.length)return this.playTrack(this.catalog[0]);this.events?.emit("playback:status",{status:"ended"});return false;}let candidate;if(this.shuffleEnabled){const available=pool.filter(t=>!this.playedIds.has(String(t.id)));if(!available.length){this.playedIds.clear();candidate=pool[Math.floor(Math.random()*pool.length)];}else candidate=available[Math.floor(Math.random()*available.length)];}else{const index=this.catalog.findIndex(t=>String(t.id)===String(this.current?.id));candidate=this.catalog[(index+1)%this.catalog.length];}return this.playTrack(candidate);}
+  async togglePlayPause(){if(!this.currentProvider){return this.playNext();}const p=this.currentProvider;try{const state=p.player?.getPlayerState?.();if(state===1){await p.pause();this.events?.emit("playback:status",{status:"paused",track:this.current});}else await p.play();return true;}catch(error){this.events?.emit("playback:error",{track:this.current,error});return false;}}
+  async stop(){await this.currentProvider?.stop();this.events?.emit("playback:status",{status:"stopped",track:this.current});}
+  setRepeatMode(mode){if(!["off","all","one"].includes(mode))throw new Error("Invalid repeat mode");this.repeatMode=mode;}
+  setShuffle(enabled){this.shuffleEnabled=!!enabled;if(!enabled)this.playedIds.clear();}
 }
