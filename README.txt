@@ -1,6 +1,6 @@
-EVE PLAYER v4.21
+EVE PLAYER v4.22
 
-【v4.21 SMART PLAYLIST EDITOR】
+【v4.22 SMART PLAYLIST EDITOR】
 - 作成済みスマートプレイリストの名前・条件・AND/ORを編集できます。
 - 編集フォームに現在の設定を読み込み、保存前に一致曲数をプレビューします。
 - 編集キャンセルで既存ルールは変更されません。
@@ -166,3 +166,6 @@ SMART PLAYLISTS (v4.19)
 - Favorites: お気に入り曲
 - Not Recently Played: 最終再生日時が古い曲・未再生曲
 各リストは開くたびに現在のライブラリ・再生統計・お気に入りから自動生成されます。
+
+
+v4.22: Custom smart playlist organization: manual drag sorting, name/creation sorting, pinning, and duplication. Organization metadata is included in the existing smartRules JSON backup.

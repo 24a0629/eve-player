@@ -12,7 +12,7 @@
     playback: "eve_player_v3_playback",
     notes: "eve_player_v4_track_notes",
     stats: "eve_player_v415_listening_stats",
-    dailyPick: "eve_player_v416_daily_pick", radio: "eve_player_v418_radio", smartRules: "eve_player_v420_smart_rules"
+    dailyPick: "eve_player_v416_daily_pick", radio: "eve_player_v418_radio", smartRules: "eve_player_v420_smart_rules", smartSort: "eve_player_v422_smart_sort"
   };
   const $ = id => document.getElementById(id);
   let songs = [];
@@ -519,18 +519,49 @@
     if (!items.length) { showToast("この条件に合う曲はありません"); return; }
     randomPool = items; randomScopeKey = `smart-custom:${id}`; randomCycle = {scopeKey:"",order:[],played:[]}; playRandom();
   }
+  let smartSortMode = safeRead(STORAGE.smartSort, "manual");
+  let draggedSmartRuleId = null;
+  function saveSmartSortMode() { try { localStorage.setItem(STORAGE.smartSort, smartSortMode); } catch {} }
+  function getOrderedCustomSmartRules() {
+    const list = [...customSmartRules];
+    list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned));
+    if (smartSortMode === "name") list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || a.name.localeCompare(b.name,"ja"));
+    else if (smartSortMode === "created-new") list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (b.createdAt||0)-(a.createdAt||0));
+    else if (smartSortMode === "created-old") list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (a.createdAt||0)-(b.createdAt||0));
+    else list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (a.order??0)-(b.order??0));
+    return list;
+  }
+  function moveSmartRule(dragId, targetId) {
+    if (!dragId || !targetId || dragId === targetId || smartSortMode !== "manual") return;
+    const ordered = getOrderedCustomSmartRules();
+    const from = ordered.findIndex(x=>x.id===dragId), to = ordered.findIndex(x=>x.id===targetId);
+    if (from<0 || to<0) return;
+    const [item]=ordered.splice(from,1); ordered.splice(to,0,item);
+    ordered.forEach((rule,index)=>rule.order=index);
+    saveCustomSmartRules(); renderCustomSmartPlaylists();
+  }
   function renderCustomSmartPlaylists() {
     const root = $("custom-smart-playlists"); if (!root) return;
     root.replaceChildren();
+    const sort = $("smart-playlist-sort"); if(sort) sort.value=smartSortMode;
     if (!customSmartRules.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="作成したスマートプレイリストはここに表示されます。"; root.append(empty); return; }
-    customSmartRules.forEach(rule => {
+    getOrderedCustomSmartRules().forEach(rule => {
       const items=getCustomSmartItems(rule), card=document.createElement("article"); card.className="custom-smart-card";
+      card.draggable = smartSortMode === "manual";
+      card.dataset.smartRuleId = rule.id;
+      card.addEventListener("dragstart", event=>{draggedSmartRuleId=rule.id;card.classList.add("is-dragging");event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",rule.id);});
+      card.addEventListener("dragend",()=>{draggedSmartRuleId=null;card.classList.remove("is-dragging");root.querySelectorAll(".drag-over").forEach(el=>el.classList.remove("drag-over"));});
+      card.addEventListener("dragover",event=>{if(smartSortMode!=="manual")return;event.preventDefault();card.classList.add("drag-over");});
+      card.addEventListener("dragleave",()=>card.classList.remove("drag-over"));
+      card.addEventListener("drop",event=>{event.preventDefault();card.classList.remove("drag-over");moveSmartRule(draggedSmartRuleId||event.dataTransfer.getData("text/plain"),rule.id);});
       const info=document.createElement("div"), title=document.createElement("strong"), desc=document.createElement("small"), actions=document.createElement("div");
       title.textContent=rule.name; desc.textContent=`${items.length} TRACKS · ${rule.logic==="any"?"いずれか一致":"すべて一致"}`; info.append(title,desc);
       const play=document.createElement("button"); play.type="button"; play.className="primary-btn"; play.textContent="▶ シャッフル"; play.disabled=!items.length; play.addEventListener("click",()=>playCustomSmartPlaylist(rule.id));
       const edit=document.createElement("button"); edit.type="button"; edit.className="queue-clear"; edit.textContent="編集"; edit.addEventListener("click",()=>beginEditSmartRule(rule.id));
+      const pin=document.createElement("button"); pin.type="button"; pin.className="queue-clear"; pin.textContent=rule.pinned?"★ 固定中":"☆ 固定"; pin.setAttribute("aria-pressed",String(!!rule.pinned)); pin.addEventListener("click",()=>{rule.pinned=!rule.pinned;saveCustomSmartRules();renderCustomSmartPlaylists();});
+      const duplicate=document.createElement("button"); duplicate.type="button"; duplicate.className="queue-clear"; duplicate.textContent="複製"; duplicate.addEventListener("click",()=>{const copy={...rule,id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:`${rule.name} COPY`.slice(0,40),conditions:rule.conditions.map(c=>({...c})),pinned:false,createdAt:Date.now(),order:customSmartRules.length};customSmartRules.push(copy);saveCustomSmartRules();renderCustomSmartPlaylists();showToast("スマートプレイリストを複製しました");});
       const remove=document.createElement("button"); remove.type="button"; remove.className="queue-clear"; remove.textContent="削除"; remove.addEventListener("click",()=>{if(!confirm(`「${rule.name}」を削除しますか？`))return;customSmartRules=customSmartRules.filter(x=>x.id!==rule.id);if(editingSmartRuleId===rule.id)resetSmartRuleForm();saveCustomSmartRules();renderCustomSmartPlaylists();});
-      actions.className="custom-smart-actions"; actions.append(play,edit,remove); card.append(info,actions); root.append(card);
+      actions.className="custom-smart-actions"; actions.append(play,edit,pin,duplicate,remove); card.append(info,actions); root.append(card);
     });
   }
   function setSmartConditionForm(index, condition) {
@@ -580,7 +611,7 @@
       if(!target){resetSmartRuleForm();return;}
       Object.assign(target,rule); saveCustomSmartRules(); resetSmartRuleForm(); renderCustomSmartPlaylists(); showToast("スマートプレイリストを更新しました");
     } else {
-      customSmartRules.push({id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,...rule});
+      customSmartRules.push({id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,...rule,createdAt:Date.now(),order:Math.max(-1,...customSmartRules.map(x=>Number.isFinite(x.order)?x.order:-1))+1,pinned:false});
       saveCustomSmartRules(); resetSmartRuleForm(); renderCustomSmartPlaylists(); showToast("スマートプレイリストを作成しました");
     }
   }
@@ -839,6 +870,8 @@
       const load=document.createElement("button"); load.type="button"; load.textContent="読み込む"; load.addEventListener("click",()=>loadSavedQueue(saved.id));
       const rename=document.createElement("button"); rename.type="button"; rename.textContent="名前変更"; rename.addEventListener("click",()=>renameSavedQueue(saved.id));
       const update=document.createElement("button"); update.type="button"; update.textContent="内容更新"; update.addEventListener("click",()=>updateSavedQueue(saved.id));
+      const pin=document.createElement("button"); pin.type="button"; pin.className="queue-clear"; pin.textContent=rule.pinned?"★ 固定中":"☆ 固定"; pin.setAttribute("aria-pressed",String(!!rule.pinned)); pin.addEventListener("click",()=>{rule.pinned=!rule.pinned;saveCustomSmartRules();renderCustomSmartPlaylists();});
+      const duplicate=document.createElement("button"); duplicate.type="button"; duplicate.className="queue-clear"; duplicate.textContent="複製"; duplicate.addEventListener("click",()=>{const copy={...rule,id:`smart-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:`${rule.name} COPY`.slice(0,40),conditions:rule.conditions.map(c=>({...c})),pinned:false,createdAt:Date.now(),order:customSmartRules.length};customSmartRules.push(copy);saveCustomSmartRules();renderCustomSmartPlaylists();showToast("スマートプレイリストを複製しました");});
       const remove=document.createElement("button"); remove.type="button"; remove.className="delete"; remove.textContent="削除"; remove.addEventListener("click",()=>deleteSavedQueue(saved.id));
       row.append(copy,load,rename,update,remove); root.append(row);
       attachCardGestures(row, root, (from,to)=>{ if(from===to)return; const [item]=savedQueues.splice(from,1); savedQueues.splice(to,0,item); saveSavedQueues(); renderSavedQueues(); }, ()=>{ savedQueues.splice(index,1); saveSavedQueues(); renderSavedQueues(); showToast("保存キューを削除しました"); });
@@ -1570,6 +1603,7 @@
   $("track-note-save").addEventListener("click",saveTrackNote);
   $("track-note-delete").addEventListener("click",deleteTrackNote);
   $("smart-builder-form").addEventListener("submit",createCustomSmartPlaylist);
+  $("smart-playlist-sort")?.addEventListener("change",event=>{smartSortMode=event.target.value;saveSmartSortMode();renderCustomSmartPlaylists();});
   $("smart-rule-cancel").addEventListener("click",resetSmartRuleForm);
   ["smart-rule-name","smart-rule-logic","smart-rule-field-1","smart-rule-op-1","smart-rule-value-1","smart-rule-field-2","smart-rule-op-2","smart-rule-value-2"].forEach(id=>$(id).addEventListener("input",updateSmartRulePreview));
   ["smart-rule-logic","smart-rule-field-1","smart-rule-op-1","smart-rule-field-2","smart-rule-op-2"].forEach(id=>$(id).addEventListener("change",updateSmartRulePreview));
@@ -1751,7 +1785,7 @@
     if (!Array.isArray(history)) history = [];
     const savedFavorites = safeRead(STORAGE.favorites, []);
     favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites.filter(id => typeof id === "string") : []);
-    const savedSmartRules=safeRead(STORAGE.smartRules,[]); customSmartRules=Array.isArray(savedSmartRules)?savedSmartRules.filter(r=>r&&typeof r.id==="string"&&typeof r.name==="string"&&["all","any"].includes(r.logic)&&Array.isArray(r.conditions)&&r.conditions.length>0&&r.conditions.length<=2):[];
+    const savedSmartRules=safeRead(STORAGE.smartRules,[]); customSmartRules=Array.isArray(savedSmartRules)?savedSmartRules.filter(r=>r&&typeof r.id==="string"&&typeof r.name==="string"&&["all","any"].includes(r.logic)&&Array.isArray(r.conditions)&&r.conditions.length>0&&r.conditions.length<=2).map((r,i)=>({...r,order:Number.isFinite(r.order)?r.order:i,createdAt:r.createdAt||0,pinned:!!r.pinned})):[];
     const savedRadio=safeRead(STORAGE.radio,null);if(savedRadio&&typeof savedRadio==="object"&&["all","energy","chill","dream","intense","favorites"].includes(savedRadio.mood)&&Array.isArray(savedRadio.order)&&Array.isArray(savedRadio.played))radioState={active:!!savedRadio.active,mood:savedRadio.mood,seedId:typeof savedRadio.seedId==="string"?savedRadio.seedId:null,order:savedRadio.order.filter(id=>typeof id==="string"),played:savedRadio.played.filter(id=>typeof id==="string")};
     const savedQueue = safeRead(STORAGE.queue, []);
     playQueue = Array.isArray(savedQueue) ? savedQueue.filter(item=>item && typeof item.id === "string" && typeof item.title === "string") : [];
