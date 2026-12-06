@@ -1,6 +1,6 @@
-EVE PLAYER v4.22
+EVE PLAYER v4.23
 
-【v4.22 SMART PLAYLIST EDITOR】
+【v4.23 SMART PLAYLIST EDITOR】
 - 作成済みスマートプレイリストの名前・条件・AND/ORを編集できます。
 - 編集フォームに現在の設定を読み込み、保存前に一致曲数をプレビューします。
 - 編集キャンセルで既存ルールは変更されません。
@@ -168,4 +168,7 @@ SMART PLAYLISTS (v4.19)
 各リストは開くたびに現在のライブラリ・再生統計・お気に入りから自動生成されます。
 
 
-v4.22: Custom smart playlist organization: manual drag sorting, name/creation sorting, pinning, and duplication. Organization metadata is included in the existing smartRules JSON backup.
+v4.23: Custom smart playlist organization: manual drag sorting, name/creation sorting, pinning, and duplication. Organization metadata is included in the existing smartRules JSON backup.
+
+
+v4.23: Expanded player now includes a YouTube playback timeline with elapsed/total time and seeking. NicoNico timeline is informational/disabled because reliable seek control is not available through this embed integration.

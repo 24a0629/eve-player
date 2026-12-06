@@ -193,6 +193,42 @@
     if (previous) playTrack(previous.id, previous.title, true);
     else showToast("前の曲はありません");
   }
+  let timelineTimer = null;
+  let timelineSeeking = false;
+  function formatPlaybackTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const value = Math.floor(seconds);
+    const hours = Math.floor(value / 3600);
+    const minutes = Math.floor((value % 3600) / 60);
+    const secs = value % 60;
+    return hours ? `${hours}:${String(minutes).padStart(2,"0")}:${String(secs).padStart(2,"0")}` : `${minutes}:${String(secs).padStart(2,"0")}`;
+  }
+  function updatePlaybackTimeline() {
+    const slider = $("timeline-seek");
+    if (!slider) return;
+    const supported = activePlatform === "youtube" && !!player && apiReady;
+    slider.disabled = !supported;
+    $("timeline-note").textContent = supported ? "バーを動かして再生位置を変更" : (activePlatform === "niconico" ? "ニコニコ動画ではシーク操作に対応していません" : "YouTube再生時にシークできます");
+    if (!supported) {
+      if (!timelineSeeking) slider.value = "0";
+      $("timeline-current").textContent = "0:00";
+      $("timeline-duration").textContent = "0:00";
+      return;
+    }
+    try {
+      const duration = player.getDuration();
+      const current = player.getCurrentTime();
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      $("timeline-current").textContent = formatPlaybackTime(current);
+      $("timeline-duration").textContent = formatPlaybackTime(duration);
+      if (!timelineSeeking) slider.value = String(Math.round(Math.max(0,Math.min(1,current/duration))*1000));
+    } catch {}
+  }
+  function startPlaybackTimeline() {
+    if (timelineTimer !== null) clearInterval(timelineTimer);
+    timelineTimer = setInterval(updatePlaybackTimeline, 500);
+    updatePlaybackTimeline();
+  }
   function openExpandedPlayer() {
     if (!currentId) { showToast("先に曲を再生してください"); return; }
     const track = songs.find(item => item.id === currentId) || history.find(item => item.id === currentId);
@@ -211,6 +247,7 @@
     $("expanded-favorite").textContent = favorites.has(currentId) ? "♥" : "♡";
     $("expanded-player").classList.add("open");
     $("expanded-player").setAttribute("aria-hidden", "false");
+    updatePlaybackTimeline();
   }
   function closeExpandedPlayer() {
     $("expanded-player").classList.remove("open");
@@ -1310,6 +1347,8 @@
     renderNextUp();
     try { localStorage.setItem(STORAGE.playback, JSON.stringify({id, title:currentTitle, platform, savedAt:new Date().toISOString()})); } catch {}
     activePlatform = platform;
+    timelineSeeking = false;
+    updatePlaybackTimeline();
     const token = ++playbackToken;
     $("now-title").textContent = currentTitle;
     $("now-category").textContent = track.category || (platform === "niconico" ? "ニコニコ動画" : "YouTube");
@@ -1571,6 +1610,22 @@
   $("mini-prev").addEventListener("click",playPreviousTrack);
   $("mini-expand").addEventListener("click",openExpandedPlayer);
   $("expanded-close").addEventListener("click",closeExpandedPlayer);
+  $("timeline-seek").addEventListener("input", event => {
+    timelineSeeking = true;
+    if (activePlatform === "youtube" && player && apiReady) {
+      try {
+        const duration = player.getDuration();
+        if (duration > 0) $("timeline-current").textContent = formatPlaybackTime(duration * Number(event.target.value) / 1000);
+      } catch {}
+    }
+  });
+  $("timeline-seek").addEventListener("change", event => {
+    if (activePlatform === "youtube" && player && apiReady) {
+      try { const duration = player.getDuration(); if (duration > 0) player.seekTo(duration * Number(event.target.value) / 1000, true); } catch {}
+    }
+    timelineSeeking = false;
+    updatePlaybackTimeline();
+  });
   $("expanded-player").addEventListener("click",event=>{if(event.target.id==="expanded-player")closeExpandedPlayer();});
   $("expanded-prev").addEventListener("click",playPreviousTrack);
   $("expanded-next").addEventListener("click",playNextTrack);
@@ -1818,5 +1873,6 @@
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   }
+  startPlaybackTimeline();
   initialize();
 })();
