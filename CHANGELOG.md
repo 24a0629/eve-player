@@ -11,3 +11,10 @@
 ## v5.00 Foundation 7
 - 再生履歴・基本統計・NEXT UP保存
 - シャッフルサイクル・エラー自動スキップ
+
+
+## v5.00 Foundation 9
+- Added migrated collection normalization and safe reading.
+- Added a collection view for favorites and playlists, including unmatched track counts.
+- Kept v4.26 source keys and imported payload unchanged.
+- Added user-data restoration tests.

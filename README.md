@@ -27,3 +27,9 @@ npm test
 - YouTube再生を中心とした開発基盤です。NicoNicoは未検証です。
 - ブラウザ実再生・実データ移行のE2Eテストは未実施です。
 - `data/songs.json` は279曲のままです。
+
+
+## Foundation 9
+- Displays migrated v4.26 favorites and playlists after matching track IDs against the current catalog.
+- Reports unmatched IDs while keeping the original migrated data and legacy storage untouched.
+- This is a read-only restoration view; editing/saving legacy collections is not yet enabled.

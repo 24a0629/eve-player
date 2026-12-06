@@ -4,6 +4,7 @@ import {startApplication} from "./core/lifecycle.js";
 import {StorageService} from "./data/storage.js";
 import {inspectLegacyData,buildV5DataCandidate,applyMigration} from "./data/migration.js";
 import {validateV5Data} from "./data/validation.js";
+import {normalizeMigratedUserData,readMigratedUserData} from "./data/user-data.js";
 import {ProviderManager} from "./providers/provider-manager.js";
 import {YouTubeProvider} from "./providers/youtube.js";
 import {NicoNicoProvider} from "./providers/niconico.js";
@@ -40,3 +41,22 @@ const historyList=$("#history-list"),statsSummary=$("#stats-summary");
 function renderHistory(){if(!historyList)return;const rows=playback.getHistory();historyList.replaceChildren();if(!rows.length){historyList.textContent="まだ再生履歴はありません。";return;}for(const row of rows.slice(0,20)){const item=document.createElement("div");item.className="history-item";const title=document.createElement("span");title.textContent=row.track.title||row.track.id;const time=document.createElement("time");time.dateTime=row.playedAt;time.textContent=new Date(row.playedAt).toLocaleString("ja-JP");item.append(title,time);historyList.append(item);}}
 function renderStats(){if(!statsSummary)return;const v=playback.getStats();statsSummary.textContent=`再生開始 ${v.playCount||0} 回 · 累計再生時間 ${Math.floor((v.totalListeningSeconds||0)/60)} 分`; }
 events.on("history:changed",renderHistory);events.on("stats:changed",renderStats);renderHistory();renderStats();
+
+
+// Restore the legacy collection as a read-only view first. Original v4.26 keys remain untouched.
+const favoriteList=$("#favorite-list"),playlistList=$("#playlist-list"),collectionStatus=$("#collection-status"),migrationDataNote=$("#migration-data-note");
+function renderMigratedCollection(){
+  if(!favoriteList||!playlistList)return;
+  const raw=readMigratedUserData();
+  if(!raw){favoriteList.textContent="移行済みのお気に入りはありません。";playlistList.textContent="移行済みのプレイリストはありません。";collectionStatus.textContent="未移行";migrationDataNote.textContent="v4.26のデータを移行すると、ここにコレクションが表示されます。";return;}
+  const data=normalizeMigratedUserData(raw,catalog.tracks);
+  favoriteList.replaceChildren();playlistList.replaceChildren();
+  if(!data.favorites.length)favoriteList.textContent="表示できるお気に入りはありません。";
+  for(const track of data.favorites){const row=document.createElement("div");row.className="collection-item";const title=document.createElement("span");title.textContent=track.title||track.id;const play=document.createElement("button");play.type="button";play.className="add-button";play.textContent="再生";play.addEventListener("click",()=>playback.playTrack(track));row.append(title,play);favoriteList.append(row);}
+  if(!data.playlists.length)playlistList.textContent="プレイリストはありません。";
+  for(const list of data.playlists){const row=document.createElement("div");row.className="collection-item";const title=document.createElement("span");title.textContent=list.name;const actions=document.createElement("small");actions.textContent=`${list.tracks.length}曲`+(list.missingTrackIds.length?` · 未照合 ${list.missingTrackIds.length}`:"");row.append(title,actions);playlistList.append(row);}
+  collectionStatus.textContent=`${data.favorites.length}お気に入り · ${data.playlists.length}プレイリスト`;
+  const missing=data.missingFavoriteIds.length+data.playlists.reduce((n,p)=>n+p.missingTrackIds.length,0);
+  migrationDataNote.textContent=`旧設定など ${data.sourceKeys.length} 項目を保持中。${missing?`ライブラリと照合できない曲IDが ${missing} 件あります。元データは保持されています。`:"曲IDの照合に問題はありません。"}`;
+}
+renderMigratedCollection();
