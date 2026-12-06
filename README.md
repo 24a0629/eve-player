@@ -78,3 +78,10 @@ npm test
 
 ### Foundation 17 UI navigation
 The main navigation provides direct access to Playback, Library, Collections, History, and Preferences. It remains visible while scrolling, supports keyboard focus, adapts to narrow screens with horizontal scrolling, and respects reduced-motion preferences.
+
+
+## Foundation 18
+- Refreshed the now-playing area with responsive artwork, title/status hierarchy, accessible playback controls, and clearer timeline/volume layout.
+- YouTube thumbnails are requested only for IDs matching the 11-character YouTube ID format; failed thumbnail loads fall back to an abstract EVE artwork tile.
+- Desktop and mobile layouts adapt independently.
+- Browser runtime and live provider playback still require manual acceptance testing.

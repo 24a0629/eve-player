@@ -68,3 +68,7 @@
 - Added persistent, horizontally scrollable primary navigation for playback, library, collections, history, and preferences.
 - Added section anchors, keyboard focus styling, smooth scrolling, reduced-motion support, and mobile navigation behavior.
 - Improved sticky navigation layering and page section spacing.
+
+## v5.00 Foundation 18
+- Reworked the player presentation: artwork, now-playing metadata, accessible icon controls, responsive timeline and volume controls.
+- Added safe YouTube thumbnail fallback and playback-state styling.
