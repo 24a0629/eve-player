@@ -161,3 +161,10 @@ Dexieのversioned upgrader/transaction資料を調査したが、IndexedDB採用
 `MIGRATION_FAILURE_RECOVERY_AUDIT.md`を追加し、移行の読取・バックアップ・payload・schema marker・rollback・再実行の異常系をFault Injectionで検査。主な問題は、rollback処理の失敗を握りつぶして成功したかのようなエラーを返すこと、読取側がschema markerを確認しないこと、古いcandidateの適用、既存backupの無確認上書き、backupのユーザー向けrestore経路がないこと。容量不足時の例外処理とIndexedDB transaction rollbackの参考資料も追加した。
 
 Foundation 39では製品の移行・保存・再生ロジックを変更していない。異常系テスト9件を追加し、自動テストは128/128成功。ブラウザ強制終了、実ブラウザQuotaExceededError、複数タブ競合、実ユーザーデータ復元は未検証。Phase 0は継続。
+
+
+## 16. Foundation 40 — 保存基盤・複数タブ整合性監査
+
+`STORAGE_ARCHITECTURE_AUDIT.md`を追加し、現行のlocalStorage Store境界とタブ間競合をソース追跡した。Storeは起動時に読み込んだ値をメモリに保持してからキー全体を書き戻すため、別タブで更新された値を古いsnapshotで上書きする可能性がある。アプリコードに`storage`イベント、`BroadcastChannel`、`navigator.locks`の明示利用は確認できなかった。これらはそれぞれ通知・メッセージング・排他制御であり、DB transactionや競合解決の代わりではない。
+
+localStorageは小さな設定値向け、IndexedDBは複数Storeのtransactionを必要とするユーザーデータ向けの候補として比較。async API化、schema upgrade、Quota/abort、バックアップ/復元、ブラウザ実機検証を含めた判断が必要なため、IndexedDB採用は未決定。full backup、migration snapshot、通常保存を別責務とした。製品ロジックは変更せず、監査テスト5件を追加。自動テストは133/133成功。実ブラウザの複数タブ競合・Quota・IndexedDB・復元は未検証。Phase 0は継続。

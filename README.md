@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 39
+# EVE PLAYER v5.00 — Foundation 40
 
 **Your Music. Your Universe.**
 
@@ -6,11 +6,21 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation39`
+- バージョン：`5.0.0-foundation40`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 39の作成時点で128/128件成功（`npm test`）
+- 自動テスト：Foundation 40の作成時点で133/133件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
+
+## Foundation 40 — 保存基盤・複数タブ整合性監査
+
+- `docs/STORAGE_ARCHITECTURE_AUDIT.md`を追加し、localStorage / IndexedDB / hybrid方式、タブ間競合、commit境界、バックアップ・復元、ブラウザ保存領域のライフサイクルを比較。
+- 現行Storeは起動時に読み込んだデータを各タブ内に保持し、後から保存時に全体JSONを書き戻すため、別タブの更新を古い状態で上書きする可能性があることをソースから整理。
+- `storage`イベント、`BroadcastChannel`、`Web Locks`は通知・メッセージ・排他制御で役割が異なり、どれか一つだけで永続化transactionや競合解決を代替できない点を記録。
+- IndexedDBは複数Storeをまたぐtransactionの有力候補。ただしasync API化、スキーマ移行、Quota/abort、バックアップ、実ブラウザ受入が必要なため採用は未決定。
+- full backup、migration snapshot、通常保存を別責務として整理。localStorageとIndexedDBをまたぐ単一atomic transactionは成立しないため、将来の移行は段階的なcommit protocolが必要。
+- 製品の保存・移行・再生ロジックは変更せず、監査資料・監査テスト・README/CHANGELOG・ビルドラベルのみ更新。
+- 自動テストは133/133成功。実ブラウザの複数タブ競合、IndexedDB transaction、Quota、ストレージ消去・復元は未検証。Phase 0は継続。
 
 ## Foundation 39 — 移行失敗・復旧耐性監査
 

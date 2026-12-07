@@ -142,3 +142,14 @@
 - [ ] Verify browser/process termination between migration writes and recovery after reload.
 - [ ] Verify multi-tab migration contention and lock/coordination strategy.
 - [ ] Verify migration backup preview/restore with a user-provided copy of v4.26 Local Storage data (Phase 6).
+
+
+## Foundation 40 — storage architecture and cross-tab consistency
+- [x] Trace current localStorage ownership and identify per-Store in-memory snapshots and write boundaries.
+- [x] Record stale cross-tab overwrite scenario from source behavior (not claimed as browser-reproduced).
+- [x] Compare localStorage, IndexedDB, hybrid persistence and Service Worker Cache responsibilities.
+- [x] Distinguish storage event notifications, BroadcastChannel messaging, Web Locks exclusion and IndexedDB transactions.
+- [x] Record complete backup/restore and staged backend migration requirements.
+- [ ] Reproduce two-tab stale write and conflict handling in supported desktop/mobile browsers.
+- [ ] Verify IndexedDB commit/abort behavior, schema upgrade and quota failure in real browsers.
+- [ ] Verify browser storage persistence request outcomes, eviction messaging and full export/restore.

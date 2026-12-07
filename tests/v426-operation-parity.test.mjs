@@ -43,9 +43,9 @@ test('v5 collection and queue controls are recorded as replacements, not presume
   assert.match(audit, /IDが異なるから機能がない/);
 });
 
-test('Foundation 39 build metadata is consistent while Foundation 36 audit remains archived', () => {
-  assert.match(read('package.json'), /5\.0\.0-foundation39/);
-  assert.match(read('sw.js'), /eve-player-v5-foundation39/);
-  assert.match(html, /Foundation 39/);
+test('Foundation 40 build metadata is consistent while Foundation 36 audit remains archived', () => {
+  assert.match(read('package.json'), /5\.0\.0-foundation40/);
+  assert.match(read('sw.js'), /eve-player-v5-foundation40/);
+  assert.match(html, /Foundation 40/);
   assert.match(audit, /Foundation 36/);
 });

@@ -144,3 +144,26 @@
 ### Foundation 39での結論
 
 Local Storageの複数キー更新には、現行コード上、複数キーをまとめたtransaction境界がない。現行の手動rollbackはrollback自身が失敗する場合の報告が不十分。IndexedDBのtransactionは比較候補になるが、Quota/I/O/ブラウザ終了時のabortを前提にcomplete/abortを扱う必要があり、採用は未決定。バックアップ世代管理・復元UI・commit marker整合性・source fingerprintも保存基盤/移行Phaseで決める。
+
+
+## Foundation 40 — Storage architecture and cross-tab coordination
+
+**調査日:** 2026-12-07  
+**焦点:** localStorageの同期性、IndexedDB transaction、複数タブ連携、Quota/eviction
+
+| 参考資料 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|
+| [MDN — Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API) | localStorage/sessionStorageは同期APIで、処理がメインスレッドをブロックし得る | 大きなJSONや頻繁な書込みの主保存先には不利 | 判断材料として採用 |
+| [MDN — Using IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB) / [W3C IndexedDB 3.0](https://www.w3.org/TR/IndexedDB/) | transaction scope、complete/abort、複数object storeのatomic更新 | collections/history/migrationのcommit境界候補 | 有力候補。採用は未決定 |
+| [MDN — storage event](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event) | 他ドキュメントのlocalStorage更新通知。書込元自身には発火しない | UI再読込通知には使えるが、排他制御ではない | 補助策として評価 |
+| [MDN — Broadcast Channel API](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API) | 同一originのcontext間メッセージ。意味や競合処理はアプリ側定義 | 変更通知・タブ状態通知に使える | 補助策として評価 |
+| [MDN — Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) | 同一originのtab/worker間でnamed lockを取得 | migration/export等のmulti-step操作の排他候補 | 対応状況とfallbackを含め後続評価 |
+| [MDN — Storage quotas and eviction](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), [estimate()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate), [persist()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) | best-effort/persistent区分、推定quota、persist要求の可否 | 容量表示は目安。exportを残し、保存成功を保証と誤認させない | 設計要件として採用 |
+
+### Foundation 40での結論
+
+- 保存APIの選択とタブ間整合性は別々に設計する。
+- localStorageのstorage eventやBroadcastChannelは通知、Web Locksは排他制御、IndexedDB transactionはDB内atomic更新であり、役割を混同しない。
+- IndexedDBは有力だが、現行Store APIの非同期化と移行・復元設計が必要なため、このFoundationでは導入しない。
+- localStorageとIndexedDBをまたぐ単一transactionは作れない。移行はsource snapshot、target write/verify、commit marker、legacy retentionの段階protocolが必要。
+- 実際の2タブ競合、Quota、IndexedDB abort、browser evictionは未検証。

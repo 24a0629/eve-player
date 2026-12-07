@@ -269,3 +269,12 @@
 - Recorded the lack of a user-facing restore path for the migration snapshot and the possibility of overwriting a previous snapshot.
 - Reviewed MDN Web Storage quota and IndexedDB transaction/abort references; no storage technology decision made.
 - Product migration/storage/playback behavior unchanged. Automated tests: 128/128 passed; real-browser interruption/quota/multi-tab and user-data restore remain unverified. Phase 0 remains open.
+
+
+## Foundation 40 — Storage architecture and cross-tab consistency audit
+
+- Added `docs/STORAGE_ARCHITECTURE_AUDIT.md` covering localStorage, IndexedDB and hybrid options, stale cross-tab writes, Web Locks/BroadcastChannel/storage events, transaction boundaries, backup/restore requirements and storage lifecycle.
+- Recorded source-derived risk that multiple tabs can overwrite each other's stale in-memory Store snapshots.
+- IndexedDB remains a candidate, not an adopted backend; no product persistence or migration logic changed.
+- Added static audit tests and updated README, Phase 0 audit, reference research, acceptance checklist and build/cache labels.
+- Automated tests: 133/133 passing. Real-browser multi-tab, quota, IndexedDB and restore acceptance remain outstanding.
