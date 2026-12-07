@@ -9,3 +9,13 @@ test("reject empty names and empty queues",()=>{const store=new SavedQueueStore(
 test("missing track IDs remain visible for recovery",()=>{const storage=new MemoryStorage();storage.setItem("eve_player_v5_saved_queues",JSON.stringify([{id:"x",name:"Old",trackIds:["gone"]}]));const store=new SavedQueueStore({storage,catalog:tracks});assert.deepEqual(store.list()[0].missingTrackIds,["gone"]);});
 test('save track IDs from playlist preserves order and unresolved IDs',()=>{const store=new SavedQueueStore({storage:new MemoryStorage(),catalog:tracks});store.saveTrackIds('From playlist',['b','gone','a','b']);const item=store.list()[0];assert.deepEqual(item.trackIds,['b','gone','a']);assert.deepEqual(item.tracks.map(t=>t.id),['b','a']);assert.deepEqual(item.missingTrackIds,['gone']);});
 test('saveTrackIds rejects invalid or empty lists',()=>{const store=new SavedQueueStore({storage:new MemoryStorage(),catalog:tracks});assert.throws(()=>store.saveTrackIds('Bad',null));assert.throws(()=>store.saveTrackIds('Empty',[]));assert.equal(store.list().length,0);});
+
+
+test("rename and delete roll back when persistence fails",()=>{
+  const storage=new MemoryStorage();const store=new SavedQueueStore({storage,catalog:tracks});const id=store.save("Original",tracks);
+  storage.setItem=()=>{throw new Error("quota")};
+  assert.throws(()=>store.rename(id,"Renamed"),/quota/);
+  assert.equal(store.list()[0].name,"Original");
+  assert.throws(()=>store.delete(id),/quota/);
+  assert.equal(store.list()[0].id,id);
+});

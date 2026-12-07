@@ -21,8 +21,39 @@ export class CollectionStore {
   toggleFavorite(id) {
     const key = String(id);
     if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です');
-    this.data.favorites = this.isFavorite(key) ? this.data.favorites.filter(x => x !== key) : [...this.data.favorites, key];
-    this.#save(); return this.isFavorite(key);
+    const next = !this.isFavorite(key);
+    this.setFavorite(key, next);
+    return next;
+  }
+  setFavorite(id, enabled) {
+    const key = String(id);
+    if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です');
+    const previous = [...this.data.favorites];
+    this.data.favorites = enabled
+      ? uniqueIds([...this.data.favorites, key])
+      : this.data.favorites.filter(item => item !== key);
+    try { this.#save(); } catch (error) { this.data.favorites = previous; throw error; }
+    return this.isFavorite(key);
+  }
+  addFavorites(trackIds) {
+    if (!Array.isArray(trackIds)) throw new Error('お気に入りに追加する曲を指定してください');
+    const requested = uniqueIds(trackIds);
+    if (requested.some(id => !this.catalog.has(id))) throw new Error('ライブラリに存在しない曲が含まれています');
+    const previous = [...this.data.favorites];
+    const existing = new Set(previous);
+    const added = requested.filter(id => !existing.has(id));
+    this.data.favorites = [...previous, ...added];
+    try { this.#save(); } catch (error) { this.data.favorites = previous; throw error; }
+    return { addedCount: added.length, skippedCount: requested.length - added.length };
+  }
+  removeFavorites(trackIds) {
+    if (!Array.isArray(trackIds)) throw new Error('お気に入りから削除する曲を指定してください');
+    const remove = new Set(uniqueIds(trackIds));
+    const previous = [...this.data.favorites];
+    this.data.favorites = previous.filter(id => !remove.has(id));
+    const removedCount = previous.length - this.data.favorites.length;
+    try { this.#save(); } catch (error) { this.data.favorites = previous; throw error; }
+    return removedCount;
   }
   getFavorites() { return this.data.favorites.map(id => this.catalog.get(id)).filter(Boolean); }
   getPlaylists() { return this.data.playlists.map(p => ({ ...p, tracks: p.trackIds.map(id => this.catalog.get(id)).filter(Boolean), missingTrackIds: p.trackIds.filter(id => !this.catalog.has(id)) })); }
@@ -69,7 +100,7 @@ export class CollectionStore {
     return moving.length;
   }
   deletePlaylist(id) { const previous = this.data.playlists; this.data.playlists = previous.filter(p => p.id !== String(id)); try { this.#save(); } catch (error) { this.data.playlists = previous; throw error; } }
-  addTrack(id, trackId) { const p = this.#find(id); const key = String(trackId); if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です'); if (!p.trackIds.includes(key)) p.trackIds.push(key); this.#save(); }
+  addTrack(id, trackId) { return this.addTracks(id, [trackId]); }
   addTracks(id, trackIds) {
     if (!Array.isArray(trackIds)) throw new Error('追加する曲を指定してください');
     const playlist = this.#find(id);
@@ -82,7 +113,7 @@ export class CollectionStore {
     try { this.#save(); } catch (error) { playlist.trackIds = previous; throw error; }
     return { addedCount: added.length, skippedCount: requested.length - added.length };
   }
-  removeTrack(id, trackId) { const p = this.#find(id); p.trackIds = p.trackIds.filter(x => x !== String(trackId)); this.#save(); }
+  removeTrack(id, trackId) { return this.removeTracks(id, [trackId]); }
   moveTrack(id, fromIndex, toIndex) {
     const p = this.#find(id);
     const from = Number(fromIndex), to = Number(toIndex);

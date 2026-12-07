@@ -158,3 +158,28 @@ test('playlist comparison separates common and unique IDs and retains unresolved
   assert.throws(()=>store.comparePlaylists(left,left),/別々/);
   assert.throws(()=>store.comparePlaylists(left,'missing'),/見つかりません/);
 });
+
+test('favorite transfers add and remove multiple tracks without duplicates',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  assert.deepEqual(store.addFavorites(['a','b','a']),{addedCount:2,skippedCount:0});
+  assert.deepEqual(store.addFavorites(['a']),{addedCount:0,skippedCount:1});
+  assert.deepEqual(store.getFavorites().map(track=>track.id),['a','b']);
+  assert.equal(store.removeFavorites(['b','missing']),1);
+  assert.deepEqual(new CollectionStore({storage,catalog:tracks}).getFavorites().map(track=>track.id),['a']);
+});
+
+test('favorite bulk add validates all IDs before changing data',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  assert.throws(()=>store.addFavorites(['a','unknown']),/存在しない曲/);
+  assert.deepEqual(store.getFavorites(),[]);
+});
+
+test('favorite changes roll back in memory when persistence fails',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  store.addFavorites(['a']);
+  storage.setItem=()=>{throw new Error('quota');};
+  assert.throws(()=>store.addFavorites(['b']),/quota/);
+  assert.deepEqual(store.getFavorites().map(track=>track.id),['a']);
+  assert.throws(()=>store.toggleFavorite('b'),/quota/);
+  assert.deepEqual(store.getFavorites().map(track=>track.id),['a']);
+});
