@@ -28,3 +28,16 @@
 - [ ] Add available saved-queue tracks to favorites; confirm unresolved IDs remain in the saved queue.
 - [ ] Simulate browser storage quota/write failure and confirm favorite/saved-queue data remains unchanged.
 - [ ] Repeat collection operations at desktop and mobile viewport widths.
+
+
+## Foundation 31 — Phase 0 audit
+- [x] Compare v4.26 and v5.00 catalog counts, category counts, IDs, titles, and categories.
+- [x] Confirm all 19 v4.26 Local Storage keys are listed in the migration map.
+- [x] Validate the actual v4.26 shapes for array and object storage values.
+- [x] Confirm all legacy keys are included in the pre-migration backup snapshot.
+- [x] Confirm successful migration preserves every original v4.26 key.
+- [x] Confirm malformed legacy data is reported without source mutation.
+- [x] Document legacy features not yet implemented or imported in v5.00.
+- [ ] Use a copied export of the user's real v4.26 Local Storage data for end-to-end migration rehearsal (Phase 6).
+- [ ] Verify restoration from the migration backup in a browser (Phase 6).
+- [ ] Complete YouTube/NicoNico playback and PC/mobile browser acceptance (Phase 6).

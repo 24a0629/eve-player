@@ -3,7 +3,8 @@ import {STORAGE_KEYS} from "./storage.js";
 
 const hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const RAW_KEYS=new Set(["theme","smartSort","playlistSort","niconicoMigration"]);
-const ARRAY_KEYS=new Set(["history","favorites","playlists","queue","savedQueues","notes","dailyPick","radio","smartRules","folders"]);
+const ARRAY_KEYS=new Set(["history","favorites","playlists","queue","savedQueues","smartRules","folders"]);
+const OBJECT_KEYS=new Set(["settings","playback","notes","statistics","dailyPick","radio","ambient"]);
 const objectLike=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 
 export function inspectLegacyData(storage=globalThis.localStorage){
@@ -22,7 +23,7 @@ export function inspectLegacyData(storage=globalThis.localStorage){
     else if(ids.has(t.id))problems.push({key:LEGACY_KEYS.tracks,reason:"duplicate-track-id",id:t.id,index});else ids.add(t.id);
   }}
   for(const name of ARRAY_KEYS){if(found[name]!==undefined&&!Array.isArray(found[name]))problems.push({key:LEGACY_KEYS[name],reason:"expected-array"});}
-  for(const name of ["settings","playback","statistics","ambient"]){if(found[name]!==undefined&&!objectLike(found[name]))problems.push({key:LEGACY_KEYS[name],reason:"expected-object"});}
+  for(const name of OBJECT_KEYS){if(found[name]!==undefined&&!objectLike(found[name]))problems.push({key:LEGACY_KEYS[name],reason:"expected-object"});}
   return {found,problems,hasLegacyData:Object.keys(found).length>0,trackCount:tracks?.length??null,sourceKeys:Object.keys(found)};
 }
 
@@ -62,6 +63,6 @@ export function validateCandidate(value){
   if(data.tracks!==undefined&&!tracks)errors.push("tracks-not-array");
   if(tracks){const ids=new Set();for(const t of tracks){if(!objectLike(t)||typeof t.id!=="string"||!t.id.trim())errors.push("invalid-track");else if(ids.has(t.id))errors.push("duplicate-track-id");else ids.add(t.id);}}
   for(const name of ARRAY_KEYS)if(data[name]!==undefined&&!Array.isArray(data[name]))errors.push(`${name}-not-array`);
-  for(const name of ["settings","playback","statistics","ambient"])if(data[name]!==undefined&&!objectLike(data[name]))errors.push(`${name}-not-object`);
+  for(const name of OBJECT_KEYS)if(data[name]!==undefined&&!objectLike(data[name]))errors.push(`${name}-not-object`);
   return [...new Set(errors)];
 }
