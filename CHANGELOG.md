@@ -1,5 +1,13 @@
 # Changelog
 
+## Foundation 26
+- Added playlist-level up/down ordering controls.
+- Persisted playlist order and added rollback when storage writes fail.
+- Added playlist track counts to collection headers.
+- Added ordering persistence and failure-rollback tests.
+
+# Changelog
+
 ## Foundation 25
 - Added playlist duplication, preserving ordered track IDs and unresolved IDs.
 - Added per-playlist multi-select, including unresolved track IDs.
