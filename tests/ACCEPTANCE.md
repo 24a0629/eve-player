@@ -75,6 +75,18 @@
 - [x] データ保持と意味的な機能移行を区別
 - [x] ローカルデータ可搬性の外部参考資料を追加
 - [ ] v4.26 HTMLの全操作要素とイベントの対応を完了
-- [ ] v5動的UIの全操作をイベント→Store→永続化まで追跡
+- [x] v5主要UIと動的操作をイベント→Store→永続化/画面更新まで静的追跡（Foundation 35）
 - [ ] 全バックアップ項目の損失/復旧マッピングを定義
 - [ ] ブラウザ実機・Provider・PWA・実ユーザーデータ移行の受入
+
+
+## Foundation 35 — UI interaction trace
+- [x] Compare 67 HTML IDs against 61 unique app ID selectors; no missing references.
+- [x] Trace primary player, library, queue, collections, preferences, migration, and history controls to their handlers and state/persistence targets.
+- [x] Trace dynamically generated library, queue, saved-queue, playlist, and layout-customizer controls.
+- [x] Record known static risks and assign them to later implementation phases.
+- [ ] Verify volume before first playback and after provider initialization in a real browser.
+- [ ] Trigger a YouTube asynchronous player error and confirm status/message consistency.
+- [ ] Exercise collection export/import in desktop and mobile browsers.
+- [ ] Verify prompt/confirm workflows with keyboard and assistive technology.
+- [ ] Confirm interval cleanup after app teardown/reinitialization (once lifecycle support exists).

@@ -1,5 +1,15 @@
 # Changelog
 
+## Foundation 35 — UI操作経路監査（Phase 0）
+- 画面上の操作を、イベント→PlaybackManager/Store→永続化または画面更新まで静的に追跡。
+- 67 HTML IDsと61個の一意なアプリIDセレクターを再照合し、不一致0件を確認。
+- 動的に生成されるライブラリ行、キュー、保存キュー、プレイリスト、セクションカスタマイザーの操作経路を記録。
+- 音量初期化、YouTube非同期エラー、intervalの破棄、bulk queue書き込み、コレクション専用バックアップ表示など9件の課題を記録。
+- `docs/UI_INTERACTION_TRACE.md` と `tests/ui-interaction-audit.test.mjs` を追加。
+- README、受入チェック、バージョン、Service Workerキャッシュ名をFoundation 35へ更新。
+- アプリの機能動作・保存データ形式は変更していない。Phase 0は継続中。
+- 自動テスト: Foundation 35で99/99成功（Node.js）。ブラウザ実機/Provider/PWA/実ユーザーデータ移行は未検証。
+
 ## Foundation 34 — 機能・データ対応監査（Phase 0）
 
 - v4.26の主要機能とv5.00の実装状況を、実装あり/部分実装/未実装/保持のみ/未確認に分類したクロスウォークを追加。

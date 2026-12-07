@@ -58,3 +58,21 @@
 - バックアップ形式は、将来のバージョンでも読み戻せるようスキーマバージョンと互換方針を明文化する。
 - localStorageからIndexedDBへの変更は目的ではない。保存データの性質と実測に基づきPhase 1で決める。
 - 他製品の同期・暗号化・クラウド連携はEVE PLAYERの現要件ではないため、今回の採用範囲に含めない。
+
+
+## Foundation 35 — UI interaction, accessibility, and listener lifecycle
+
+**調査日:** 2026-12-07  
+**今回の焦点:** UI操作の経路監査に合わせ、キーボード操作・トグル状態の伝達・イベントリスナーの破棄方法を、音楽プレイヤー以外の標準資料から確認する。
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [W3C WAI-ARIA APG — Button Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/) | アクセシビリティ / 操作パターン | ネイティブボタンのEnter/Space操作、明確な名前、トグルボタンの`aria-pressed`の扱い | 再生/停止/シャッフル/リピートなどの状態表示とキーボード受入テストに利用 | 受入基準として採用。現状コードの適合は実機・支援技術で別途確認 |
+| [MDN — DOM events](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Events) | Webプラットフォーム / イベント管理 | `AbortSignal`をイベントリスナーに渡し、`AbortController.abort()`で複数リスナーをまとめて解除できる | 将来の画面再初期化・ライフサイクル破棄時に、リスナーの後始末を統一する候補 | Phase 1/3で採用可否を判断。現状実装は変更しない |
+| [MDN — EventTarget.addEventListener()](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener) | Web API / イベント登録 | 匿名関数を繰り返し登録すると別々のリスナーとして扱われる。`signal`による解除も可能 | 動的DOM再描画・アプリ再初期化時に重複リスナーを作らない設計が重要 | ライフサイクル設計の判断材料として採用 |
+
+### Foundation 35での結論
+
+- UI操作は、クリックできることだけでなく、キーボード操作・状態の伝達・フォーカスの移動まで受入項目に含める。
+- `AbortController`によるリスナー一括解除は、現行コードの破棄処理を設計する際の有力候補。ただし、Foundation 35では導入していない。
+- ネイティブ`button`と`input`を多く使っていることは良い出発点だが、`prompt()`/`confirm()`を含む全操作のアクセシビリティを保証するものではない。
