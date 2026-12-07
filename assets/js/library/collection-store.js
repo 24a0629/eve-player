@@ -42,6 +42,17 @@ export class CollectionStore {
   deletePlaylist(id) { this.data.playlists = this.data.playlists.filter(p => p.id !== String(id)); this.#save(); }
   addTrack(id, trackId) { const p = this.#find(id); const key = String(trackId); if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です'); if (!p.trackIds.includes(key)) p.trackIds.push(key); this.#save(); }
   removeTrack(id, trackId) { const p = this.#find(id); p.trackIds = p.trackIds.filter(x => x !== String(trackId)); this.#save(); }
+  moveTrack(id, fromIndex, toIndex) {
+    const p = this.#find(id);
+    const from = Number(fromIndex), to = Number(toIndex);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= p.trackIds.length || to >= p.trackIds.length) return false;
+    if (from === to) return true;
+    const previous = [...p.trackIds];
+    const [trackId] = p.trackIds.splice(from, 1);
+    p.trackIds.splice(to, 0, trackId);
+    try { this.#save(); } catch (error) { p.trackIds = previous; throw error; }
+    return true;
+  }
   #find(id) { const p = this.data.playlists.find(item => item.id === String(id)); if (!p) throw new Error('プレイリストが見つかりません'); return p; }
   importLegacyData(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('旧データ形式が正しくありません');

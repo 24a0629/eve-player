@@ -31,3 +31,20 @@ test('backup import rejects duplicate playlist IDs atomically',()=>{
 });
 test('create playlist from saved queue IDs preserves order and unknown IDs',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});const id=store.createPlaylistFromIds('Imported',['b','gone','a','b']);const list=store.getPlaylists()[0];assert.equal(list.id,id);assert.deepEqual(list.trackIds,['b','gone','a']);assert.deepEqual(list.tracks.map(t=>t.id),['b','a']);assert.deepEqual(list.missingTrackIds,['gone']);});
 test('playlist creation from IDs rejects invalid input without changing data',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});assert.throws(()=>store.createPlaylistFromIds('Bad',null));assert.equal(store.getPlaylists().length,0);});
+
+test('playlist track order can be moved and persists including missing IDs',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const id=store.createPlaylistFromIds('Order',['a','missing','b']);
+  assert.equal(store.moveTrack(id,2,0),true);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['b','a','missing']);
+  assert.deepEqual(new CollectionStore({storage,catalog:tracks}).getPlaylists()[0].trackIds,['b','a','missing']);
+  assert.equal(store.moveTrack(id,8,0),false);
+  assert.equal(store.moveTrack(id,1,1),true);
+});
+test('failed playlist reorder rolls back in-memory order',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const id=store.createPlaylistFromIds('Order',['a','b']);
+  storage.setItem=()=>{throw new Error('quota');};
+  assert.throws(()=>store.moveTrack(id,0,1),/quota/);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['a','b']);
+});
