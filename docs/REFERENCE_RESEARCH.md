@@ -209,3 +209,40 @@ Local Storageの複数キー更新には、現行コード上、複数キーを�
 - ユーザー作成データとアプリ配布アセットを分離し、内蔵カタログはアプリ/カタログ版で識別する。
 - export scopeはmanifestで明示し、含まれないfolder/metadata/legacy fieldsを空データとして黙って扱わない。
 - ここでの参考は設計材料であり、OPML/M3U/Obsidian形式の採用決定ではない。
+
+
+## Foundation 43 — backup portability and restore semantics
+
+**調査日:** 2026-12-07  
+**焦点:** エクスポートとアプリ固有バックアップ、置換とマージ、同期とバックアップの違い。
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [Firefox — Export bookmarks to HTML](https://support.mozilla.org/en-US/kb/export-firefox-bookmarks-to-backup-or-transfer) | ブラウザ/データ可搬性 | HTML exportは他ブラウザへの移行向け、JSON backupはFirefox内復元向け | 汎用エクスポートとEVE PLAYER専用フルバックアップは別形式/別目的にする | 概念を採用。Firefox形式は不採用 |
+| [Firefox — Restore bookmarks from backup](https://support.mozilla.org/en-US/kb/restore-bookmarks-from-backup-or-move-them) | ブラウザ/復元UX | JSON restoreは現在データを置換し、HTML importはマージ用途として分けて説明 | 置換とマージを別操作として明示し、誤操作を避ける | 原則を採用。UIは独自設計 |
+| [Firefox Backup](https://support.mozilla.org/en-US/kb/firefox-backup) | アプリバックアップ | 同期とは別にバックアップファイルを作り、新端末セットアップ時に復元 | オフデバイスに保存されたファイルをバックアップと呼ぶ。同期をバックアップと誤認させない | 原則を採用。Sync機能は不採用 |
+| [Google Takeout](https://support.google.com/accounts/answer/3024190) | 大規模データ可搬性 | データ種類により適した形式が異なり、アーカイブ生成中の更新は含まれない場合がある | ドメイン別形式とエクスポート時点/一貫性の明示 | 設計論点として採用。依存なし |
+| [Obsidian — Back up your files](https://obsidian.md/help/backup) | Local-first知識管理 | 同期は変更を伝播するが、独立したバックアップとは異なる | 将来同期を検討しても、独立バックアップを別要件として持つ | 原則を採用。クラウド同期は不採用 |
+
+### Foundation 43の判断
+- エクスポート/バックアップ/同期は同義語として扱わない。
+- 「置換」と「マージ」はデータ領域ごとの意味を定義してから提供する。
+- アーカイブ生成時点と対象セクションを明示し、部分出力をフルバックアップと表示しない。
+- 他サービスの具体的な形式・UI・同期機能は採用しない。
+
+
+## Foundation 44 — user-added media identity and playlist portability
+
+**調査日:** 2026-12-07  
+**焦点:** ユーザー追加メディアの由来/IDと、別アプリへ持ち出すplaylistの形式境界
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [MusicBee Wiki — Library Preferences](https://musicbee.fandom.com/wiki/Library_Preferences) | Desktop music library | M3U/M3U8等のplaylist形式、相対ファイルパス、export先を選べる | portable playlistではtrack referenceとpath/metadataの前提を明示する必要がある | portability原則のみ参考。M3Uのローカルパス仕様はremote video IDに直接適用しない |
+| [MusicBee Wiki — Playlists](https://musicbee.fandom.com/wiki/Playlists) | Playlist management | アプリ内playlistとexportした静的playlistは用途が異なる | アプリ内部の豊富なデータと外部向け簡易playlistは別スキーマにする | 概念を参考。MusicBee形式は不採用 |
+
+### Foundation 44の判断
+- 旧`tracks`は内蔵曲とユーザー追加曲の混在したライブラリsnapshotであり、custom-onlyリストとして扱わない。
+- 旧版に明示的provenanceがないため、provider/IDと配布カタログを照合した候補分類は可能でも、完全な由来情報を復元できるとは限らない。
+- M3Uのpath-oriented interchangeをそのまま導入せず、EVE PLAYER固有のremote provider IDを扱うportable formatが必要かは別途判断する。
+- 今回の外部資料は参考のみ。MusicBeeの機能・形式は採用していない。

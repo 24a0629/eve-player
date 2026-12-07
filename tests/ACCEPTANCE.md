@@ -178,3 +178,29 @@
 - [ ] Decide final full-backup section list and user-added track treatment in the assigned implementation/design phase.
 - [ ] Verify all data domains against a user-provided copy of real browser storage in an isolated profile.
 - [ ] Execute full backup/restore, interrupted restore and post-restore read-back checks in desktop/mobile browsers.
+
+
+## Foundation 43 — backup section policy (static audit)
+- [x] Map all current v5 user-data domains to a proposed backup section and priority tier.
+- [x] Distinguish active user data, personal/session records, legacy archive, migration recovery snapshot, reproducible app assets and ephemeral runtime state.
+- [x] Specify replace-by-default semantics and distinguish omitted sections from explicitly empty sections.
+- [x] Record why history/statistics automatic merge is unsafe without stable event identity.
+- [x] Require unresolved track IDs and unconverted legacy data to remain visible rather than silently dropping them.
+- [x] Review cross-domain export/backup/restore references and document non-adoption decisions.
+- [ ] Freeze final section schema after supported feature scope and persistence architecture are approved.
+- [ ] Implement section serializers, preview, safety snapshot, commit, read-back verification and crash recovery in assigned phases.
+- [ ] Execute real-browser full backup/restore and recovery tests using isolated user-data copies.
+
+
+## Foundation 44 — user-added track and legacy library audit (static)
+- [x] Inspect the real v4.26 save path and confirm the entire `songs` array is persisted under `eve_player_v2_tracks`.
+- [x] Inspect the v4.26 YouTube/NicoNico add-track formats and generated record fields.
+- [x] Inspect saved-library startup merge and provider-scoped deduplication behavior.
+- [x] Confirm current v5 migration preserves legacy `tracks` raw but does not load it into the active packaged Catalog.
+- [x] Confirm current v5 UI has no equivalent add-track form.
+- [x] Document missing provenance, uncertain metadata, missing addedAt and future `userTracks` schema requirements.
+- [x] Add static source assertions and a pinned v4.26 app.js fixture.
+- [ ] Decide whether user-added remote video tracks remain in v5 product scope.
+- [ ] Approve provider-specific user-track schema and validation limits.
+- [ ] Test conversion, backup/restore, unavailable videos and malformed/duplicate provider IDs in real browser profiles.
+- [ ] Rehearse with a user-provided copy of actual v4.26 local storage.

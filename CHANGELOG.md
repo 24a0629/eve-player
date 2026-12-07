@@ -1,3 +1,20 @@
+## Foundation 44 — user-added track and legacy library migration audit
+- Added `docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md` after inspecting the actual v4.26 source archive and current v5.00 source.
+- Confirmed that v4.26 `eve_player_v2_tracks` persists the complete active `songs` array, including user-added YouTube/NicoNico entries; documented the legacy record shape and startup merge/deduplication behavior.
+- Confirmed v5 migration preserves legacy `tracks` as raw payload but the active Catalog is built from packaged `data/songs.json`; no current user-track runtime conversion or add-track UI was found.
+- Recorded provenance, provider-scoped identity, unknown metadata, missing timestamp, validation and backup implications.
+- Added seven static source-audit tests and a pinned v4.26 source fixture.
+- No product persistence, migration, playback, catalog or UI behavior changed. Phase 0 remains open; browser/provider/user-data verification remains pending.
+
+## Foundation 43 — full-backup section policy and restore semantics
+- Added `docs/BACKUP_SECTION_POLICY_FOUNDATION43.md`, turning the Foundation 42 data inventory into proposed backup tiers and section-by-section restore semantics.
+- Classified preferences, collections and saved queues as essential user data; queue, history and statistics as personal/session records; legacy payload and migration snapshots as compatibility/recovery material; app assets as reproducible package data; and live provider state as ephemeral.
+- Proposed explicit section replacement by default, distinct omitted-vs-empty semantics, no automatic history/statistics merge, queue restore without autoplay, and preservation of unresolved track IDs.
+- Kept user-added legacy tracks, unconverted legacy payloads and migration safety snapshots visible as unresolved design decisions rather than claiming they are active v5 features.
+- Reviewed Mozilla Firefox backup/export, Google Takeout and Obsidian backup guidance; distinguished portable export, application-specific restore, sync and off-device backup.
+- Added eight static policy/source consistency tests. No product storage, migration, playback, export/import or UI behavior changed. Phase 0 remains open.
+- Automated tests: 154/154 passed; browser restore and real-user-data recovery remain unverified.
+
 ## Foundation 42 — v5 data inventory and backup coverage audit
 - Added `docs/V5_DATA_INVENTORY_FOUNDATION42.md` to inventory the nine current v5 persistence/migration keys, all 19 legacy keys, packaged catalog, transient runtime state and derived data.
 - Mapped preferences/appearance, collections, saved queues, NEXT UP, listening history and statistics to their actual stores and payload shapes.

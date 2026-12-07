@@ -1,6 +1,6 @@
 # Phase 0 — 全体監査（継続中）
 
-**Foundation 32〜42 / 更新日: 2026-12-07**  
+**Foundation 32〜43 / 更新日: 2026-12-07**  
 **判定: 未完了。Foundation 31のPhase 0完了宣言は撤回。**
 
 ## 1. Phase 0の目的
@@ -186,3 +186,23 @@ v4.26は全17項目と2 MiBのファイル上限を持つ一方、復元は複�
 旧`user_data`にraw payloadが残っていることと、現行v5のruntime storeへ意味的に変換されていることは別である。favorites/playlistsと一部preferencesには部分的な取り込み経路があるが、legacy tracks/history/statistics/queue/savedQueues/notes/dailyPick/radio/smartRules/smartSort/ambient等は完全なruntime restoreが確認できない。内蔵カタログ279件は配布アセットであり、legacy user-added tracksはraw payloadに残っていても現行Catalogへ統合されない。
 
 Pocket CastsのOPMLと診断DB export、Obsidianのvault構造、RFC 8216のplaylist仕様を横断参考として追加。将来full backupに含めるセクション候補と、queue/history/statsの復元方針、旧データ保持の必要性を分類した。製品機能変更なし。静的監査テスト7件を追加し、合計146/146成功。実ブラウザ、実ユーザーデータ、実際の復元は未検証。Phase 0継続。
+
+
+## 19. Foundation 43 — バックアップ対象・復元方針監査
+
+`BACKUP_SECTION_POLICY_FOUNDATION43.md`を追加し、Foundation 42の現行保存データ棚卸しを、バックアップ優先度とセクション別復元方針へ展開した。設定・コレクション・保存キューは重要なユーザーデータ、NEXT UP・履歴・統計は個人記録/セッション継続データ、旧データは互換アーカイブ、移行スナップショットは別管理の復旧材料、内蔵カタログ/アプリ資産は再取得可能な配布データ、Providerや再生中状態は一時状態として分離した。
+
+将来の復元はセクション単位の置換を基本候補とし、未収録セクションと明示的な空セクションを区別する。履歴・統計の自動マージは重複判定の問題があるため保留。NEXT UPの復元は自動再生しない。未照合ID・旧ユーザー追加曲・未変換旧データを黙って捨てない。
+
+Mozilla Firefoxのアプリ固有バックアップと他ブラウザへ移すHTML export、Google Takeoutのデータ別形式、Obsidianの「同期はバックアップではない」という説明を横断参考に追加した。採用したのは概念上の原則であり、各サービスの機能や同期機能をそのまま導入する決定ではない。
+
+Foundation 43は方針文書と静的テストのみを追加し、製品の保存・移行・再生・UI機能は変更していない。ブラウザでの実復元、クラッシュ回復、実ユーザーデータ検証は未実施。Phase 0は継続。
+
+
+## 20. Foundation 44 — ユーザー追加曲・旧ライブラリ移行監査
+
+Foundation 32のv4.26アーカイブ内の実ソースを再確認し、`eve_player_v2_tracks`が内蔵曲だけでなく、ユーザー追加曲を含む`songs`配列全体を保存していたことを確認した。v4.26の追加操作はYouTube/NicoNicoの動画IDを受け取り、汎用タイトル・`category:"追加"`・`platform`を持つレコードを追加して保存する。起動時は保存済み配列を読み込み、新しいNicoNico内蔵曲を追加し、`platform:id`で重複を除外していた。
+
+v5.00は旧`tracks`をraw移行ペイロードに保持するが、runtime Catalogは配布カタログ279曲から構築され、旧ユーザー追加曲を統合しない。現行UIにも旧版と同等の追加フォームはない。旧データの保持と再生可能な曲としての復元を区別し、provenance欠如、provider/IDの複合識別、旧メタデータ差、追加日時不在、未照合/再生不可報告を記録した。詳細は[`docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md`](USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md)。
+
+MusicBeeのM3U/M3U8・相対パスの説明を、外部へ持ち出すplaylistとアプリ固有データの差を考える参考として追加した。ただしEVE PLAYERはremote video IDを参照するため、ローカルファイルパスを使うM3Uの仕様は直接採用しない。製品ロジック変更なし。7件の静的監査テストを追加。実ユーザーデータ、ブラウザ、YouTube/NicoNicoの可用性・再生は未検証。Phase 0は継続。
