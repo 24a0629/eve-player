@@ -1,99 +1,128 @@
-# EVE PLAYER v5.00 — Foundation 23
+# EVE PLAYER v5.00 — Foundation 24
 
-開発用の基盤版です。公開中のv4.26を直接上書きせず、別環境で確認してください。
+**Your Music. Your Universe.**
 
-## Foundation 8
-- v4.26の保存データを読み取り専用で検査
-- データ候補の構造検証（曲ID重複、配列・オブジェクト形式など）
-- 明示操作による移行。移行前の全レガシーキーをバックアップ
-- 新しい保存領域に既存データがある場合は上書き拒否
-- 書き込み失敗時は新規保存キーをロールバック
-- 旧データは削除・書き換えしない
+EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを目指して作っている次期版です。この Foundation 版は開発・検証用であり、v4.26 の公開環境を直接上書きするものではありません。
 
-## 移行の確認
-1. v4.26のデータが入った検証用ブラウザプロファイルで開く
-2. 「データ移行ステータス」で検証結果を確認
-3. 問題がなければ「バックアップして移行」を手動実行
-4. 完了表示後にページを再読み込み
+## いまの状態
 
-移行処理は実ブラウザの既存v4.26データをこの環境から確認していません。実データでの移行前に、ブラウザのサイトデータを別途バックアップしてください。
+- バージョン：`5.0.0-foundation24`
+- 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
+- アプリ構成：HTML・CSS・JavaScriptを分割した構成
+- テスト：`npm test` で自動テストを実行
+- 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
 
-## 開発テスト
+## 起動・開発方法
+
+このフォルダーを開き、Node.js が利用できる環境で次を実行します。
+
 ```bash
 npm test
 ```
 
-## 注意
-- YouTube再生を中心とした開発基盤です。NicoNicoは未検証です。
-- ブラウザ実再生・実データ移行のE2Eテストは未実施です。
-- `data/songs.json` は279曲のままです。
+`index.html` はブラウザで開けますが、ES Modules・YouTube IFrame API・ブラウザ保存領域を使うため、ローカルサーバー経由での確認を推奨します。GitHub Pages / Vercel などへ公開する場合も、まず別の検証用プロジェクトで確認してください。
 
+## 主な機能
 
-## Foundation 9
-- Displays migrated v4.26 favorites and playlists after matching track IDs against the current catalog.
-- Reports unmatched IDs while keeping the original migrated data and legacy storage untouched.
-- This is a read-only restoration view; editing/saving legacy collections is not yet enabled.
+### 再生
+- Playback Manager と Provider Manager を中心にした再生管理
+- YouTube IFrame Player API による再生
+- NicoNico プロバイダーの基礎実装（実環境での互換性・操作範囲は未確認）
+- 再生、一時停止、停止、次の曲、NEXT UP、シャッフル、リピート
+- 再生履歴と基本統計
 
-
-## Foundation 10
-- お気に入りの追加・解除とプレイリストの作成・名前変更・削除・曲の追加削除を実装。
-- コレクションは `eve_player_v5_collections` に保存し、v4.26移行データとは別領域で保持。
-- JSON形式のバックアップ出力・検証付き読み込みに対応。読み込み前の形式検証に失敗した場合は現在データを維持。
-- 旧v4.26コレクションは引き続き読み取り表示。新規コレクションへ自動統合はしない。
-
-
-## Foundation 11
-- 旧v4.26のお気に入り・プレイリストを新コレクションへ明示操作で統合。
-- 既存の新コレクションは維持し、同一プレイリストIDは曲IDを重複なく統合。
-- 未照合の曲IDも保持し、あとから曲データが復旧した場合に再照合可能。
-- 旧プレイリストは取り込み前も読み取り専用で表示。旧保存キーは変更・削除しない。
-- 取り込みは繰り返しても重複しない。JSONバックアップ読込の検証も強化。
-
-
-## Foundation 12
-- 設定保存の基盤を追加（再生音量・リピート・シャッフル）
-- 旧v4.26設定の明示的な取り込み（元データは保持）
-- 未知の旧設定項目を捨てずに保持。テーマの実際の描画反映は後続段階
-
-
-## Foundation 13
-- 4種類のカラーテーマ（Midnight / Ocean / Ember / Paper）を実装。
-- CSSカスタムプロパティで色を一元管理し、選択テーマをブラウザに保存。
-- 起動時に保存テーマを復元し、メタテーマカラーも同期。
-- 旧テーマ値は取り込み時に保持するが、異なる旧形式を勝手に新テーマへ変換しない。
-
-
-## Foundation 14
-- カラーテーマと独立した3種類のレイアウトプリセットを追加（Balanced / Compact / Visual）。
-- レイアウト選択を設定として保存し、次回起動時に復元。
-- 画面幅に応じたレスポンシブ調整を維持し、機能や曲データはレイアウトで削除しない。
-- テーマとレイアウトは別々に変更・保存できる。
-
-
-## Foundation 16
-- 設定画面から5つの主要セクションの表示・非表示と順序をカスタマイズできます。
-- 設定は `eve_player_v5_preferences` に保存され、再起動後も復元されます。
-- プレイヤー本体・ヘッダーは常時表示です。
-
-
-### Foundation 17 UI navigation
-The main navigation provides direct access to Playback, Library, Collections, History, and Preferences. It remains visible while scrolling, supports keyboard focus, adapts to narrow screens with horizontal scrolling, and respects reduced-motion preferences.
-
-
-## Foundation 18
-- Refreshed the now-playing area with responsive artwork, title/status hierarchy, accessible playback controls, and clearer timeline/volume layout.
-- YouTube thumbnails are requested only for IDs matching the 11-character YouTube ID format; failed thumbnail loads fall back to an abstract EVE artwork tile.
-- Desktop and mobile layouts adapt independently.
-- Browser runtime and live provider playback still require manual acceptance testing.
-
-## Foundation 19
-The library now supports category filtering, title/category sorting, list/card views, and lazy YouTube thumbnail previews. The selected view lasts for the current page session; it is not yet persisted. Browser runtime verification is still required.
-
-
-## Foundation 21
-- ライブラリ内で再生中の曲を強調表示
+### ライブラリ
+- 279曲のカタログ
+- 検索、カテゴリ絞り込み、タイトル／カテゴリ順ソート
+- リスト／カード表示、YouTubeサムネイル表示
 - 複数曲選択、表示中の曲の一括選択・解除
-- 選択した複数曲をNEXT UPへまとめて追加
-- 曲ID・カテゴリ・配信元を確認できる詳細パネル
-- 既存の279曲データは変更なし
-- ブラウザ実動作・YouTube/NicoNicoの実再生は別途確認が必要
+- 選択曲をNEXT UPへまとめて追加
+- 再生中の曲の強調表示、曲の詳細表示
+
+### コレクション
+- お気に入り
+- プレイリストの作成、名前変更、削除、曲の追加・削除
+- プレイリスト内の曲順変更（↑／↓）
+- プレイリスト全曲をNEXT UPへ追加、プレイリストから直接再生
+- プレイリストを保存キューに変換
+- 保存キューの保存、名前変更、削除、復元、現在キューへの追加
+- 保存キューをプレイリストに変換
+- JSONバックアップの書き出し・読み込み
+
+### 外観・設定
+- Midnight / Ocean / Ember / Paper のテーマ
+- Balanced / Compact / Visual のレイアウト
+- メインセクションの表示・非表示と順序変更
+- 基本／詳細設定の整理
+- 設定をブラウザに保存
+
+### データ移行
+- v4.26 の旧保存データを読み取り検査
+- 明示操作による移行と移行前バックアップ
+- 旧お気に入り・プレイリストの取り込み
+- 未照合の曲IDを保持して後から再照合できる設計
+- 旧データを勝手に削除・上書きしない方針
+
+## Foundation 開発履歴
+
+| 段階 | 内容 |
+|---|---|
+| 1 | モジュール分割と開発用アプリの土台 |
+| 2 | 保存領域・データ移行の基礎 |
+| 3 | Playback Manager と Provider の基礎 |
+| 4 | 楽曲カタログ、キュー、ライブラリ表示 |
+| 5 | YouTube IFrame API 接続、再生画面の基礎 |
+| 6 | タイムライン、シーク、音量、シャッフル、リピート |
+| 7 | 再生履歴、統計、キュー永続化、エラー時の次曲処理 |
+| 8 | 移行前バックアップ、検証、ロールバック基盤 |
+| 9 | 移行済みお気に入り・プレイリストの読み取り表示 |
+| 10 | 新しいお気に入り・プレイリストの編集、JSONバックアップ |
+| 11 | v4.26コレクションの明示的な取り込み |
+| 12 | 音量・シャッフル・リピートなどの設定保存 |
+| 13 | カラーテーマ |
+| 14 | レイアウトプリセット |
+| 15 | セクション表示・順序カスタマイズの基礎 |
+| 16 | 基本設定／詳細設定の整理 |
+| 17 | メインナビゲーション |
+| 18 | 再生画面の表示改善 |
+| 19 | ライブラリの検索・カテゴリ・ソート・表示切替 |
+| 20 | 複数曲選択、再生中表示、曲詳細 |
+| 21 | プレイリストからNEXT UPへの一括追加・直接再生、キュー並べ替え |
+| 22 | NEXT UPの保存・復元・追加・名前変更・削除 |
+| 23 | プレイリストと保存キューの相互変換 |
+| 24 | プレイリスト内の曲順編集と保存 |
+
+※段階番号は作業上のマイルストーンです。全体の工程数や完成率を表す数字ではありません。
+
+## v4.26 からの切り替え方針
+
+v4.26 は、v5.00 の検証が終わるまで公開版として維持します。v5.00 への切り替えは、少なくとも次の条件を確認してから行います。
+
+1. 主要機能の実装が揃い、操作上の重大な不具合が解消されている。
+2. YouTube と NicoNico の再生・一時停止・曲送りなど、提供元ごとの実際の動作を検証している。
+3. v4.26 の実データを検証用環境で移行し、バックアップから復元できる。
+4. PC とスマートフォンの主要画面・操作を実ブラウザで確認している。
+5. 公開前に v4.26 へ戻せるバックアップと切り戻し手順を用意している。
+
+**現時点では置き換え日を確定していません。** 自動テストが通ることだけで公開可能とは判断せず、実ブラウザでの受け入れテストを終えてから切り替えます。
+
+## 現時点の未完了・注意事項
+
+- ブラウザでの総合E2Eテストは未完了です。
+- NicoNico の公式な埋め込み操作仕様・対応範囲は十分に確認できておらず、YouTubeと同等の操作を保証しません。
+- 自動再生はブラウザのポリシーによりブロックされる場合があります。
+- 埋め込み不可・年齢制限などの動画は再生できない場合があります。
+- v4.26 の実データ移行は、必ず複製・バックアップした検証用データで先に試してください。
+- `data/songs.json` の279曲は維持しています。楽曲情報を変更する場合は、変更理由と差分を明記します。
+
+## データ保護の基本方針
+
+- v4.26 の保存キーを無断で削除・書き換えしない。
+- 移行はユーザーの明示操作で実行する。
+- 取り込み前にバックアップを作成する。
+- 未照合IDは、理由なく捨てずに保持する。
+- 破壊的なキュー置き換えやコレクション削除には確認を設ける。
+
+---
+
+EVE PLAYER — **Your Music. Your Universe.**
