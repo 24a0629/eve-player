@@ -120,3 +120,27 @@ test('playlist summary distinguishes available, unresolved, and empty tracks',()
   assert.deepEqual(store.getPlaylistSummary(mixed),{totalTrackCount:3,availableTrackCount:2,missingTrackCount:1,isEmpty:false});
   assert.throws(()=>store.getPlaylistSummary('missing'));
 });
+
+
+test('bulk add to playlist preserves selection order, skips duplicates, and persists',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const id=store.createPlaylistFromIds('Mix',['b']);
+  assert.deepEqual(store.addTracks(id,['a','b','a']),{addedCount:1,skippedCount:1});
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['b','a']);
+  assert.deepEqual(new CollectionStore({storage,catalog:tracks}).getPlaylists()[0].trackIds,['b','a']);
+});
+
+test('bulk add validates all IDs before changing a playlist',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const id=store.createPlaylistFromIds('Mix',['a']);
+  assert.throws(()=>store.addTracks(id,['b','unknown']),/存在しない曲/);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['a']);
+});
+
+test('bulk add rolls back when storage write fails',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const id=store.createPlaylist('Mix');
+  store.storage={setItem(){throw new Error('quota');}};
+  assert.throws(()=>store.addTracks(id,['a','b']),/quota/);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,[]);
+});

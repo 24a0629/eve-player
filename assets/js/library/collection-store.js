@@ -70,6 +70,18 @@ export class CollectionStore {
   }
   deletePlaylist(id) { const previous = this.data.playlists; this.data.playlists = previous.filter(p => p.id !== String(id)); try { this.#save(); } catch (error) { this.data.playlists = previous; throw error; } }
   addTrack(id, trackId) { const p = this.#find(id); const key = String(trackId); if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です'); if (!p.trackIds.includes(key)) p.trackIds.push(key); this.#save(); }
+  addTracks(id, trackIds) {
+    if (!Array.isArray(trackIds)) throw new Error('追加する曲を指定してください');
+    const playlist = this.#find(id);
+    const requested = uniqueIds(trackIds);
+    if (requested.some(trackId => !this.catalog.has(trackId))) throw new Error('ライブラリに存在しない曲が含まれています');
+    const previous = [...playlist.trackIds];
+    const existing = new Set(previous);
+    const added = requested.filter(trackId => !existing.has(trackId));
+    playlist.trackIds = [...previous, ...added];
+    try { this.#save(); } catch (error) { playlist.trackIds = previous; throw error; }
+    return { addedCount: added.length, skippedCount: requested.length - added.length };
+  }
   removeTrack(id, trackId) { const p = this.#find(id); p.trackIds = p.trackIds.filter(x => x !== String(trackId)); this.#save(); }
   moveTrack(id, fromIndex, toIndex) {
     const p = this.#find(id);
