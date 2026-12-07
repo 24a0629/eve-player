@@ -144,3 +144,12 @@
 - 未照合IDも比較対象として保持し、見つからない曲を誤って共通扱い・除外しない。
 - 比較は読み取り専用で、プレイリストの内容や順序を変更しない。
 - 比較ロジックの自動テストを追加。
+
+
+## Foundation 30
+- Connect favorites with the other collection workflows: add favorites to NEXT UP, create a playlist from favorites, and add individual favorites to playlists.
+- Add selected playlist tracks to favorites or save the selection as a saved queue.
+- Add available tracks from a saved queue to favorites while preserving unresolved IDs in the saved queue.
+- Add transactional favorite bulk operations and rollback for saved-queue rename/delete failures.
+- Add automated tests for favorite deduplication, validation, persistence, and rollback.
+- Keep existing playlist/saved-queue conversions and playlist-to-playlist moves without duplicating those features.
