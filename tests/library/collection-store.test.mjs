@@ -111,3 +111,12 @@ test('failed playlist reorder restores the original order',()=>{
   assert.throws(()=>store.movePlaylist(store.getPlaylists()[1].id,0),/quota/);
   assert.deepEqual(store.getPlaylists().map(p=>p.name),['First','Second']);
 });
+
+test('playlist summary distinguishes available, unresolved, and empty tracks',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const empty=store.createPlaylist('Empty');
+  const mixed=store.createPlaylistFromIds('Mixed',['a','gone','b','gone']);
+  assert.deepEqual(store.getPlaylistSummary(empty),{totalTrackCount:0,availableTrackCount:0,missingTrackCount:0,isEmpty:true});
+  assert.deepEqual(store.getPlaylistSummary(mixed),{totalTrackCount:3,availableTrackCount:2,missingTrackCount:1,isEmpty:false});
+  assert.throws(()=>store.getPlaylistSummary('missing'));
+});

@@ -26,6 +26,7 @@ export class CollectionStore {
   }
   getFavorites() { return this.data.favorites.map(id => this.catalog.get(id)).filter(Boolean); }
   getPlaylists() { return this.data.playlists.map(p => ({ ...p, tracks: p.trackIds.map(id => this.catalog.get(id)).filter(Boolean), missingTrackIds: p.trackIds.filter(id => !this.catalog.has(id)) })); }
+  getPlaylistSummary(id) { const playlist = this.#find(id); const availableTrackCount = playlist.trackIds.filter(trackId => this.catalog.has(trackId)).length; const missingTrackCount = playlist.trackIds.length - availableTrackCount; return { totalTrackCount: playlist.trackIds.length, availableTrackCount, missingTrackCount, isEmpty: playlist.trackIds.length === 0 }; }
   createPlaylist(name) {
     return this.createPlaylistFromIds(name, []);
   }

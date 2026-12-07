@@ -71,3 +71,5 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}
 .playlist-track-check{width:18px;height:18px;flex:0 0 auto;accent-color:var(--blue);cursor:pointer;}
 .missing-track-row{opacity:.8;color:var(--muted);}
 @media(max-width:640px){.playlist-bulk-toolbar{align-items:stretch}.playlist-bulk-toolbar>span{width:100%}.playlist-bulk-toolbar button{flex:1 1 42%;}}
+
+.playlist-empty-state{margin:8px 0;padding:16px;border:1px dashed var(--line);border-radius:10px;background:#ffffff04}.playlist-empty-state strong{font-size:12px}.playlist-empty-state p{margin:4px 0 12px;color:var(--muted);font-size:11px}.playlist-empty-state button{margin-top:2px}
