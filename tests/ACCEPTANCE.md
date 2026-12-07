@@ -90,3 +90,14 @@
 - [ ] Exercise collection export/import in desktop and mobile browsers.
 - [ ] Verify prompt/confirm workflows with keyboard and assistive technology.
 - [ ] Confirm interval cleanup after app teardown/reinitialization (once lifecycle support exists).
+
+
+## Foundation 36 — v4.26 operation parity audit
+- [x] Extract static v4.26 interactive controls and compare them with v5 by semantic operation, not DOM ID equality.
+- [x] Trace the v4.26 saved-queue button and discover its missing event binding despite the function definition.
+- [x] Distinguish template-generated Ambient Mixer IDs from controls with no event binding.
+- [x] Record differences in playback options, sleep timer, saved-queue operations, library input/filtering, playlist metadata/folders, notes, Smart Playlists, Radio, Ambient Mixer, player presentation and full-app backup.
+- [x] Review WAI-ARIA slider keyboard/touch guidance, Pointer Events and File API guidance as future acceptance criteria.
+- [ ] Decide which legacy features should be retained, redesigned, deferred or retired (responsible feature phases).
+- [ ] Verify drag/touch alternatives, range inputs, keyboard access and file import in desktop/mobile browsers and assistive technology.
+- [ ] Verify actual provider playback and complete backup/restore using isolated test data.

@@ -76,3 +76,22 @@
 - UI操作は、クリックできることだけでなく、キーボード操作・状態の伝達・フォーカスの移動まで受入項目に含める。
 - `AbortController`によるリスナー一括解除は、現行コードの破棄処理を設計する際の有力候補。ただし、Foundation 35では導入していない。
 - ネイティブ`button`と`input`を多く使っていることは良い出発点だが、`prompt()`/`confirm()`を含む全操作のアクセシビリティを保証するものではない。
+
+
+## Foundation 36 — Pointer / slider / file-input interaction
+
+**調査日:** 2026-12-07  
+**今回の焦点:** v4.26のドラッグ/スワイプ操作とv5.00の上下ボタン操作を比較し、range入力やファイル読み込みを含む受入観点を整理。
+
+| 参考資料 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|
+| [W3C WAI-ARIA APG — Slider Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) | range操作の矢印/Home/Endキー、ラベルと値の伝達。タッチ支援技術での操作確認も警告 | seek/volumeはマウスだけでなくキーボードとタッチ支援技術を受入テストする | 受入基準候補として採用 |
+| [W3C Pointer Events](https://www.w3.org/TR/pointerevents/) | `touch-action`がスクロール/ズームとの競合を制御し、pointer captureがポインター追跡を補助 | ドラッグ/スワイプを再導入する場合、`pointercancel`・スクロール競合・代替操作も確認する | 技術判断材料として採用。現時点でドラッグ復活は決定しない |
+| [MDN — touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action) | ブラウザがスクロールを引き受けるとpointerイベント列が`pointercancel`で終わる場合がある | v4.26の`pan-y`指定を単にコピーせず、端末で縦スクロールと横スワイプの共存を試験する | 実機テスト観点として採用 |
+| [MDN — Using files from web applications](https://developer.mozilla.org/en-US/docs/Web/API/File_API/Using_files_from_web_applications) | ユーザーが選択したFileを`input[type=file]`のchange等で読み込む | 全体バックアップを再設計する際、ファイル選択・形式/サイズ検証・プレビュー・失敗時の結果表示を一連のUXとして設計する | Phase 1/6の設計候補 |
+
+### Foundation 36での結論
+
+- v5.00の上下ボタン方式は、ドラッグ/スワイプと異なる操作手段として維持・評価する価値がある。どちらが優れるかはPC/スマートフォン/キーボード操作で比較して決める。
+- range入力とファイル入出力は、コントロールが存在するだけでは十分でない。値の意味、キーボード、タッチ、エラー時の復帰を含む受入条件が必要。
+- 参考資料は実装採用の命令ではなく、各担当Phaseの設計・テスト判断材料とする。

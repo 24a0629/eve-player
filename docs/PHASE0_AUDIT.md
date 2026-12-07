@@ -131,3 +131,10 @@ Foundation 35では、v5.00の操作をイベント→PlaybackManager/Store→�
 W3C WAI-ARIA APGのButton PatternとMDNのDOM events / addEventListener資料を調査し、キーボード操作・トグル状態・リスナー破棄を今後の受入/設計基準候補として記録した。
 
 Foundation 35の自動テストは**99/99成功**。これはソースレベルの検査であり、ブラウザ実機、支援技術、YouTube実再生、モバイル、PWA、実ユーザーデータ移行の合格を意味しない。製品機能とデータ形式は変更しておらず、Phase 0は継続中。
+
+
+## 12. Foundation 36 — v4.26操作単位パリティ監査
+
+`docs/V426_OPERATION_PARITY_AUDIT.md`でv4.26の静的操作要素、イベント接続、主要機能をv5.00と意味単位で比較した。v4.26の保存キュー作成ボタンはHTMLと関数定義が存在するが、イベント接続が見つからず、表示だけでは機能実装済みと扱えないことを確認。Ambient Mixerの個別操作はテンプレート文字列で登録されるため、動的IDを考慮した監査が必要。
+
+v4.26の機能を一律にv5へ復元する判断はしていない。前曲、再生設定の意味差、速度/フェード、スリープタイマー、Smart Playlist、Radio、Ambient Mixer、曲メモ、フォルダ、全体バックアップ等を後続Phase候補へ割り当てた。Foundation 36の自動テストは105/105成功。ブラウザ実機・支援技術・Provider・実データ移行は未検証であり、Phase 0は継続。

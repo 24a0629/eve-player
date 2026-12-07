@@ -1,5 +1,12 @@
 # Changelog
 
+## Foundation 36 — v4.26 operation parity audit
+- Added `docs/V426_OPERATION_PARITY_AUDIT.md` with a semantic comparison of legacy controls, event paths and current v5 equivalents.
+- Recorded the v4.26 `save-current-queue` control as an orphaned button: its function exists but no event binding was found.
+- Distinguished dynamic template-ID bindings from genuinely unbound controls.
+- Routed legacy playback, queue, library, collection, player-presentation and backup gaps to later phase candidates.
+- Added static audit tests. No product behavior or user data schema changed.
+
 ## Foundation 35 — UI操作経路監査（Phase 0）
 - 画面上の操作を、イベント→PlaybackManager/Store→永続化または画面更新まで静的に追跡。
 - 67 HTML IDsと61個の一意なアプリIDセレクターを再照合し、不一致0件を確認。
