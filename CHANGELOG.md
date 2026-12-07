@@ -1,5 +1,18 @@
 # Changelog
 
+## Foundation 38 — data loss and conversion feasibility audit
+- Added `docs/V426_V5_DATA_RECONCILIATION.md` to classify all 17 legacy backup fields by direct conversion, lossy conversion, or missing runtime support.
+- Verified that the v4.26 and v5.00 built-in catalogs are identical across all 279 records and fields; documented that legacy user-added tracks can still remain in the old saved track array without being merged into the v5 runtime catalog.
+- Documented that legacy history has no playback timestamp, so v5 `playedAt` cannot be reconstructed honestly; no synthetic timestamps should be invented.
+- Compared per-track legacy listening statistics with v5 aggregate statistics and recorded details that cannot fit the current v5 shape.
+- Compared repeat-mode semantics: legacy `once` is distinct from v5 `one`, while legacy `infinite` maps to the repeated-current-track behavior.
+- Identified playlist metadata dropped by current collection import and the missing legacy saved-queue import path.
+- Added source-level tests for catalog identity, data-shape differences, metadata loss, and unsupported saved-queue import.
+- Corrected the v4.26 data-schema description of `playback`: it stores last-track metadata; playback preferences live in `settings`.
+- Reviewed Dexie versioned schema-upgrader and transaction guidance; no IndexedDB decision made.
+- No product storage, migration, playback, or user-data behavior changed. Phase 0 remains open.
+- Automated tests: 119 passed; browser/provider/PWA/real-user-data acceptance remains pending.
+
 ## Foundation 37 — legacy data migration field audit
 - Added `docs/V426_V5_DATA_MIGRATION_AUDIT.md` mapping all 17 v4.26 backup fields to v5 retention, semantic conversion and runtime use.
 - Found a real-schema mismatch in legacy preference import: v4.26 stores `volumeLevel`, `repeatMode` and `shuffleEnabled` in `settings`, while the v5 importer reads different field names/locations.

@@ -1,15 +1,15 @@
 # Phase 0 — 全体監査（継続中）
 
-**Foundation 32〜37 / 更新日: 2026-12-07**  
+**Foundation 32〜38 / 更新日: 2026-12-07**  
 **判定: 未完了。Foundation 31のPhase 0完了宣言は撤回。**
 
 ## 1. Phase 0の目的
 
-Phase 0は、v4.26をそのままv5.00へ再現する段階ではない。v4.26・Foundation 0〜36の成果・現在のv5.00・外部参考資料を調べ、各要素をどう扱うかと担当Phaseを決める段階である。
+Phase 0は、v4.26をそのままv5.00へ再現する段階ではない。v4.26・Foundation 0〜37の成果・現在のv5.00・外部参考資料を調べ、各要素をどう扱うかと担当Phaseを決める段階である。
 
 削除・改変・統合・再設計・実装は、原則として担当Phaseで行う。Phase 0では現状把握・比較・評価・計画への割り振りを行い、既存実装を監査中に不用意に変更しない。
 
-## 2. 調査対象とFoundation 32〜37の監査履歴
+## 2. 調査対象とFoundation 32〜38の監査履歴
 
 | 調査対象 | Foundation 32での状況 | 証拠資料 |
 |---|---|---|
@@ -18,7 +18,7 @@ Phase 0は、v4.26をそのままv5.00へ再現する段階ではない。v4.26�
 | v4.26 JavaScript | 147個の名前付きfunction宣言を機能群別に整理 | `V426_FEATURE_INVENTORY.md` |
 | v4.26保存データ | Local Storage 19キー、バックアップ17項目を整理 | `V426_DATA_SCHEMA.md` |
 | Foundation履歴 | LibraryのFoundation 1および2〜31のアーカイブを比較 | `FOUNDATION_HISTORY_AUDIT.md` |
-| 現行v5.00 | Foundation 31〜37で継続的にソース/テスト/READMEを静的監査 | 本書と各インベントリ |
+| 現行v5.00 | Foundation 31〜38で継続的にソース/テスト/READMEを静的監査 | 本書と各インベントリ |
 | 外部参考資料 | 音楽以外も含む7資料を初回調査 | `REFERENCE_RESEARCH.md` |
 | カタログ | v4.26とFoundation31の279曲ファイルが完全一致 | `phase0-audit.test.mjs` |
 
@@ -145,3 +145,12 @@ v4.26の機能を一律にv5へ復元する判断はしていない。前曲、�
 Foundation 37では、v4.26のバックアップ17項目の実フィールド形状を、v5.00の移行検査・正規化・設定/再生/コレクションStoreと照合した。主な発見は、v4.26の設定値が`settings.volumeLevel`/`settings.repeatMode`/`settings.shuffleEnabled`にあるのに、v5の`PreferencesStore.importLegacy()`が`settings.volume`や`playback.repeatMode`等を参照しており、実スキーマの値が新設定に反映されないこと。履歴・統計・キュー・保存キューにも旧新のデータ形状差があり、旧データを`userData`に保持するだけではランタイムStoreへ復元されない。詳細は`V426_V5_DATA_MIGRATION_AUDIT.md`。
 
 nullableな`tracks`/`playback`/`dailyPick`/`ambient`値とスキャナーの配列/オブジェクト型検査差も、通常経路ではキー削除として表れることを注記したうえでエッジケースに記録。MDN/W3CのIndexedDB transaction/rollback資料を調査したが、採用決定はしていない。製品ロジックは変更せず、Node.js監査テストで再現可能な差分を記録した。Foundation 37の自動テストは110/110成功。実ブラウザ・Provider・PWA・ユーザー実データの移行/復旧は未受入。Phase 0は継続。
+
+## 14. Foundation 38 — データ損失・変換可能性監査
+
+`docs/V426_V5_DATA_RECONCILIATION.md`を追加し、旧バックアップ17項目を直接変換可能・情報損失あり・現行機能の受け皿なしに分類した。v4.26とv5.00の内蔵カタログは279レコードすべて完全一致したが、v4.26の保存曲配列はユーザー追加曲を含む可能性があり、v5 Catalogへ自動統合されない。履歴の再生日時は旧データに存在しないため復元できず、統計の日別/曲別詳細も現行v5形式には完全に格納できない。
+
+また、旧`repeatMode: once`は一度だけ同じ曲を再生してから次曲処理へ進む動作で、v5の`off/all/one`に同等値がない。プレイリストの説明・フォルダ・固定・日時などが現行Storeの取込で落ちることもテストで確認した。v4.26 `playback`のデータスキーマ説明が設定値を含むように誤記されていたため、実際の保存処理に合わせて「前回再生曲メタデータ」へ訂正した。
+
+Dexieのversioned upgrader/transaction資料を調査したが、IndexedDB採用は未決定。Foundation 38は監査資料・テスト・文書・ビルドラベルのみを更新し、製品ロジックは変更していない。自動テストは119/119成功。ブラウザ実機、Provider、PWA、実ユーザーデータ移行/復旧は未受入。Phase 0は継続。
+

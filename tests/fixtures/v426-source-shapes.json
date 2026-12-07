@@ -1,0 +1,17 @@
+{
+  "source": "EVE_PLAYER_v4.26/assets/js/app.js from the Foundation 37 audit input archive",
+  "catalogCount": 279,
+  "tracksPersistedValue": "songs",
+  "startupTracksMerge": "[...savedTracks, ...newNicoTracks]",
+  "historyFields": ["id", "title", "platform"],
+  "historyTimestampField": null,
+  "statisticsTrackFields": ["playCount", "totalSeconds", "lastPlayed", "days"],
+  "playbackFields": ["id", "title", "platform", "savedAt"],
+  "settingsFields": ["autoNextEnabled", "repeatMode", "shuffleEnabled", "volumeLevel", "playbackSpeed", "fadeTransitionEnabled", "fadeDurationSeconds"],
+  "repeatModes": {
+    "off": "no repeat",
+    "once": "repeat current track once, then continue normal next-track handling",
+    "infinite": "repeat current track indefinitely",
+    "legacyOneAlias": "normalized to infinite on startup"
+  }
+}

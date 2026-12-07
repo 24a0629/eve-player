@@ -16,7 +16,7 @@
 | `eve_player_v2_queue` | オブジェクト配列 | NEXT UP。要素は `id` / `title` を持つ。 |
 | `eve_player_v4_saved_queues` | オブジェクト配列 | 保存キュー。`id` / `name` / `tracks` を持ち、各曲は `id` / `title` を持つ。 |
 | `eve_player_v3_settings` | オブジェクト | 自動次曲、リピート、音量、再生速度、フェード等の設定。 |
-| `eve_player_v3_playback` | オブジェクト | 再生関連の状態・設定。音量、リピート、シャッフル等を含む。 |
+| `eve_player_v3_playback` | オブジェクト | 前回選択した曲の`id` / `title` / `platform` / `savedAt`。音量・リピート・シャッフル等の設定は`eve_player_v3_settings`に保存。 |
 | `eve_player_v4_track_notes` | オブジェクト | 曲IDをキーとするメモ文字列。値は最大2000文字。 |
 | `eve_player_v415_listening_stats` | オブジェクト | `tracks` を持ち、曲ごとの再生回数・再生秒数・最終再生日・日別回数を保存。 |
 | `eve_player_v416_daily_pick` | オブジェクトまたはnull | `id` と `date`（YYYY-MM-DD）を持つ今日の1曲。 |

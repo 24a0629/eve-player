@@ -113,3 +113,22 @@
 - 移行処理では「入力検証」「変換」「プレビュー」「適用」「復旧」を分けて設計する必要がある。
 - 複数のデータ領域をまとめて更新する将来案では、transaction境界と失敗時の全体rollbackを比較する。
 - IndexedDBは有力な比較対象だが、EVE PLAYERの規模・PWA要件・運用コストを含めて担当Phaseで評価する。Foundation 37では導入していない。
+
+
+## Foundation 38 — Versioned schema migration and data conversion contracts
+
+**調査日:** 2026-12-07  
+**今回の焦点:** 旧データの変換で情報を捨てないこと、スキーマ変更を段階化すること、同じ移行を再実行しても重複しないこと。
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [Dexie — Version](https://dexie.org/docs/Version/Version) | Local-first / IndexedDB schema evolution | versionごとにschemaとupgraderを宣言し、既存データを新形式へ変換する。既に配布したupgraderを安易に書き換えない | 旧形式からの変換を明示的なバージョン段階として管理し、実行済みの移行手順を再現可能にする | 原則を参考採用。Dexie採用は未決定 |
+| [Dexie — Design](https://dexie.org/docs/Tutorial/Design) | データベース設計 / migration | 古いversionから順にupgrade関数を実行し、upgrade transactionが失敗した場合はrollbackする | migrationを検査・正規化・プレビュー・commitに分け、途中失敗で半端なデータ状態を残さない | 設計観点を採用候補 |
+| [Dexie — Transaction](https://dexie.org/docs/Transaction/Transaction) | Transaction API | read-only/read-write transaction、complete/abort/errorを明示的に扱う | 複数Storeを同時更新する場合の一貫性・rollback条件を設計する | 比較資料として採用 |
+
+### Foundation 38での結論
+
+- 移行結果は「変換済み件数」だけでなく、未照合・保持のみ・情報損失・変換不能の各件数をユーザーに示す必要がある。
+- 不明な再生日時を現在時刻で埋めるなど、見た目を整えるための値の捏造はしない。
+- 同じ移行の再実行による二重登録を防ぐため、冪等性・移行ID・commit状態の設計が必要。
+- IndexedDB/Dexieは比較対象であり、現行Local Storageを置き換える判断は後続Phaseで行う。

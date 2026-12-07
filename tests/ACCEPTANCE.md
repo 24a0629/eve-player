@@ -113,3 +113,17 @@
 - [ ] Test conversion, missing IDs, duplicates, data loss preview, rollback and restore with synthetic full-size fixtures.
 - [ ] Rehearse using a user-provided copy of actual v4.26 Local Storage data in an isolated browser profile (Phase 6).
 - [ ] Verify user-visible restore from migration snapshot and full backup/restore in desktop/mobile browsers.
+
+
+## Foundation 38 — data reconciliation audit
+- [x] Compare all 279 built-in catalog records across v4.26 and v5.00; confirm full object equality.
+- [x] Confirm v4.26 saved `tracks` can represent the full songs list, while v5 Catalog loads the packaged catalog only.
+- [x] Compare legacy history shape with v5 `playedAt` shape and document that original timestamps are unavailable.
+- [x] Compare legacy per-track statistics with v5 aggregate statistics and identify fields that would be lost.
+- [x] Compare legacy repeat `once` / `infinite` semantics with v5 `off` / `all` / `one`.
+- [x] Verify that current legacy collection import drops playlist description/folder/pin/timestamp metadata.
+- [x] Verify the current saved-queue Store has no import path from the v4.26 key and `tracks[]` shape.
+- [x] Document direct conversion, lossy conversion, unsupported features, and a proposed preview/commit/rollback contract.
+- [ ] Implement approved converters in their assigned phase; do not synthesize unknown playback timestamps.
+- [ ] Test idempotence, duplicate IDs, missing IDs, ordering, limits, malformed nested fields, rollback, and restore with synthetic fixtures.
+- [ ] Rehearse migration using a user-provided copy of actual v4.26 Local Storage data in an isolated browser profile (Phase 6).
