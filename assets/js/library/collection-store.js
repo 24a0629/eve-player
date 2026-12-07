@@ -38,8 +38,36 @@ export class CollectionStore {
     try { this.#save(); } catch (error) { this.data.playlists.pop(); throw error; }
     return playlist.id;
   }
-  renamePlaylist(id, name) { const label = cleanName(name); if (!label) throw new Error('プレイリスト名を入力してください'); const p = this.#find(id); p.name = label; this.#save(); }
-  deletePlaylist(id) { this.data.playlists = this.data.playlists.filter(p => p.id !== String(id)); this.#save(); }
+  renamePlaylist(id, name) { const label = cleanName(name); if (!label) throw new Error('プレイリスト名を入力してください'); const p = this.#find(id); const previous = p.name; p.name = label; try { this.#save(); } catch (error) { p.name = previous; throw error; } }
+  duplicatePlaylist(id, name) {
+    const source = this.#find(id);
+    const label = cleanName(name ?? `${source.name} のコピー`);
+    if (!label) throw new Error('プレイリスト名を入力してください');
+    return this.createPlaylistFromIds(label, source.trackIds);
+  }
+  removeTracks(id, trackIds) {
+    if (!Array.isArray(trackIds)) throw new Error('削除する曲を指定してください');
+    const playlist = this.#find(id), remove = new Set(uniqueIds(trackIds));
+    const previous = [...playlist.trackIds];
+    playlist.trackIds = previous.filter(trackId => !remove.has(trackId));
+    const removed = previous.length - playlist.trackIds.length;
+    try { this.#save(); } catch (error) { playlist.trackIds = previous; throw error; }
+    return removed;
+  }
+  moveTracks(sourceId, destinationId, trackIds) {
+    if (!Array.isArray(trackIds)) throw new Error('移動する曲を指定してください');
+    const source = this.#find(sourceId), destination = this.#find(destinationId);
+    if (source.id === destination.id) throw new Error('移動元と移動先は別のプレイリストにしてください');
+    const selected = new Set(uniqueIds(trackIds));
+    const moving = source.trackIds.filter(trackId => selected.has(trackId));
+    if (!moving.length) return 0;
+    const previousSource = [...source.trackIds], previousDestination = [...destination.trackIds];
+    source.trackIds = source.trackIds.filter(trackId => !selected.has(trackId));
+    destination.trackIds = uniqueIds([...destination.trackIds, ...moving]);
+    try { this.#save(); } catch (error) { source.trackIds = previousSource; destination.trackIds = previousDestination; throw error; }
+    return moving.length;
+  }
+  deletePlaylist(id) { const previous = this.data.playlists; this.data.playlists = previous.filter(p => p.id !== String(id)); try { this.#save(); } catch (error) { this.data.playlists = previous; throw error; } }
   addTrack(id, trackId) { const p = this.#find(id); const key = String(trackId); if (!this.catalog.has(key)) throw new Error('ライブラリに存在しない曲です'); if (!p.trackIds.includes(key)) p.trackIds.push(key); this.#save(); }
   removeTrack(id, trackId) { const p = this.#find(id); p.trackIds = p.trackIds.filter(x => x !== String(trackId)); this.#save(); }
   moveTrack(id, fromIndex, toIndex) {

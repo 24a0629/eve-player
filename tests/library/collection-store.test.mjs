@@ -48,3 +48,45 @@ test('failed playlist reorder rolls back in-memory order',()=>{
   assert.throws(()=>store.moveTrack(id,0,1),/quota/);
   assert.deepEqual(store.getPlaylists()[0].trackIds,['a','b']);
 });
+
+test('playlist duplication copies ordered track IDs including unresolved IDs',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const source=store.createPlaylistFromIds('Original',['b','missing','a']);
+  const copy=store.duplicatePlaylist(source,'Copy');
+  const lists=store.getPlaylists();
+  assert.equal(lists[1].name,'Copy');
+  assert.deepEqual(lists[1].trackIds,['b','missing','a']);
+  assert.deepEqual(lists[1].missingTrackIds,['missing']);
+  assert.notEqual(copy,source);
+});
+
+test('bulk removal deletes selected known and unresolved IDs and persists',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const id=store.createPlaylistFromIds('Mix',['a','missing','b']);
+  assert.equal(store.removeTracks(id,['missing','a']),2);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['b']);
+  assert.deepEqual(new CollectionStore({storage,catalog:tracks}).getPlaylists()[0].trackIds,['b']);
+});
+
+test('moving tracks between playlists preserves source order and deduplicates destination',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const source=store.createPlaylistFromIds('Source',['a','missing','b']);
+  const destination=store.createPlaylistFromIds('Destination',['b']);
+  assert.equal(store.moveTracks(source,destination,['missing','a','b']),3);
+  const lists=store.getPlaylists();
+  assert.deepEqual(lists[0].trackIds,[]);
+  assert.deepEqual(lists[1].trackIds,['b','a','missing']);
+  assert.throws(()=>store.moveTracks(source,source,['a']));
+});
+
+test('bulk playlist operations roll back when storage write fails',()=>{
+  class FailingStorage extends MemoryStorage { setItem(){throw new Error('quota');} }
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const source=store.createPlaylistFromIds('Source',['a','b']);
+  const destination=store.createPlaylist('Destination');
+  store.storage=new FailingStorage();
+  assert.throws(()=>store.moveTracks(source,destination,['a']),/quota/);
+  assert.deepEqual(store.getPlaylists().map(p=>p.trackIds),[['a','b'],[]]);
+  assert.throws(()=>store.removeTracks(source,['a']),/quota/);
+  assert.deepEqual(store.getPlaylists()[0].trackIds,['a','b']);
+});
