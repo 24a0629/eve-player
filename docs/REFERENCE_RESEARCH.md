@@ -38,3 +38,23 @@
 - Phase 4：異分野の新機能、個人化、コレクション連携。
 - Phase 5：ビジュアルデザイン、タイポグラフィ、色彩、モーション、ブランド表現。
 - Phase 6：品質基準、ブラウザ互換性、性能、PWA、公開・復旧手順。
+
+## Foundation 34 — Local-first data portability / backup design
+
+**調査日:** 2026-12-07  
+**今回の焦点:** v4.26からの移行・バックアップを、単なる値の保持ではなく「検証・意味変換・復元・失敗時の復旧」まで含むユーザーデータの可搬性として評価する。
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [Microsoft Edge PWA — Store data on the device](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/offline) | PWA / ブラウザストレージ | Web StorageとIndexedDBの用途・同期性・データ規模の違いを説明。IndexedDBは構造化データや大きなデータに向く | Phase 1で保存方式を決める際、現在のlocalStorage利用を機械的に全置換せず、データ量・同期性・失敗時の扱いで選ぶ | 判断軸として採用。IndexedDB移行を即決しない |
+| [MDN — Client-side storage](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_APIs/Client-side_storage) | Web標準 / ブラウザ保存 | Web Storage、Cache API、IndexedDBなどを用途別に整理 | 楽曲カタログ、設定、再生履歴、Service Workerキャッシュを同一の保存領域として扱わない | 概念整理として採用 |
+| [webutils](https://github.com/McIndi/webutils) | OSS / 複数ツールのローカルデータ管理 | エクスポート前の選択、インポート時の検証とプレビュー、書き込み失敗時のロールバック、バックアップ鮮度の可視化 | EVE PLAYERでも移行前の内容確認、バックアップの存在/日時、復元結果のレポートがユーザーに分かる設計が候補 | UIパターンを候補採用。実装はPhase 1/6で判断 |
+| [selfstore](https://selfstore.dev/) / [GitHub](https://github.com/selfstoredev/selfstore) | OSS / Local-first storage | IndexedDBを作業領域にし、ポータブルなZIPバックアップ、文書化された形式、継続的なテストを重視 | バックアップ形式を長期互換にすること、テストベクター、バージョン互換性の明示が重要 | 原則を参考にする。ライブラリ採用・暗号化・同期は現段階で決定しない |
+| [IndexedDB Import/Export](https://github.com/AOSSIE-Org/IndexedDB-Import-Export) | OSS / データ移送 | スキーマ情報付きのエクスポート、型を保つシリアライズ、overwrite/mergeの選択肢を提供 | 将来のバックアップは「全置換」だけでなく、重複・不明ID・マージ方針を明示する必要がある | 設計論点として採用。実装方式は保留 |
+
+### Foundation 34での結論
+
+- 移行前バックアップ、データ検証、インポートプレビュー、復元後レポート、ロールバックは別々の要件として扱う。
+- バックアップ形式は、将来のバージョンでも読み戻せるようスキーマバージョンと互換方針を明文化する。
+- localStorageからIndexedDBへの変更は目的ではない。保存データの性質と実測に基づきPhase 1で決める。
+- 他製品の同期・暗号化・クラウド連携はEVE PLAYERの現要件ではないため、今回の採用範囲に含めない。

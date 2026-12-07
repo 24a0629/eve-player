@@ -51,7 +51,7 @@
 - [ ] `docs/V426_DATA_SCHEMA.md`で19個のLocal Storageキーと17個のバックアップ項目を確認する。
 - [ ] `docs/FOUNDATION_HISTORY_AUDIT.md`でFoundationアーカイブの欠落/番号の不確実性を確認する。
 - [ ] `docs/REFERENCE_RESEARCH.md`で参考資料と応用候補を確認する。
-- [ ] Phase 0が未完了であり、Foundation 33もPhase 0を継続することを確認する。
+- [ ] Phase 0が未完了であり、Foundation 32の時点でもPhase 0を継続していたことを確認する。
 - [ ] 機能の削除・改変・統合・再設計は担当Phaseで実施する原則を確認する。
 - [ ] このチェックリストは静的資料の確認であり、ブラウザE2E合格を意味しない。
 
@@ -66,3 +66,15 @@
 - [ ] Verify actual YouTube playback and volume behavior in browser.
 - [ ] Verify deployed Service Worker update, offline behavior, and rollback scope.
 - [ ] Verify user's copied v4.26 localStorage data in an isolated migration rehearsal.
+
+
+## Foundation 34 static audit checks
+
+- [x] v4.26主要機能とv5.00ソースの対応表を追加
+- [x] 旧バックアップ17項目を個別に追跡
+- [x] データ保持と意味的な機能移行を区別
+- [x] ローカルデータ可搬性の外部参考資料を追加
+- [ ] v4.26 HTMLの全操作要素とイベントの対応を完了
+- [ ] v5動的UIの全操作をイベント→Store→永続化まで追跡
+- [ ] 全バックアップ項目の損失/復旧マッピングを定義
+- [ ] ブラウザ実機・Provider・PWA・実ユーザーデータ移行の受入

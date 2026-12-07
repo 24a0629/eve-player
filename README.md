@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 33
+# EVE PLAYER v5.00 — Foundation 34
 
 **Your Music. Your Universe.**
 
@@ -6,10 +6,10 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation33`
+- バージョン：`5.0.0-foundation34`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 33の作成時点で93/93件成功（`npm test`）
+- 自動テスト：Foundation 34の作成時点で96/96件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
 
 ## 起動・開発方法
@@ -76,7 +76,7 @@ npm test
 
 | Phase | 目的 | 状況 |
 |---|---|---|
-| Phase 0 | v4.26・Foundation 0〜32・現行v5.00・外部参考資料の総合監査 | **Foundation 33で継続中** |
+| Phase 0 | v4.26・Foundation 0〜33・現行v5.00・外部参考資料の総合監査 | **Foundation 34で継続中** |
 | Phase 1 | 内部基盤・保存／復元／移行境界の再設計 | Phase 0監査完了後に開始（構成は再評価） |
 | Phase 2 | 再生機能・ライブラリ・データ取り込みの完成 | 未着手 |
 | Phase 3 | UX・操作性・レスポンシブ対応 | 未着手 |
@@ -224,3 +224,14 @@ EVE PLAYER — **Your Music. Your Universe.**
 - 既存機能の削除・改変・統合・再設計は行っていません。
 
 詳細は [`docs/V5_INTERNAL_AUDIT.md`](docs/V5_INTERNAL_AUDIT.md) を参照してください。Phase 0は継続中です。
+
+
+## Foundation 34 — v4.26 / v5.00 機能・データ対応監査
+
+Foundation 34では、v4.26の主要機能と17個のバックアップ項目を、v5.00の画面・モジュール・Store・移行コードと照合しました。詳細は `docs/V426_V5_FEATURE_CROSSWALK.md` を参照してください。
+
+重要な結論は、**旧データの保持と機能としての復元は別**ということです。19個の旧Local Storageキーは移行用ペイロード/バックアップに保持されますが、17個のバックアップ項目すべてがv5の機能へ変換されるわけではありません。お気に入り・プレイリスト・設定に一部の変換経路があり、履歴・保存キュー・メモ・統計・Daily Pick・Radio Mode・Smart Playlist・Ambient Mixerなどは保持のみ、または未実装の領域が残ります。
+
+今回もアプリの機能動作・データ形式は変更していません。Phase 0は未完了です。ブラウザ実機、YouTube/NicoNico再生、実ユーザーデータの移行、PWA公開環境は未受入です。
+
+参考調査では、ローカルデータの可搬性、バックアップ検証/プレビュー/ロールバック、長期互換の形式を持つOSSを追加確認しました。調査結果と採否は `docs/REFERENCE_RESEARCH.md` に記録しています。

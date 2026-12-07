@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
 
-test("Foundation 33 version and Phase 0 status are consistent", () => {
+test("Foundation 34 version and Phase 0 status are consistent", () => {
   const pkg = JSON.parse(read("package.json"));
-  assert.equal(pkg.version, "5.0.0-foundation33");
-  assert.match(read("index.html"), /FOUNDATION 33/);
-  assert.match(read("sw.js"), /eve-player-v5-foundation33/);
+  assert.equal(pkg.version, "5.0.0-foundation34");
+  assert.match(read("index.html"), /FOUNDATION 34/);
+  assert.match(read("sw.js"), /eve-player-v5-foundation34/);
   assert.match(read("README.md"), /Phase 0は継続中/);
   assert.match(read("docs/V5_INTERNAL_AUDIT.md"), /Phase 0 remains open/);
 });

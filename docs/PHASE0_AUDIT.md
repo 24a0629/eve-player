@@ -1,6 +1,6 @@
 # Phase 0 — 全体監査（継続中）
 
-**Foundation 32〜33 / 更新日: 2026-12-07**  
+**Foundation 32〜34 / 更新日: 2026-12-07**  
 **判定: 未完了。Foundation 31のPhase 0完了宣言は撤回。**
 
 ## 1. Phase 0の目的
@@ -106,3 +106,17 @@ This is a source-level audit only. It does not prove real browser operation, rea
 
 
 Foundation 33 automated test result: **93/93 passed**. JavaScript syntax checks and Service Worker app-shell path checks also passed. Browser/provider runtime verification remains outstanding.
+
+
+## 10. Foundation 34 — v4.26 / v5.00 機能・データクロスウォーク
+
+`V426_V5_FEATURE_CROSSWALK.md`を追加し、v4.26の主要機能をv5.00のHTML/JS/Store/移行コードへ対応付けた。旧バックアップ17項目のそれぞれについて、移行ペイロードへの保持と意味変換・画面利用を分離して記録した。
+
+主な確認事項：
+- 19個の旧Local Storageキーを移行候補/バックアップへ保持することは、19機能の復元を意味しない。
+- 17個の旧バックアップ項目のうち、完全な意味変換・画面利用まで確認できたものはない。お気に入り/プレイリスト/設定に部分的な経路がある。
+- NicoNico Providerは登録だけで、初期化時に未対応例外を返す。
+- v5はv4.26の11画面を再現せず、5つの主要ナビゲーション領域へ再編されている。機能単位で比較する必要がある。
+- バックアップ/復元の設計参考として、Microsoft Edge PWAストレージ資料、MDN、webutils、selfstore、IndexedDB Import/Exportを調査した。詳細は`REFERENCE_RESEARCH.md`。
+
+Foundation 34は監査資料とテストのみを追加し、製品機能の削除・改変・統合・再設計は行っていない。Phase 0完了条件は未達のため、Phase 0を継続する。

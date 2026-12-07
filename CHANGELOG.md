@@ -1,5 +1,17 @@
 # Changelog
 
+## Foundation 34 — 機能・データ対応監査（Phase 0）
+
+- v4.26の主要機能とv5.00の実装状況を、実装あり/部分実装/未実装/保持のみ/未確認に分類したクロスウォークを追加。
+- 旧バックアップ17項目それぞれについて、v5移行ペイロードへの保持、意味変換、画面利用の状態を整理。
+- v5 UIの領域ごとに、静的ソースで確認できる操作と実機未検証の範囲を記録。
+- 「移行ペイロードに保持される」ことと「v5機能として復元される」ことを明確に分離。
+- ローカルデータの可搬性、バックアップ検証、プレビュー、ロールバック、長期互換形式に関する参考資料を追加。
+- README、Phase 0監査資料、受入テスト、バージョン、Service Workerキャッシュ名をFoundation 34へ更新。
+- アプリの機能動作・既存データ形式は変更していない。Phase 0は継続中。
+- 自動テスト: 96/96成功（Node.js）。ブラウザ実機/Provider/PWA/実ユーザーデータ移行は未検証。
+
+
 ## Foundation 33 — v5.00内部構造監査（Phase 0）
 - 22 JavaScript modules, imports, responsibilities and likely unused queue module inventoried.
 - Compared 67 HTML IDs against 61 distinct app selector IDs; no missing static ID references found.
