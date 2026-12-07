@@ -1,5 +1,14 @@
 # Changelog
 
+## Foundation 25
+- Added playlist duplication, preserving ordered track IDs and unresolved IDs.
+- Added per-playlist multi-select, including unresolved track IDs.
+- Added bulk removal with confirmation and rollback on storage failure.
+- Added bulk move to another playlist, preserving source order and deduplicating destination IDs.
+- Updated README and footer version.
+
+# Changelog
+
 ## Foundation 23
 - Added conversion from saved queues to playlists.
 - Added conversion from playlists to saved queues.
