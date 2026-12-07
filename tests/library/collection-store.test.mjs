@@ -144,3 +144,17 @@ test('bulk add rolls back when storage write fails',()=>{
   assert.throws(()=>store.addTracks(id,['a','b']),/quota/);
   assert.deepEqual(store.getPlaylists()[0].trackIds,[]);
 });
+
+test('playlist comparison separates common and unique IDs and retains unresolved IDs',()=>{
+  const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});
+  const left=store.createPlaylistFromIds('Left',['a','missing','b','a']);
+  const right=store.createPlaylistFromIds('Right',['b','c','gone']);
+  const result=store.comparePlaylists(left,right);
+  assert.deepEqual(result.counts,{common:1,leftOnly:2,rightOnly:2});
+  assert.deepEqual(result.common.map(item=>item.id),['b']);
+  assert.deepEqual(result.leftOnly.map(item=>item.id),['a','missing']);
+  assert.equal(result.leftOnly[1].available,false);
+  assert.deepEqual(result.rightOnly.map(item=>item.id),['c','gone']);
+  assert.throws(()=>store.comparePlaylists(left,left),/別々/);
+  assert.throws(()=>store.comparePlaylists(left,'missing'),/見つかりません/);
+});

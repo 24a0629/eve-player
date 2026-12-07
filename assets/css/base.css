@@ -73,3 +73,5 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}
 @media(max-width:640px){.playlist-bulk-toolbar{align-items:stretch}.playlist-bulk-toolbar>span{width:100%}.playlist-bulk-toolbar button{flex:1 1 42%;}}
 
 .playlist-empty-state{margin:8px 0;padding:16px;border:1px dashed var(--line);border-radius:10px;background:#ffffff04}.playlist-empty-state strong{font-size:12px}.playlist-empty-state p{margin:4px 0 12px;color:var(--muted);font-size:11px}.playlist-empty-state button{margin-top:2px}
+
+.playlist-compare-report{display:grid;gap:6px;margin:10px 0;padding:12px;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:12px;background:var(--surface-raised,rgba(255,255,255,.04));overflow-wrap:anywhere}.playlist-compare-report p{margin:0;line-height:1.6;color:var(--text-secondary,var(--text-color));font-size:.92rem}

@@ -106,6 +106,21 @@ export class CollectionStore {
     try { this.#save(); } catch (error) { this.data.playlists = previous; throw error; }
     return true;
   }
+  comparePlaylists(leftId, rightId) {
+    const left = this.#find(leftId), right = this.#find(rightId);
+    if (left.id === right.id) throw new Error('別々のプレイリストを指定してください');
+    const rightIds = new Set(right.trackIds), leftIds = new Set(left.trackIds);
+    const commonIds = left.trackIds.filter(id => rightIds.has(id));
+    const leftOnlyIds = left.trackIds.filter(id => !rightIds.has(id));
+    const rightOnlyIds = right.trackIds.filter(id => !leftIds.has(id));
+    const resolve = ids => ids.map(id => ({ id, title: this.catalog.get(id)?.title ?? null, available: this.catalog.has(id) }));
+    return {
+      left: { id: left.id, name: left.name, totalCount: left.trackIds.length },
+      right: { id: right.id, name: right.name, totalCount: right.trackIds.length },
+      common: resolve(commonIds), leftOnly: resolve(leftOnlyIds), rightOnly: resolve(rightOnlyIds),
+      counts: { common: commonIds.length, leftOnly: leftOnlyIds.length, rightOnly: rightOnlyIds.length }
+    };
+  }
   #find(id) { const p = this.data.playlists.find(item => item.id === String(id)); if (!p) throw new Error('プレイリストが見つかりません'); return p; }
   importLegacyData(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('旧データ形式が正しくありません');
