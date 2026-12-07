@@ -54,3 +54,15 @@
 - [ ] Phase 0が未完了であり、Foundation 33もPhase 0を継続することを確認する。
 - [ ] 機能の削除・改変・統合・再設計は担当Phaseで実施する原則を確認する。
 - [ ] このチェックリストは静的資料の確認であり、ブラウザE2E合格を意味しない。
+
+
+## Foundation 33 — v5.00 internal audit (static checks)
+- [x] Inventory all 22 JavaScript modules and document responsibilities.
+- [x] Compare 67 unique HTML IDs against 61 distinct app ID selectors; zero missing references.
+- [x] Record provider capabilities, persistence owners/keys, Service Worker cache behavior, and automated-test scope.
+- [x] Record implementation findings for later assigned work without changing application behavior.
+- [x] Verify every local Service Worker app-shell path exists.
+- [ ] Browser E2E test on the user's development PC.
+- [ ] Verify actual YouTube playback and volume behavior in browser.
+- [ ] Verify deployed Service Worker update, offline behavior, and rollback scope.
+- [ ] Verify user's copied v4.26 localStorage data in an isolated migration rehearsal.

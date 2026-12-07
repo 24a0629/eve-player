@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 32
+# EVE PLAYER v5.00 — Foundation 33
 
 **Your Music. Your Universe.**
 
@@ -6,10 +6,10 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation32`
+- バージョン：`5.0.0-foundation33`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 32の作成時点で90/90件成功（`npm test`）
+- 自動テスト：Foundation 33の作成時点で93/93件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
 
 ## 起動・開発方法
@@ -76,15 +76,15 @@ npm test
 
 | Phase | 目的 | 状況 |
 |---|---|---|
-| Phase 0 | v4.26・Foundation 0〜31・現行v5.00・外部参考資料の総合監査 | **Foundation 32で継続中** |
-| Phase 1 | 内部基盤・保存／復元／移行境界の再設計 | Phase 0継続（Foundation 33以降） |
+| Phase 0 | v4.26・Foundation 0〜32・現行v5.00・外部参考資料の総合監査 | **Foundation 33で継続中** |
+| Phase 1 | 内部基盤・保存／復元／移行境界の再設計 | Phase 0監査完了後に開始（構成は再評価） |
 | Phase 2 | 再生機能・ライブラリ・データ取り込みの完成 | 未着手 |
 | Phase 3 | UX・操作性・レスポンシブ対応 | 未着手 |
 | Phase 4 | 必要な新機能の選定・実装 | 未着手 |
 | Phase 5 | Eveの世界観を反映したデザイン刷新 | 未着手 |
 | Phase 6 | PC・スマートフォン・各Providerの総合テストと公開 | 未着手 |
 
-Phase 0は未完了です。Foundation 31の完了宣言を撤回し、v4.26の全機能・保存データ、Foundation 0〜31の成果、現行v5.00、外部参考資料を引き続き監査しています。調査・分類・担当Phaseの決定を行い、削除・改変・統合・再設計は原則として担当Phaseで実施します。詳細は [`docs/PHASE0_AUDIT.md`](docs/PHASE0_AUDIT.md) を参照してください。
+Phase 0は未完了です。Foundation 31の完了宣言を撤回し、v4.26の全機能・保存データ、Foundation 0〜32の成果、現行v5.00、外部参考資料を引き続き監査しています。調査・分類・担当Phaseの決定を行い、削除・改変・統合・再設計は原則として担当Phaseで実施します。詳細は [`docs/PHASE0_AUDIT.md`](docs/PHASE0_AUDIT.md) を参照してください。
 
 ## Foundation 開発履歴
 
@@ -211,3 +211,16 @@ EVE PLAYER — **Your Music. Your Universe.**
 - 削除・改変・統合・再設計などの機能変更は行っていません。ビルド番号・キャッシュ識別子・監査資料のみ更新しました。
 
 **自動テスト:** Foundation 32の作業後に再実行。ブラウザでの手動確認・実際の音源再生確認は未実施です。
+
+
+## Foundation 33 — v5.00内部構造監査
+
+- 22個のJavaScriptモジュールと依存関係を棚卸し。
+- 67個のHTML IDと、アプリから参照する61種類のIDセレクターを照合（不足0件）。
+- 主要ナビゲーション5箇所、カスタマイズ可能セクション5箇所を確認。
+- v5.00の保存キー、Provider境界、Service Worker、テスト範囲を調査。
+- NicoNico未実装、保存音量のProvider反映、未使用QueueStore候補、ストレージ経路の分散、Service Workerキャッシュ削除範囲などを将来の担当工程へ登録。
+- 参考資料としてYouTube IFrame API、MDN Web Storage、CacheStorage、Service Workerの技術資料を確認。
+- 既存機能の削除・改変・統合・再設計は行っていません。
+
+詳細は [`docs/V5_INTERNAL_AUDIT.md`](docs/V5_INTERNAL_AUDIT.md) を参照してください。Phase 0は継続中です。

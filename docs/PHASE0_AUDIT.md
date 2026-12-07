@@ -1,11 +1,11 @@
 # Phase 0 — 全体監査（継続中）
 
-**Foundation 32 / 調査日: 2026-12-07**  
+**Foundation 32〜33 / 更新日: 2026-12-07**  
 **判定: 未完了。Foundation 31のPhase 0完了宣言は撤回。**
 
 ## 1. Phase 0の目的
 
-Phase 0は、v4.26をそのままv5.00へ再現する段階ではない。v4.26・Foundation 0〜31の成果・現在のv5.00・外部参考資料を調べ、各要素をどう扱うかと担当Phaseを決める段階である。
+Phase 0は、v4.26をそのままv5.00へ再現する段階ではない。v4.26・Foundation 0〜32の成果・現在のv5.00・外部参考資料を調べ、各要素をどう扱うかと担当Phaseを決める段階である。
 
 削除・改変・統合・再設計・実装は、原則として担当Phaseで行う。Phase 0では現状把握・比較・評価・計画への割り振りを行い、既存実装を監査中に不用意に変更しない。
 
@@ -40,7 +40,7 @@ Foundation 31の監査資料はPhase 0を完了と記載していたが、次の
 
 - v4.26の関数・画面・DOM操作の完全なインベントリがなかった。
 - バックアップ17項目と19個のLocal Storageキーの全体像・意味的変換状況が十分に整理されていなかった。
-- Foundation 0〜31の成果物を履歴として比較していなかった。
+- Foundation 0〜32の成果物を履歴として比較していなかった。
 - 外部参考資料の横断調査と、全Phaseでの継続調査ルールがなかった。
 - v5.00側の現状とv4.26の各機能の対応を、静的実装・未実装・実機未検証に分けきれていなかった。
 
@@ -86,13 +86,23 @@ Foundation 31の監査資料はPhase 0を完了と記載していたが、次の
 
 - [ ] v4.26の全画面・全操作・全機能をソースとREADMEの両方から照合し、未確認項目がない。
 - [ ] v4.26の全保存キー・バックアップ項目・主要なネスト構造・検証制約を整理した。
-- [ ] Foundation 0〜31の成果物を、利用可能な履歴資料と照合し、欠落・曖昧な番号を明記した。
+- [ ] Foundation 0〜32の成果物を、利用可能な履歴資料と照合し、欠落・曖昧な番号を明記した。
 - [ ] 現在のv5.00の全モジュール・UI・ストア・テストを棚卸しした。
 - [ ] v4.26とv5.00の各機能の対応・未実装・部分実装・実機未検証を区別した。
 - [ ] すべての機能に継承/改善/再設計/統合/削除/保留/新規追加の方針と担当Phaseがある。
 - [ ] 参考資料を複数分野から調査し、今後の各Phaseでの継続調査方法が決まっている。
 - [ ] 各Phaseへ割り振った作業項目がロードマップに反映されている。
 
-## 9. 次のFoundation
+## 9. Foundation 33での追加監査
 
-Foundation 33もPhase 0を継続する。重点は、Foundation 31のv5.00ソース・画面・ストア・テストの全体インベントリをさらに詳細化し、v4.26との機能対応表を確定すること。Phase 1にはまだ進まない。
+Foundation 33では、v5.00の22 JavaScriptモジュール、DOMセレクター、Provider境界、保存キー、Service Worker、テスト範囲を静的調査した。詳細は `V5_INTERNAL_AUDIT.md` を参照。これによってPhase 0が完了したわけではない。
+
+
+## Foundation 33 — v5.00 internal structure audit
+
+Foundation 33 added `docs/V5_INTERNAL_AUDIT.md`. Static inspection covered 22 JavaScript modules, 67 unique HTML IDs, 61 distinct ID selectors referenced by the app (zero missing references), five primary navigation destinations, five customizable sections, provider boundaries, persistence keys, Service Worker cache behavior and test coverage.
+
+This is a source-level audit only. It does not prove real browser operation, real YouTube playback, NicoNico playback, deployed Service Worker behavior, or migration of the user's actual localStorage. The Phase 0 exit criteria remain open. Findings are assigned to later implementation/release work; this Foundation did not remove, merge, redesign or behaviorally modify application features.
+
+
+Foundation 33 automated test result: **93/93 passed**. JavaScript syntax checks and Service Worker app-shell path checks also passed. Browser/provider runtime verification remains outstanding.

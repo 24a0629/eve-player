@@ -7,7 +7,7 @@ import {LEGACY_KEYS} from '../assets/js/data/legacy-map.js';
 const catalog=JSON.parse(await readFile(new URL('../data/songs.json',import.meta.url),'utf8'));
 const readDoc=path=>readFile(new URL(path,import.meta.url),'utf8');
 
-test('Foundation 32 catalog retains the exact 279-track v4.26 snapshot',()=>{
+test('Foundation 33 catalog retains the exact 279-track v4.26 snapshot',()=>{
   assert.equal(catalog.length,279);
   assert.equal(new Set(catalog.map(track=>track.id)).size,279);
   const counts=catalog.reduce((result,track)=>{result[track.category]=(result[track.category]??0)+1;return result;},{});
@@ -25,7 +25,7 @@ test('Phase 0 documentation stays explicitly open and assigns implementation to 
   const audit=await readDoc('../docs/PHASE0_AUDIT.md');
   assert.match(audit,/判定: 未完了/);
   assert.match(audit,/削除・改変・統合・再設計/);
-  assert.match(audit,/Foundation 33もPhase 0を継続/);
+  assert.match(audit,/Foundation 33では、v5.00の22 JavaScriptモジュール/);
   assert.doesNotMatch(audit,/Phase 0判定：完了/);
 });
 
