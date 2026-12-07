@@ -81,6 +81,18 @@ export class CollectionStore {
     try { this.#save(); } catch (error) { p.trackIds = previous; throw error; }
     return true;
   }
+  movePlaylist(id, toIndex) {
+    const fromIndex = this.data.playlists.findIndex(item => item.id === String(id));
+    const targetIndex = Number(toIndex);
+    if (fromIndex < 0) throw new Error('プレイリストが見つかりません');
+    if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= this.data.playlists.length) return false;
+    if (fromIndex === targetIndex) return true;
+    const previous = [...this.data.playlists];
+    const [playlist] = this.data.playlists.splice(fromIndex, 1);
+    this.data.playlists.splice(targetIndex, 0, playlist);
+    try { this.#save(); } catch (error) { this.data.playlists = previous; throw error; }
+    return true;
+  }
   #find(id) { const p = this.data.playlists.find(item => item.id === String(id)); if (!p) throw new Error('プレイリストが見つかりません'); return p; }
   importLegacyData(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('旧データ形式が正しくありません');

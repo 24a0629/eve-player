@@ -90,3 +90,24 @@ test('bulk playlist operations roll back when storage write fails',()=>{
   assert.throws(()=>store.removeTracks(source,['a']),/quota/);
   assert.deepEqual(store.getPlaylists()[0].trackIds,['a','b']);
 });
+
+
+test('playlist order can be moved and persists across reloads',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  const first=store.createPlaylist('First'), second=store.createPlaylist('Second'), third=store.createPlaylist('Third');
+  assert.equal(store.movePlaylist(third,0),true);
+  assert.deepEqual(store.getPlaylists().map(p=>p.id),[third,first,second]);
+  assert.deepEqual(new CollectionStore({storage,catalog:tracks}).getPlaylists().map(p=>p.name),['Third','First','Second']);
+  assert.equal(store.movePlaylist(first,2),true);
+  assert.deepEqual(store.getPlaylists().map(p=>p.name),['Third','Second','First']);
+  assert.equal(store.movePlaylist(first,99),false);
+  assert.throws(()=>store.movePlaylist('missing',0));
+});
+
+test('failed playlist reorder restores the original order',()=>{
+  const storage=new MemoryStorage();const store=new CollectionStore({storage,catalog:tracks});
+  store.createPlaylist('First');store.createPlaylist('Second');
+  store.storage={getItem:storage.getItem.bind(storage),setItem(){throw new Error('quota');}};
+  assert.throws(()=>store.movePlaylist(store.getPlaylists()[1].id,0),/quota/);
+  assert.deepEqual(store.getPlaylists().map(p=>p.name),['First','Second']);
+});
