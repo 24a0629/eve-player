@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 41
+# EVE PLAYER v5.00 — Foundation 42
 
 **Your Music. Your Universe.**
 
@@ -6,11 +6,22 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation41`
+- バージョン：`5.0.0-foundation42`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 41の作成時点で139/139件成功（`npm test`）
+- 自動テスト：Foundation 42の作成時点で146/146件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
+
+## Foundation 42 — v5.00保存データ全体棚卸し
+
+- `docs/V5_DATA_INVENTORY_FOUNDATION42.md`を追加し、現行v5の9個の`eve_player_v5_`キー、19個のv4.26旧キー、内蔵カタログ、実行時のみの状態、派生データを分類。
+- 設定・テーマ・セクション表示順、お気に入り・プレイリスト、保存キュー、NEXT UP、履歴、統計をそれぞれのStore/保存形式と照合。
+- `user_data`とmigration backupに旧データが残ることと、v5機能へ意味的に変換済みであることを明確に区別。旧tracks/history/statistics/queue/savedQueues/notes/dailyPick/radio/smart rules/ambient等は保持のみで現行機能へ完全復元されていない。
+- 内蔵カタログ279曲（YouTube 217 / NicoNico 62）はアプリ配布データとして個人バックアップから分離。旧ユーザー追加曲は旧payloadに保持されても現行Catalogには統合されない点を記録。
+- Pocket CastsのOPML/DB export、Obsidianのplain-file vault、RFC 8216のplaylist構造を横断調査。部分エクスポートとフルバックアップ、ユーザーデータとアプリ設定の分離を参考にした。OPML/M3U機能の採用は決定していない。
+- 将来のfull backup候補セクションとrestore方針を分類。queue/history/statsは復元動作を別途決め、旧未変換データは変換/廃止判断まで保持する。
+- 製品の保存・移行・再生・UIロジックは変更せず、監査資料・静的監査テスト・README/CHANGELOG・ビルドラベルのみ更新。
+- Foundation 42の自動テストは146/146成功。ブラウザ実機・実ユーザーデータ・実際のバックアップ復元は未検証。Phase 0は継続。
 
 ## Foundation 40 — 保存基盤・複数タブ整合性監査
 

@@ -77,3 +77,23 @@
 ## 6. Foundation 32での更新
 
 Foundation 32では監査の基礎資料として、v4.26の全機能・画面・関数・保存データの一覧と、外部参考資料の調査ログを新規作成する。Foundation 31のPhase 0完了記載を修正し、Phase 0を継続扱いに戻す。
+
+## 7. Foundation 32〜42の継続監査ログ
+
+Foundation 32以降は、各Foundation ZIPのREADME/CHANGELOG、コード、テストを基に、Phase 0の調査範囲を拡張している。ここでは個々の全変更ではなく、後続監査の主題を記録する。
+
+| Foundation | 主な監査テーマ | 主資料 |
+|---:|---|---|
+| 32 | Phase 0再監査、v4.26全機能/画面/保存キー、参考資料の初回横断調査 | `V426_FEATURE_INVENTORY.md`, `V426_DATA_SCHEMA.md` |
+| 33 | v5.00内部構造、モジュール/DOM/Provider/Store境界 | `V5_INTERNAL_AUDIT.md` |
+| 34 | v4.26とv5.00の機能・データ対応 | `V426_V5_FEATURE_CROSSWALK.md` |
+| 35 | UI操作からevent/state/persistenceまでの追跡 | `UI_INTERACTION_TRACE.md` |
+| 36 | v4.26とv5.00の操作パリティ | `V426_OPERATION_PARITY_AUDIT.md` |
+| 37 | v4.26の実データ形状とmigration field mapping | `V426_V5_DATA_MIGRATION_AUDIT.md` |
+| 38 | 旧データの損失・変換可能性・カタログ照合 | `V426_V5_DATA_RECONCILIATION.md` |
+| 39 | 移行失敗、rollback、再実行、復旧可能性 | `MIGRATION_FAILURE_RECOVERY_AUDIT.md` |
+| 40 | localStorage/IndexedDB比較、複数タブ整合性 | `STORAGE_ARCHITECTURE_AUDIT.md` |
+| 41 | バックアップ形式と復元プロセス | `BACKUP_RESTORE_AUDIT.md` |
+| 42 | v5保存データ、旧データ、配布データ、派生データの全体棚卸し | `V5_DATA_INVENTORY_FOUNDATION42.md` |
+
+Foundation 32〜42の監査は、実装の完了を意味しない。各資料に記載した未検証事項とPhase 0の完了条件を引き続き管理する。

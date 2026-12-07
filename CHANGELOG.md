@@ -1,3 +1,12 @@
+## Foundation 42 — v5 data inventory and backup coverage audit
+- Added `docs/V5_DATA_INVENTORY_FOUNDATION42.md` to inventory the nine current v5 persistence/migration keys, all 19 legacy keys, packaged catalog, transient runtime state and derived data.
+- Mapped preferences/appearance, collections, saved queues, NEXT UP, listening history and statistics to their actual stores and payload shapes.
+- Distinguished raw legacy payload preservation from semantic migration into active v5 features; identified legacy domains still retained but not runtime-restored.
+- Confirmed the packaged 279-track catalog (217 YouTube / 62 NicoNico) is app data, while legacy user-added tracks can remain preserved without entering the current runtime Catalog.
+- Reviewed Pocket Casts OPML and diagnostic database exports, Obsidian plain-file vault storage and RFC 8216 playlist structure as cross-domain portability examples; no OPML/M3U feature was adopted.
+- Proposed full-backup coverage and restore classifications without freezing the final schema. No product storage, migration, playback or UI behavior changed. Phase 0 remains open.
+- Automated tests: 146 passed; browser storage, real user data and full restore remain unverified.
+
 # Changelog
 
 ## Foundation 41 — backup format and restore-process audit

@@ -166,3 +166,15 @@
 - [ ] Rehearse full backup and restore using isolated copies of actual v4.26 and v5 user data.
 - [ ] Verify accessibility of preview, confirmation, progress and recovery messaging.
 
+
+
+## Foundation 42 — v5 data inventory (static audit)
+- [x] Inventory all nine current `eve_player_v5_` persistence/migration keys from source.
+- [x] Inventory all 19 v4.26 legacy source keys and verify they appear in the audit.
+- [x] Distinguish active stores, migration payload/snapshot, packaged catalog, transient runtime state and derived data.
+- [x] Confirm packaged catalog count/provider split (279; YouTube 217 / NicoNico 62).
+- [x] Record legacy raw preservation separately from semantic runtime conversion.
+- [x] Record cross-domain portability references and non-adoption decisions.
+- [ ] Decide final full-backup section list and user-added track treatment in the assigned implementation/design phase.
+- [ ] Verify all data domains against a user-provided copy of real browser storage in an isolated profile.
+- [ ] Execute full backup/restore, interrupted restore and post-restore read-back checks in desktop/mobile browsers.

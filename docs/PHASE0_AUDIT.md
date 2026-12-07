@@ -1,6 +1,6 @@
 # Phase 0 — 全体監査（継続中）
 
-**Foundation 32〜38 / 更新日: 2026-12-07**  
+**Foundation 32〜42 / 更新日: 2026-12-07**  
 **判定: 未完了。Foundation 31のPhase 0完了宣言は撤回。**
 
 ## 1. Phase 0の目的
@@ -177,3 +177,12 @@ v4.26は全17項目と2 MiBのファイル上限を持つ一方、復元は複�
 
 将来形式のversioned envelope/section manifest、入力検証、プレビュー、replace/merge semantics、安全スナップショット、commit、read-back検証、クラッシュ後recoveryを要件化。File API・object URL・SubtleCrypto digest・OWASPのuntrusted input原則を調査し、plain SHA-256 digestは改ざん認証や暗号化ではないことを明記した。製品ロジックは変更せず、Node静的監査テストを追加。自動テストは139/139成功。ブラウザの実ファイル操作・復元失敗・実ユーザーデータ復元は未検証。Phase 0は継続。
 
+
+
+## 18. Foundation 42 — v5.00保存データ全体棚卸し
+
+`V5_DATA_INVENTORY_FOUNDATION42.md`を追加し、Foundation 41の実ソースから現行v5の9個の保存/移行キー、19個の旧キー、配布カタログ、実行時一時状態、派生データを分類した。PreferencesStore、CollectionStore、SavedQueueStore、PlaybackManagerの実際の保存形状を照合し、設定/テーマ/セクション配置、お気に入り/プレイリスト、保存キュー、NEXT UP、履歴、統計を区別した。
+
+旧`user_data`にraw payloadが残っていることと、現行v5のruntime storeへ意味的に変換されていることは別である。favorites/playlistsと一部preferencesには部分的な取り込み経路があるが、legacy tracks/history/statistics/queue/savedQueues/notes/dailyPick/radio/smartRules/smartSort/ambient等は完全なruntime restoreが確認できない。内蔵カタログ279件は配布アセットであり、legacy user-added tracksはraw payloadに残っていても現行Catalogへ統合されない。
+
+Pocket CastsのOPMLと診断DB export、Obsidianのvault構造、RFC 8216のplaylist仕様を横断参考として追加。将来full backupに含めるセクション候補と、queue/history/statsの復元方針、旧データ保持の必要性を分類した。製品機能変更なし。静的監査テスト7件を追加し、合計146/146成功。実ブラウザ、実ユーザーデータ、実際の復元は未検証。Phase 0継続。

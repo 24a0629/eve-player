@@ -189,3 +189,23 @@ Local Storageの複数キー更新には、現行コード上、複数キーを�
 - A plain SHA-256 digest can detect accidental corruption if the expected digest is trusted, but does not authenticate a file when an editor can recompute the digest. It is not encryption.
 - Encryption, signing, cloud backup, final section inventory and exact size limits remain undecided.
 
+
+
+## 5. Foundation 42 — Data portability and backup scope
+
+**調査日:** 2026-12-07  
+**焦点:** 音楽/Podcastアプリの部分エクスポート、アプリ診断データ、ローカルファイルベースのデータ管理、playlist interchange
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [Pocket Casts — OPML Export](https://support.pocketcasts.com/knowledge-base/opml-export/) / [Import](https://support.pocketcasts.com/knowledge-base/opml-import/) | Podcast / portability | OPMLは購読フィードを他アプリへ移すための範囲を限定した形式。Importでは他アプリのfolder/categoryが移らない場合がある | partial exportは対象範囲と非対応メタデータを明示する。EVEのcollection-only exportもfull backupと誤認させない | 原則を参考採用。OPML非対応 |
+| [Pocket Casts — Exporting the App Database](https://support.pocketcasts.com/knowledge-base/exporting-the-app-database/) | App diagnostics | 診断用DB exportはend-user account-data exportと異なる | raw DB/snapshotとユーザーが別アプリへ持ち出せるportable backupを分ける | 用語/責務分離を参考採用 |
+| [Obsidian — How Obsidian stores data](https://obsidian.md/help/data-storage) | Local-first knowledge app | ノートはvault内のMarkdownファイル、アプリ設定は`.obsidian`フォルダに分離 | user-authored dataとapp-specific configurationでbackup policyを分ける | 構造の考え方を参考。filesystem vaultは未採用 |
+| [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html) | Playlist format | M3U由来のplaylist syntaxとUTF-8等の構造規則 | 将来、track referenceだけをportable playlistとして出す可能性。ただしprovider ID/metadata mappingが必要 | 比較資料のみ。M3U機能未採用 |
+
+### Foundation 42での結論
+
+- Portable playlist export、アプリ全体のbackup、診断snapshotは目的が異なるため、別々に定義する。
+- ユーザー作成データとアプリ配布アセットを分離し、内蔵カタログはアプリ/カタログ版で識別する。
+- export scopeはmanifestで明示し、含まれないfolder/metadata/legacy fieldsを空データとして黙って扱わない。
+- ここでの参考は設計材料であり、OPML/M3U/Obsidian形式の採用決定ではない。

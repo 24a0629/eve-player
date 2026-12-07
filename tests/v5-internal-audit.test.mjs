@@ -7,13 +7,14 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
 
-test("Foundation 41 version and Phase 0 status are consistent", () => {
+test("Foundation 42 version and Phase 0 status are consistent", () => {
   const pkg = JSON.parse(read("package.json"));
-  assert.equal(pkg.version, "5.0.0-foundation41");
-  assert.match(read("index.html"), /Foundation 41/);
-  assert.match(read("sw.js"), /eve-player-v5-foundation41/);
+  assert.equal(pkg.version, "5.0.0-foundation42");
+  assert.match(read("index.html"), /Foundation 42/);
+  assert.match(read("sw.js"), /eve-player-v5-foundation42/);
   assert.match(read("README.md"), /Phase 0は継続中/);
   assert.match(read("docs/V5_INTERNAL_AUDIT.md"), /Phase 0 remains open/);
+  assert.match(read("docs/V5_DATA_INVENTORY_FOUNDATION42.md"), /Phase 0/);
 });
 
 test("all static app ID selectors exist in the HTML snapshot", () => {
