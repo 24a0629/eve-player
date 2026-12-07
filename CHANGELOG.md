@@ -1,5 +1,14 @@
 # Changelog
 
+## Foundation 32 — Phase 0 総合再監査
+- v4.26の画面・DOM ID・名前付きfunction・保存キー・バックアップ項目をインベントリ化。
+- Foundation 1および2〜31のアーカイブを確認し、Foundation 0の独立アーカイブが現Libraryで確認できないことを記録。
+- Foundation 31のPhase 0完了判定を撤回し、Phase 0継続へ修正。
+- 音楽プレイヤー以外も含む参考資料調査ログを追加し、全Phaseでの継続調査ルールを記録。
+- 既存機能の削除・改変・統合・再設計は実施せず、担当Phaseで扱う方針を明記。
+- package version、Service Worker cache、画面のFoundation表示を32へ更新。
+
+
 ## Foundation 26
 - Added playlist-level up/down ordering controls.
 - Persisted playlist order and added rollback when storage writes fail.

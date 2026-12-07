@@ -30,7 +30,7 @@
 - [ ] Repeat collection operations at desktop and mobile viewport widths.
 
 
-## Foundation 31 — Phase 0 audit
+## Foundation 31 — Phase 0 audit（第1段階のみ。Phase 0全体の完了条件ではない）
 - [x] Compare v4.26 and v5.00 catalog counts, category counts, IDs, titles, and categories.
 - [x] Confirm all 19 v4.26 Local Storage keys are listed in the migration map.
 - [x] Validate the actual v4.26 shapes for array and object storage values.
@@ -38,6 +38,19 @@
 - [x] Confirm successful migration preserves every original v4.26 key.
 - [x] Confirm malformed legacy data is reported without source mutation.
 - [x] Document legacy features not yet implemented or imported in v5.00.
+
+**Scope note:** These checked items record only the initial Foundation 31 audit. They do not satisfy the complete Phase 0 exit criteria; see `docs/PHASE0_AUDIT.md`.
 - [ ] Use a copied export of the user's real v4.26 Local Storage data for end-to-end migration rehearsal (Phase 6).
 - [ ] Verify restoration from the migration backup in a browser (Phase 6).
 - [ ] Complete YouTube/NicoNico playback and PC/mobile browser acceptance (Phase 6).
+
+
+## Foundation 32 — Phase 0総合再監査（静的確認）
+
+- [ ] `docs/V426_FEATURE_INVENTORY.md`でv4.26の画面・機能・function一覧を確認する。
+- [ ] `docs/V426_DATA_SCHEMA.md`で19個のLocal Storageキーと17個のバックアップ項目を確認する。
+- [ ] `docs/FOUNDATION_HISTORY_AUDIT.md`でFoundationアーカイブの欠落/番号の不確実性を確認する。
+- [ ] `docs/REFERENCE_RESEARCH.md`で参考資料と応用候補を確認する。
+- [ ] Phase 0が未完了であり、Foundation 33もPhase 0を継続することを確認する。
+- [ ] 機能の削除・改変・統合・再設計は担当Phaseで実施する原則を確認する。
+- [ ] このチェックリストは静的資料の確認であり、ブラウザE2E合格を意味しない。
