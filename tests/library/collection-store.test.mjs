@@ -29,3 +29,5 @@ test('backup import rejects duplicate playlist IDs atomically',()=>{
   assert.throws(()=>store.importData({version:1,favorites:['b'],playlists:[{id:'x',name:'X',trackIds:[]},{id:'x',name:'Y',trackIds:[]}]}));
   assert.deepEqual(store.getFavorites().map(t=>t.id),['a']);
 });
+test('create playlist from saved queue IDs preserves order and unknown IDs',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});const id=store.createPlaylistFromIds('Imported',['b','gone','a','b']);const list=store.getPlaylists()[0];assert.equal(list.id,id);assert.deepEqual(list.trackIds,['b','gone','a']);assert.deepEqual(list.tracks.map(t=>t.id),['b','a']);assert.deepEqual(list.missingTrackIds,['gone']);});
+test('playlist creation from IDs rejects invalid input without changing data',()=>{const store=new CollectionStore({storage:new MemoryStorage(),catalog:tracks});assert.throws(()=>store.createPlaylistFromIds('Bad',null));assert.equal(store.getPlaylists().length,0);});

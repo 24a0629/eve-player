@@ -27,9 +27,16 @@ export class CollectionStore {
   getFavorites() { return this.data.favorites.map(id => this.catalog.get(id)).filter(Boolean); }
   getPlaylists() { return this.data.playlists.map(p => ({ ...p, tracks: p.trackIds.map(id => this.catalog.get(id)).filter(Boolean), missingTrackIds: p.trackIds.filter(id => !this.catalog.has(id)) })); }
   createPlaylist(name) {
-    const label = cleanName(name); if (!label) throw new Error('プレイリスト名を入力してください');
-    const playlist = { id: globalThis.crypto?.randomUUID?.() ?? `playlist-${Date.now()}-${Math.random().toString(36).slice(2)}`, name: label, trackIds: [] };
-    this.data.playlists.push(playlist); this.#save(); return playlist.id;
+    return this.createPlaylistFromIds(name, []);
+  }
+  createPlaylistFromIds(name, trackIds) {
+    const label = cleanName(name);
+    if (!label) throw new Error('プレイリスト名を入力してください');
+    if (!Array.isArray(trackIds) || trackIds.length > 10000) throw new Error('プレイリストの曲数が上限を超えています');
+    const playlist = { id: globalThis.crypto?.randomUUID?.() ?? `playlist-${Date.now()}-${Math.random().toString(36).slice(2)}`, name: label, trackIds: uniqueIds(trackIds) };
+    this.data.playlists.push(playlist);
+    try { this.#save(); } catch (error) { this.data.playlists.pop(); throw error; }
+    return playlist.id;
   }
   renamePlaylist(id, name) { const label = cleanName(name); if (!label) throw new Error('プレイリスト名を入力してください'); const p = this.#find(id); p.name = label; this.#save(); }
   deletePlaylist(id) { this.data.playlists = this.data.playlists.filter(p => p.id !== String(id)); this.#save(); }
