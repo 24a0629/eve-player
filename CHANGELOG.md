@@ -153,3 +153,13 @@
 - Add transactional favorite bulk operations and rollback for saved-queue rename/delete failures.
 - Add automated tests for favorite deduplication, validation, persistence, and rollback.
 - Keep existing playlist/saved-queue conversions and playlist-to-playlist moves without duplicating those features.
+
+
+## Foundation 31 — Phase 0 Audit
+- Audited the v4.26 archive and Foundation 30 implementation, including legacy feature coverage and data migration boundaries.
+- Confirmed the 279-track catalog is identical across v4.26 and v5.00 (102 MV/cover, 115 Topic, 62 NicoNico).
+- Matched all 19 v4.26 Local Storage keys against the migration map.
+- Fixed legacy data shape validation: notes, daily pick, and radio are objects, not arrays.
+- Added tests for real v4.26 data shapes, all-key backup snapshots, source-key preservation, and malformed-type rejection.
+- Added `docs/PHASE0_AUDIT.md` with feature parity, known migration gaps, protection policy, and Phase 0 completion decision.
+- Phase 0 static audit is complete; actual user-data migration and browser/provider acceptance tests remain pending.
