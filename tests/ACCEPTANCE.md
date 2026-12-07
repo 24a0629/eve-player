@@ -101,3 +101,15 @@
 - [ ] Decide which legacy features should be retained, redesigned, deferred or retired (responsible feature phases).
 - [ ] Verify drag/touch alternatives, range inputs, keyboard access and file import in desktop/mobile browsers and assistive technology.
 - [ ] Verify actual provider playback and complete backup/restore using isolated test data.
+
+
+## Foundation 37 — legacy data field audit
+- [x] Compare actual v4.26 settings field names/locations with `PreferencesStore.importLegacy()`.
+- [x] Reproduce that actual v4.26 `volumeLevel`, `repeatMode` and `shuffleEnabled` are preserved but not applied by the current importer.
+- [x] Compare old/new history, statistics, queue and saved-queue record shapes.
+- [x] Record nullable `tracks`/`playback`/`dailyPick`/`ambient` scanner behavior as an edge case and distinguish it from normal key-removal behavior.
+- [x] Document all 17 backup data fields and the 19-key migration snapshot boundary.
+- [ ] Implement approved field converters in their assigned phase.
+- [ ] Test conversion, missing IDs, duplicates, data loss preview, rollback and restore with synthetic full-size fixtures.
+- [ ] Rehearse using a user-provided copy of actual v4.26 Local Storage data in an isolated browser profile (Phase 6).
+- [ ] Verify user-visible restore from migration snapshot and full backup/restore in desktop/mobile browsers.

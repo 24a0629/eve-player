@@ -1,5 +1,14 @@
 # Changelog
 
+## Foundation 37 — legacy data migration field audit
+- Added `docs/V426_V5_DATA_MIGRATION_AUDIT.md` mapping all 17 v4.26 backup fields to v5 retention, semantic conversion and runtime use.
+- Found a real-schema mismatch in legacy preference import: v4.26 stores `volumeLevel`, `repeatMode` and `shuffleEnabled` in `settings`, while the v5 importer reads different field names/locations.
+- Recorded old/new shape mismatches for history, statistics, playback queue and saved queues, plus the distinction between migration payload retention and runtime store restoration.
+- Added Node.js audit tests reproducing the settings mismatch, actual legacy field locations and nullable-field validation edge case.
+- Reviewed MDN and W3C IndexedDB transaction/rollback guidance as future architecture input; no storage technology decision made.
+- No product migration, persistence or playback behavior changed. Phase 0 remains open.
+- Automated tests: 110 passed after Foundation 37 changes; browser/provider/PWA/real-user-data acceptance remains pending.
+
 ## Foundation 36 — v4.26 operation parity audit
 - Added `docs/V426_OPERATION_PARITY_AUDIT.md` with a semantic comparison of legacy controls, event paths and current v5 equivalents.
 - Recorded the v4.26 `save-current-queue` control as an orphaned button: its function exists but no event binding was found.

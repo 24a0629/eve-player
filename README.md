@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 36
+# EVE PLAYER v5.00 — Foundation 37
 
 **Your Music. Your Universe.**
 
@@ -6,11 +6,21 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation36`
+- バージョン：`5.0.0-foundation37`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 36の作成時点で105/105件成功（`npm test`）
+- 自動テスト：Foundation 37の作成時点で110/110件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
+
+## Foundation 37 — 保存データ・移行フィールド監査
+
+- `docs/V426_V5_DATA_MIGRATION_AUDIT.md`を追加し、旧バックアップ17項目をフィールド単位でv5.00の受け皿・変換・画面利用へ対応付け。
+- v4.26の実際の設定スキーマとv5の`PreferencesStore.importLegacy()`を照合し、`volumeLevel`/`repeatMode`/`shuffleEnabled`等の所在・名前が一致しない問題を特定。
+- 履歴・統計・保存キュー・再生キューの旧新データ形状の違い、移行候補の保持とランタイムStoreへの反映の違いを記録。
+- `tracks`/`playback`/`dailyPick`/`ambient`のnullable schemaとLocal Storage scannerの型検査差をエッジケースとして記録。通常の旧バックアップ復元ではnull値のキーは削除されるため、通常経路で必ず発生するとは扱わない。
+- Node.js監査テストで実スキーマの設定取込不整合、nullable値の境界、設定/再生データの所在を再現。
+- IndexedDBのtransaction/rollbackに関するMDN・W3C資料を調査。採用決定はせず、将来の保存基盤比較材料として記録。
+- 製品の移行・保存・再生ロジックは変更していません。Phase 0は継続中です。
 
 ## Foundation 36 — v4.26操作パリティ監査
 
@@ -85,7 +95,7 @@ npm test
 
 | Phase | 目的 | 状況 |
 |---|---|---|
-| Phase 0 | v4.26・Foundation 0〜35・現行v5.00・外部参考資料の総合監査 | **Foundation 36で継続中** |
+| Phase 0 | v4.26・Foundation 0〜36・現行v5.00・外部参考資料の総合監査 | **Foundation 37で継続中** |
 | Phase 1 | 内部基盤・保存／復元／移行境界の再設計 | Phase 0監査完了後に開始（構成は再評価） |
 | Phase 2 | 再生機能・ライブラリ・データ取り込みの完成 | 未着手 |
 | Phase 3 | UX・操作性・レスポンシブ対応 | 未着手 |
@@ -93,7 +103,7 @@ npm test
 | Phase 5 | Eveの世界観を反映したデザイン刷新 | 未着手 |
 | Phase 6 | PC・スマートフォン・各Providerの総合テストと公開 | 未着手 |
 
-Phase 0は未完了です。Foundation 31の完了宣言を撤回し、v4.26の全機能・保存データ、Foundation 0〜35の成果、現行v5.00、外部参考資料を引き続き監査しています。調査・分類・担当Phaseの決定を行い、削除・改変・統合・再設計は原則として担当Phaseで実施します。詳細は [`docs/PHASE0_AUDIT.md`](docs/PHASE0_AUDIT.md) を参照してください。
+Phase 0は未完了です。Foundation 31の完了宣言を撤回し、v4.26の全機能・保存データ、Foundation 0〜36の成果、現行v5.00、外部参考資料を引き続き監査しています。調査・分類・担当Phaseの決定を行い、削除・改変・統合・再設計は原則として担当Phaseで実施します。詳細は [`docs/PHASE0_AUDIT.md`](docs/PHASE0_AUDIT.md) を参照してください。
 
 ## Foundation 開発履歴
 
@@ -262,3 +272,12 @@ Foundation 36では、v4.26のHTML操作要素・イベント登録・関数・�
 重要な発見として、v4.26には「現在のキューを保存」ボタンと`saveCurrentQueue()`関数が存在する一方、ボタンから関数を呼び出すイベント登録が見つかりませんでした。旧版の表示機能も、イベント接続を確かめてから実装済みと判定する必要があります。個別Ambient Mixerコントロールはテンプレート文字列による動的ID登録のため、単純な文字列検索では未接続と誤判定する点も記録しました。
 
 前曲、再生設定の意味差、速度/フェード、スリープタイマー、キュー操作方式、曲追加、プレイリストのフォルダ/ピン/説明、曲メモ、Smart Playlist、Radio、Ambient Mixer、プレイヤー表示形態、全体バックアップを担当Phase候補へ割り当てました。詳細は[`docs/V426_OPERATION_PARITY_AUDIT.md`](docs/V426_OPERATION_PARITY_AUDIT.md)を参照してください。今回も製品機能の変更は行わず、Phase 0を継続しています。
+
+
+## Foundation 37 — 保存データ・移行フィールド監査
+
+Foundation 37では、v4.26の実際のLocal Storage/バックアップデータ形状をv5.00の移行検査・正規化関数・PreferencesStore・PlaybackManager・CollectionStore・SavedQueueStoreと照合しました。詳細は [`docs/V426_V5_DATA_MIGRATION_AUDIT.md`](docs/V426_V5_DATA_MIGRATION_AUDIT.md) を参照してください。
+
+重要な発見は、v4.26の設定が`settings.volumeLevel`/`settings.repeatMode`/`settings.shuffleEnabled`に保存される一方、v5の旧設定取込が異なるフィールド名・所在を参照しており、実データ形状では値が新設定へ反映されないことです。また、履歴・統計・保存キュー・再生キューにも旧新の構造差があり、移行ペイロードに保持されるだけではランタイムStoreへ復元されません。nullable項目の検査差もエッジケースとして記録しました。
+
+Node.jsの監査テストは **110/110件成功**。製品の移行・保存・再生ロジックは変更していません。ブラウザ実機・Provider・PWA・実ユーザーデータ移行/復旧は未受入で、Phase 0は継続中です。

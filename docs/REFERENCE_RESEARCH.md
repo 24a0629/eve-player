@@ -95,3 +95,21 @@
 - v5.00の上下ボタン方式は、ドラッグ/スワイプと異なる操作手段として維持・評価する価値がある。どちらが優れるかはPC/スマートフォン/キーボード操作で比較して決める。
 - range入力とファイル入出力は、コントロールが存在するだけでは十分でない。値の意味、キーボード、タッチ、エラー時の復帰を含む受入条件が必要。
 - 参考資料は実装採用の命令ではなく、各担当Phaseの設計・テスト判断材料とする。
+
+
+## Foundation 37 — local data migration / transaction atomicity
+
+**調査日:** 2026-12-07  
+**対象:** 保存データの複数項目更新、移行時の中断/rollback、スキーマ更新
+
+| 参考資料 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|
+| [MDN — Using IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB) | object storeを対象にread/write transactionを作り、関連操作をまとめる。失敗/abortやschema upgradeの流れを扱う | 全体バックアップ/復元、複数Store間の整合性、移行失敗時の切り戻しを設計する際の比較材料 | 参考として採用。IndexedDBへの移行自体は未決定 |
+| [MDN — IDBDatabase.transaction()](https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/transaction) | transaction scope/mode/durabilityを選び、必要なobject storeに限定して操作する | 保存責任境界を定義し、無関係なデータまで一括更新しない設計の参考 | 参考として採用。実装変更なし |
+| [W3C — Indexed Database API 3.0](https://www.w3.org/TR/IndexedDB/) | transactionは複数データ操作のatomicな変更を表し、abort時には変更を取り消す | 移行プレビュー後の適用・ロールバック要件を明確化する | 参考として採用。現在のLocal Storage方式を置き換える決定ではない |
+
+### Foundation 37での結論
+
+- 移行処理では「入力検証」「変換」「プレビュー」「適用」「復旧」を分けて設計する必要がある。
+- 複数のデータ領域をまとめて更新する将来案では、transaction境界と失敗時の全体rollbackを比較する。
+- IndexedDBは有力な比較対象だが、EVE PLAYERの規模・PWA要件・運用コストを含めて担当Phaseで評価する。Foundation 37では導入していない。
