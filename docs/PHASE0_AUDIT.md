@@ -154,3 +154,10 @@ nullableな`tracks`/`playback`/`dailyPick`/`ambient`値とスキャナーの配�
 
 Dexieのversioned upgrader/transaction資料を調査したが、IndexedDB採用は未決定。Foundation 38は監査資料・テスト・文書・ビルドラベルのみを更新し、製品ロジックは変更していない。自動テストは119/119成功。ブラウザ実機、Provider、PWA、実ユーザーデータ移行/復旧は未受入。Phase 0は継続。
 
+
+
+## 15. Foundation 39 — 移行失敗・復旧耐性監査
+
+`MIGRATION_FAILURE_RECOVERY_AUDIT.md`を追加し、移行の読取・バックアップ・payload・schema marker・rollback・再実行の異常系をFault Injectionで検査。主な問題は、rollback処理の失敗を握りつぶして成功したかのようなエラーを返すこと、読取側がschema markerを確認しないこと、古いcandidateの適用、既存backupの無確認上書き、backupのユーザー向けrestore経路がないこと。容量不足時の例外処理とIndexedDB transaction rollbackの参考資料も追加した。
+
+Foundation 39では製品の移行・保存・再生ロジックを変更していない。異常系テスト9件を追加し、自動テストは128/128成功。ブラウザ強制終了、実ブラウザQuotaExceededError、複数タブ競合、実ユーザーデータ復元は未検証。Phase 0は継続。

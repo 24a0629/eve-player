@@ -132,3 +132,15 @@
 - 不明な再生日時を現在時刻で埋めるなど、見た目を整えるための値の捏造はしない。
 - 同じ移行の再実行による二重登録を防ぐため、冪等性・移行ID・commit状態の設計が必要。
 - IndexedDB/Dexieは比較対象であり、現行Local Storageを置き換える判断は後続Phaseで行う。
+
+
+## Foundation 39 — Failure recovery, quota and transaction boundaries
+
+- [MDN — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria): Web Storage quota and `QuotaExceededError`; `navigator.storage.estimate()` is an estimate, not a guarantee.
+- [MDN — Storage.setItem()](https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem): `setItem()` exceptions when storage is full.
+- [MDN — Using IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB): transaction completion/abort and rollback behavior.
+- [MDN — IDBTransaction.abort()](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/abort): abort rolls back changes associated with a transaction.
+
+### Foundation 39での結論
+
+Local Storageの複数キー更新には、現行コード上、複数キーをまとめたtransaction境界がない。現行の手動rollbackはrollback自身が失敗する場合の報告が不十分。IndexedDBのtransactionは比較候補になるが、Quota/I/O/ブラウザ終了時のabortを前提にcomplete/abortを扱う必要があり、採用は未決定。バックアップ世代管理・復元UI・commit marker整合性・source fingerprintも保存基盤/移行Phaseで決める。

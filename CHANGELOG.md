@@ -259,3 +259,13 @@
 - Added tests for real v4.26 data shapes, all-key backup snapshots, source-key preservation, and malformed-type rejection.
 - Added `docs/PHASE0_AUDIT.md` with feature parity, known migration gaps, protection policy, and Phase 0 completion decision.
 - Phase 0 static audit is complete; actual user-data migration and browser/provider acceptance tests remain pending.
+
+
+## Foundation 39 — Migration failure and recovery audit
+- Added `docs/MIGRATION_FAILURE_RECOVERY_AUDIT.md` covering preflight reads, backup writes, payload writes, schema marker behavior, rollback, retries, stale previews, and restore gaps.
+- Added fault-injection tests for read failures, quota-like write failures, rollback failure, interrupted state, pre-existing backup overwrite, and stale candidates.
+- Identified a critical recovery reporting issue: rollback exceptions are swallowed, so partial v5 data may remain while the thrown message implies rollback succeeded.
+- Identified a commit-marker mismatch: startup reads `user_data` without checking `schema_version`, allowing an interrupted state to be consumed while retry is blocked.
+- Recorded the lack of a user-facing restore path for the migration snapshot and the possibility of overwriting a previous snapshot.
+- Reviewed MDN Web Storage quota and IndexedDB transaction/abort references; no storage technology decision made.
+- Product migration/storage/playback behavior unchanged. Automated tests: 128/128 passed; real-browser interruption/quota/multi-tab and user-data restore remain unverified. Phase 0 remains open.

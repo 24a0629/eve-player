@@ -127,3 +127,18 @@
 - [ ] Implement approved converters in their assigned phase; do not synthesize unknown playback timestamps.
 - [ ] Test idempotence, duplicate IDs, missing IDs, ordering, limits, malformed nested fields, rollback, and restore with synthetic fixtures.
 - [ ] Rehearse migration using a user-provided copy of actual v4.26 Local Storage data in an isolated browser profile (Phase 6).
+
+
+## Foundation 39 — migration failure and recovery audit
+- [x] Confirm legacy inspection reports storage read failures without mutating source keys.
+- [x] Confirm migration preflight read failures occur before new writes.
+- [x] Inject backup and payload write failures and inspect rollback behavior.
+- [x] Reproduce rollback restoration failure and record the inaccurate success implication.
+- [x] Reproduce an interrupted state with `user_data` present and schema marker absent.
+- [x] Confirm existing migration backup can be overwritten by a later successful migration attempt.
+- [x] Confirm stale preview candidate is not compared with current legacy source before commit.
+- [x] Record that the migration snapshot has no user-facing restore flow in current source.
+- [ ] Verify real browser quota failure and storage-denied behavior in isolated profiles.
+- [ ] Verify browser/process termination between migration writes and recovery after reload.
+- [ ] Verify multi-tab migration contention and lock/coordination strategy.
+- [ ] Verify migration backup preview/restore with a user-provided copy of v4.26 Local Storage data (Phase 6).

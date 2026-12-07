@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 38
+# EVE PLAYER v5.00 — Foundation 39
 
 **Your Music. Your Universe.**
 
@@ -6,11 +6,22 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation38`
+- バージョン：`5.0.0-foundation39`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 38の作成時点で119/119件成功（`npm test`）
+- 自動テスト：Foundation 39の作成時点で128/128件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
+
+## Foundation 39 — 移行失敗・復旧耐性監査
+
+- `docs/MIGRATION_FAILURE_RECOVERY_AUDIT.md`を追加し、移行の事前読取・バックアップ・payload・schema marker・rollback・再実行の失敗境界を整理。
+- Fake Storageで読取例外、バックアップ書込失敗、payload書込失敗、rollback自体の失敗、中断状態、既存backup上書き、プレビュー後の旧データ変更を再現。
+- rollback失敗が握りつぶされ、部分的な`user_data`が残ってもrollback済みを示すエラーになる問題を確認。
+- `user_data`はschema markerより先に書かれるが、読取側はmarkerを確認しないため、中断状態を通常データとして読み込む不整合を確認。
+- 既存migration backupの無確認上書き、stale candidate、ユーザー向けbackup restore経路の欠如を記録。
+- MDNのWeb Storage quota/QuotaExceededErrorとIndexedDB transaction abort/rollback資料を調査。IndexedDB採用は未決定。
+- 製品の移行・保存・再生ロジックは変更せず、監査資料・Fault Injectionテスト・README/CHANGELOG・ビルドラベルのみ更新。
+- 自動テストは128/128成功。実ブラウザのQuotaExceededError、強制終了、複数タブ競合、実データ復元は未検証。Phase 0は継続。
 
 ## Foundation 38 — データ損失・変換可能性監査
 
