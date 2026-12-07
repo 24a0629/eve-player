@@ -1,5 +1,15 @@
 # Changelog
 
+## Foundation 41 — backup format and restore-process audit
+- Added `docs/BACKUP_RESTORE_AUDIT.md` comparing the 17-field v4.26 full backup with the current v5 collection-only export/import.
+- Confirmed that v5's current export includes only collection favorites and playlists; preferences, saved queues, history, statistics and other data domains are not part of this backup.
+- Recorded that v5 import replaces collection data without a pre-read file-size guard, preview, pre-restore safety snapshot or post-write read-back verification.
+- Confirmed that v4.26 has a 2 MiB import limit and broader coverage, but restores multiple Local Storage keys sequentially without a pre-restore snapshot or multi-key rollback.
+- Specified future requirements for a versioned envelope, section manifest, validation, preview, replace/merge semantics, verified safety snapshot, commit, read-back verification and recovery.
+- Reviewed MDN File API/object URL/SubtleCrypto digest and OWASP untrusted-file guidance; clarified that an unkeyed digest is not authentication or encryption.
+- Added static audit tests. No product storage, migration, playback or user-data behavior changed. Phase 0 remains open.
+- Automated tests: 139 passed; browser file operations, restore failure and real-user-data restore remain unverified.
+
 ## Foundation 38 — data loss and conversion feasibility audit
 - Added `docs/V426_V5_DATA_RECONCILIATION.md` to classify all 17 legacy backup fields by direct conversion, lossy conversion, or missing runtime support.
 - Verified that the v4.26 and v5.00 built-in catalogs are identical across all 279 records and fields; documented that legacy user-added tracks can still remain in the old saved track array without being merged into the v5 runtime catalog.

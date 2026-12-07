@@ -153,3 +153,16 @@
 - [ ] Reproduce two-tab stale write and conflict handling in supported desktop/mobile browsers.
 - [ ] Verify IndexedDB commit/abort behavior, schema upgrade and quota failure in real browsers.
 - [ ] Verify browser storage persistence request outcomes, eviction messaging and full export/restore.
+
+## Foundation 41 — backup format and restore-process audit
+- [x] Compare the actual v4.26 17-field backup export with the v5.00 current collection export.
+- [x] Trace v5 collection import validation, replacement semantics, write-error in-memory rollback and missing preflight size guard.
+- [x] Trace v4.26's 2 MiB import cap and sequential multi-key restore writes without a pre-restore snapshot.
+- [x] Document the future versioned envelope, section manifest, preview, replace/merge, safety snapshot, commit, read-back verification and crash recovery requirements.
+- [x] Record File API size handling, object URL lifecycle and SHA-256 digest limitations.
+- [ ] Verify export download timing and file picker behavior in desktop/mobile browsers.
+- [ ] Test oversized, malformed, truncated, unsupported-version and nested-invalid JSON files in real browsers.
+- [ ] Test restore quota/write failure and process termination at each commit boundary.
+- [ ] Rehearse full backup and restore using isolated copies of actual v4.26 and v5 user data.
+- [ ] Verify accessibility of preview, confirmation, progress and recovery messaging.
+

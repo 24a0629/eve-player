@@ -1,0 +1,13 @@
+{
+  "source": "EVE_PLAYER_v4.26/assets/js/app.js",
+  "sourceSha256": "2a5aa946d5c322a6ebed5341b5676b619cfe709f9d076bfe5ff413e80248aeb3",
+  "exportFields": [
+    "tracks", "history", "theme", "favorites", "playlists", "folders",
+    "playlistSortMode", "queue", "savedQueues", "settings", "playback",
+    "notes", "statistics", "dailyPick", "radio", "smartRules", "ambient"
+  ],
+  "importMaxBytes": 2097152,
+  "restoreStrategy": "sequential-localStorage-writes",
+  "preRestoreSnapshot": false,
+  "multiKeyAtomicRollback": false
+}

@@ -168,3 +168,12 @@ Foundation 39では製品の移行・保存・再生ロジックを変更して�
 `STORAGE_ARCHITECTURE_AUDIT.md`を追加し、現行のlocalStorage Store境界とタブ間競合をソース追跡した。Storeは起動時に読み込んだ値をメモリに保持してからキー全体を書き戻すため、別タブで更新された値を古いsnapshotで上書きする可能性がある。アプリコードに`storage`イベント、`BroadcastChannel`、`navigator.locks`の明示利用は確認できなかった。これらはそれぞれ通知・メッセージング・排他制御であり、DB transactionや競合解決の代わりではない。
 
 localStorageは小さな設定値向け、IndexedDBは複数Storeのtransactionを必要とするユーザーデータ向けの候補として比較。async API化、schema upgrade、Quota/abort、バックアップ/復元、ブラウザ実機検証を含めた判断が必要なため、IndexedDB採用は未決定。full backup、migration snapshot、通常保存を別責務とした。製品ロジックは変更せず、監査テスト5件を追加。自動テストは133/133成功。実ブラウザの複数タブ競合・Quota・IndexedDB・復元は未検証。Phase 0は継続。
+
+## 17. Foundation 41 — バックアップ形式・復元プロセス監査
+
+`docs/BACKUP_RESTORE_AUDIT.md`を追加し、v4.26の全体バックアップ17項目とv5.00の現行コレクション専用バックアップをソース比較した。v5.00の出力対象は`CollectionStore`の`version/favorites/playlists`に限られ、設定・保存キュー・履歴・統計等を含むfull backupではない。v5のインポートはcollection payloadを置換するが、ファイルサイズの事前制限、プレビュー、復元前安全スナップショット、read-back検証はない。
+
+v4.26は全17項目と2 MiBのファイル上限を持つ一方、復元は複数Local Storageキーを順次書き込み、事前スナップショットやmulti-key rollbackを持たない。したがって旧版のcoverageは参考にするが、復元方式をそのまま継承しない。
+
+将来形式のversioned envelope/section manifest、入力検証、プレビュー、replace/merge semantics、安全スナップショット、commit、read-back検証、クラッシュ後recoveryを要件化。File API・object URL・SubtleCrypto digest・OWASPのuntrusted input原則を調査し、plain SHA-256 digestは改ざん認証や暗号化ではないことを明記した。製品ロジックは変更せず、Node静的監査テストを追加。自動テストは139/139成功。ブラウザの実ファイル操作・復元失敗・実ユーザーデータ復元は未検証。Phase 0は継続。
+

@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 40
+# EVE PLAYER v5.00 — Foundation 41
 
 **Your Music. Your Universe.**
 
@@ -6,10 +6,10 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 
 ## いまの状態
 
-- バージョン：`5.0.0-foundation40`
+- バージョン：`5.0.0-foundation41`
 - 楽曲カタログ：279曲（YouTube 217曲／NicoNico 62曲）
 - アプリ構成：HTML・CSS・JavaScriptを分割した構成
-- 自動テスト：Foundation 40の作成時点で133/133件成功（`npm test`）
+- 自動テスト：Foundation 41の作成時点で139/139件成功（`npm test`）
 - 注意：自動テストと静的チェックは実施していますが、実ブラウザでの総合操作・全曲の実再生確認は完了していません。
 
 ## Foundation 40 — 保存基盤・複数タブ整合性監査
@@ -21,6 +21,17 @@ EVE PLAYER v5.00 は、公開中の v4.26 を安全に置き換えることを�
 - full backup、migration snapshot、通常保存を別責務として整理。localStorageとIndexedDBをまたぐ単一atomic transactionは成立しないため、将来の移行は段階的なcommit protocolが必要。
 - 製品の保存・移行・再生ロジックは変更せず、監査資料・監査テスト・README/CHANGELOG・ビルドラベルのみ更新。
 - 自動テストは133/133成功。実ブラウザの複数タブ競合、IndexedDB transaction、Quota、ストレージ消去・復元は未検証。Phase 0は継続。
+
+## Foundation 41 — バックアップ形式・復元プロセス監査
+
+- `docs/BACKUP_RESTORE_AUDIT.md`を追加し、v4.26の全体バックアップ17項目とv5.00現行のコレクション専用バックアップをソース比較。
+- v5.00の現行出力は`CollectionStore`の`version/favorites/playlists`のみであり、設定・保存キュー・履歴・統計等を含むfull backupではないことを確認。
+- v5.00のインポートはreplace動作で、ファイルサイズ上限・プレビュー・復元前安全スナップショット・read-back検証がないことを記録。
+- v4.26は17項目と2 MiB制限を持つ一方、復元は複数Local Storageキーを順次書き込み、事前スナップショットやmulti-key rollbackがないことを確認。
+- 将来のformat envelope、section manifest、validation、preview、replace/merge、safety snapshot、commit、verification、recoveryの要件を整理。
+- File API、object URL、SubtleCrypto digest、OWASPのuntrusted file input指針を調査。checksumは改ざん認証や暗号化と同じではない点も記録。
+- 製品の保存・移行・再生ロジックは変更せず、監査資料・テスト・README/CHANGELOG・ビルドラベルのみ更新。
+- Foundation 41の自動テストは139/139成功。ブラウザの実ファイル操作・大容量ファイル・復元失敗・実ユーザーデータ復元は未検証。Phase 0は継続。
 
 ## Foundation 39 — 移行失敗・復旧耐性監査
 

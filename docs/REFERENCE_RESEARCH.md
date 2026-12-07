@@ -167,3 +167,25 @@ Local Storageの複数キー更新には、現行コード上、複数キーを�
 - IndexedDBは有力だが、現行Store APIの非同期化と移行・復元設計が必要なため、このFoundationでは導入しない。
 - localStorageとIndexedDBをまたぐ単一transactionは作れない。移行はsource snapshot、target write/verify、commit marker、legacy retentionの段階protocolが必要。
 - 実際の2タブ競合、Quota、IndexedDB abort、browser evictionは未検証。
+
+## Foundation 41 — Backup format, local file handling and integrity
+
+**調査日:** 2026-12-07  
+**焦点:** portable backup envelope、untrusted JSON import、file size、download URL lifecycle、digest limitations
+
+| 参考資料 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|
+| [MDN — File API](https://developer.mozilla.org/ja/docs/Web/API/File_API) | File metadata includes byte size/type; user-selected files can be read asynchronously | Parse前にsize上限を検査し、全体を読む前の拒否を可能にする | 入力要件として採用 |
+| [MDN — Using files from web applications](https://developer.mozilla.org/ja/docs/Web/API/File_API/Using_files_from_web_applications) | Blob object URLs should be released when no longer needed | Current immediate revoke after click needs browser download timing verification | 実機検証項目として採用 |
+| [MDN — SubtleCrypto.digest()](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) | SHA-256 is available in secure contexts; digest consumes the full input in memory and has no streaming input | Optional corruption check, but large-file memory cost and exact byte canonicalization must be defined | Candidate only; not a security signature |
+| [OWASP — File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) | File metadata is untrusted; enforce size and content validation | Local JSON restore should validate envelope and allow-listed nested schema; extension/MIME alone is insufficient | General principle adopted; server-upload controls not directly applicable |
+
+### Foundation 41 conclusions
+
+- A collection export must not be labelled as a full application backup.
+- A backup format needs a stable identity, independent format version, section manifest, counts and explicit omitted-section semantics.
+- Validate size and structure before any mutation; show a preview and define replace/merge behavior per data domain.
+- Keep a verified pre-restore snapshot, commit related stores atomically where the selected backend permits it, read back the result and provide recovery for interrupted restores.
+- A plain SHA-256 digest can detect accidental corruption if the expected digest is trusted, but does not authenticate a file when an editor can recompute the digest. It is not encryption.
+- Encryption, signing, cloud backup, final section inventory and exact size limits remain undecided.
+
