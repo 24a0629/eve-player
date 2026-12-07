@@ -1,4 +1,4 @@
-# EVE PLAYER v5.00 — Foundation 22
+# EVE PLAYER v5.00 — Foundation 23
 
 開発用の基盤版です。公開中のv4.26を直接上書きせず、別環境で確認してください。
 

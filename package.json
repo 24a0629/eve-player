@@ -1,6 +1,6 @@
 {
   "name": "eve-player",
-  "version": "5.0.0-foundation22",
+  "version": "5.0.0-foundation23",
   "private": true,
   "type": "module",
   "scripts": {

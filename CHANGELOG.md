@@ -1,5 +1,13 @@
 # Changelog
 
+## Foundation 23
+- Added conversion from saved queues to playlists.
+- Added conversion from playlists to saved queues.
+- Preserved track order and unresolved track IDs during conversion.
+- Added validation and rollback for failed storage writes.
+
+# Changelog
+
 ## Foundation 21
 - Added playlist-wide NEXT UP enqueue while preserving playlist order.
 - Added direct playlist playback: starts the first track and queues the remainder. Existing NEXT UP replacement requires confirmation.
@@ -96,7 +104,7 @@
 - 曲詳細パネル（ID、カテゴリ、配信元、YouTubeリンク）を追加
 - 279曲のデータは維持
 
-## Foundation 22
+## Foundation 23
 - NEXT UPの内容を名前付き保存
 - 保存キューの一覧・復元・追加
 - 保存キューの名前変更・削除
