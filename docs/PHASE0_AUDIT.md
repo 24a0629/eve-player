@@ -206,3 +206,10 @@ Foundation 32のv4.26アーカイブ内の実ソースを再確認し、`eve_pla
 v5.00は旧`tracks`をraw移行ペイロードに保持するが、runtime Catalogは配布カタログ279曲から構築され、旧ユーザー追加曲を統合しない。現行UIにも旧版と同等の追加フォームはない。旧データの保持と再生可能な曲としての復元を区別し、provenance欠如、provider/IDの複合識別、旧メタデータ差、追加日時不在、未照合/再生不可報告を記録した。詳細は[`docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md`](USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md)。
 
 MusicBeeのM3U/M3U8・相対パスの説明を、外部へ持ち出すplaylistとアプリ固有データの差を考える参考として追加した。ただしEVE PLAYERはremote video IDを参照するため、ローカルファイルパスを使うM3Uの仕様は直接採用しない。製品ロジック変更なし。7件の静的監査テストを追加。実ユーザーデータ、ブラウザ、YouTube/NicoNicoの可用性・再生は未検証。Phase 0は継続。
+
+
+## 21. Foundation 45 — Provider別Track ID識別・検証監査
+
+`docs/PROVIDER_TRACK_ID_VALIDATION_FOUNDATION45.md`でv4.26のYouTube/NicoNico URL抽出、Provider推定、重複判定と、v5.00のPlaybackManager/Provider/Artwork/MigrationのID判定を比較した。旧版は一部YouTube URL抽出後に共通ID検証を再適用せず、v5.00はYouTube ID判定式が複数箇所で異なる。ProviderはID形状から推定され、NicoNico Providerは実機検証待ち。
+
+将来の識別キー候補を`{provider, id}`とし、Provider別allowlist検証、抽出後の再検証、重複規則、配列/文字列上限、未対応/不正recordの隔離、原本archive保持を提案した。形式上の妥当性とruntime再生可否は分離する。OWASP/MDNの入力検証原則を参考にしたが、Provider固有仕様の確定・実装はしていない。製品ロジック変更なし。Foundation 45の静的監査テストを追加。実ブラウザ・実Provider・実ユーザーデータ移行は未検証。Phase 0は継続。

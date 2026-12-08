@@ -204,3 +204,13 @@
 - [ ] Approve provider-specific user-track schema and validation limits.
 - [ ] Test conversion, backup/restore, unavailable videos and malformed/duplicate provider IDs in real browser profiles.
 - [ ] Rehearse with a user-provided copy of actual v4.26 local storage.
+
+
+## Foundation 45 — Provider ID validation audit (static)
+- [x] Compare legacy YouTube/NicoNico extraction and duplicate detection from pinned v4.26 source.
+- [x] Compare v5 playback provider selection, YouTube provider validation, artwork checks, and migration checks.
+- [x] Record the current NicoNico runtime-verification limitation.
+- [x] Propose provider-scoped identity and separate syntax validity from runtime availability.
+- [ ] Confirm accepted ID syntax against current official provider specifications.
+- [ ] Verify YouTube and NicoNico playback/availability in supported browsers.
+- [ ] Rehearse user-added track migration using a copied real v4.26 library.

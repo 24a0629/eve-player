@@ -1,3 +1,10 @@
+## Foundation 45 — provider-specific track ID validation audit
+
+- Audited v4.26 URL extraction, provider inference, and case-folded duplicate detection.
+- Compared v5.00 playback, YouTube provider, artwork, NicoNico placeholder, and migration validation boundaries.
+- Added a proposed `{provider, id}` identity contract and separated syntactic validity from runtime availability.
+- Added static audit tests; no product runtime behavior or data schema changed.
+
 ## Foundation 44 — user-added track and legacy library migration audit
 - Added `docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md` after inspecting the actual v4.26 source archive and current v5.00 source.
 - Confirmed that v4.26 `eve_player_v2_tracks` persists the complete active `songs` array, including user-added YouTube/NicoNico entries; documented the legacy record shape and startup merge/deduplication behavior.

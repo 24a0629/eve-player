@@ -364,3 +364,10 @@ Foundation 44では、Foundation 32のv4.26アーカイブに含まれる実際�
 v5.00は旧`tracks`を移行ペイロードに保持しますが、現行Catalogはパッケージ内279曲から構築され、旧ユーザー追加曲をCatalogへ統合しません。現行UIにも同等の曲追加フォームはありません。したがって**旧データが保存されていることと、曲がv5.00で再生可能なことは別**です。詳細は[`docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md`](docs/USER_TRACK_MIGRATION_AUDIT_FOUNDATION44.md)を参照してください。
 
 将来の変換では`(provider, id)`を識別候補とし、内蔵曲と追加曲を区別する明示的なprovenance、Provider別検証、未照合/再生不可報告が必要です。旧データにない追加日時や元URLは捏造しません。今回も監査文書と静的テストのみで、製品の保存・移行・再生・UI機能は変更していません。自動テストはFoundation 44の作業後に再実行し、実ブラウザ・実ユーザーデータ・ライブProviderは未検証です。Phase 0は継続中です。
+
+
+## Foundation 45 — Provider別Track ID識別・検証監査
+
+Foundation 45では、v4.26のURL/ID抽出・Provider推定・重複判定と、v5.00のPlaybackManager/Provider/Artwork/Migrationの判定を横断比較しました。旧版にはURLから抽出したYouTube IDへ共通形式検査を再適用しない経路があり、v5.00にもYouTube ID判定式の不一致とID形状によるProvider推定が残っています。NicoNico Providerは引き続き実機検証待ちです。
+
+将来設計では`{provider, id}`を識別候補とし、Provider別allowlist検証、抽出後の再検証、明示的なProvider enum、配列/文字列上限、原本archive保持を提案しました。形式上の妥当性と動画の実在・公開・埋め込み許可・再生成功は別物として扱います。OWASP/MDNの入力検証原則を参考にしましたが、Provider固有仕様の確定や製品実装はしていません。今回も製品ロジック/データ形式は変更せず、静的監査テストを追加しました。実ブラウザ・実動画・実ユーザーデータ移行は未検証。Phase 0は継続中です。

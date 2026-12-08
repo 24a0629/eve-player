@@ -246,3 +246,23 @@ Local Storageの複数キー更新には、現行コード上、複数キーを�
 - 旧版に明示的provenanceがないため、provider/IDと配布カタログを照合した候補分類は可能でも、完全な由来情報を復元できるとは限らない。
 - M3Uのpath-oriented interchangeをそのまま導入せず、EVE PLAYER固有のremote provider IDを扱うportable formatが必要かは別途判断する。
 - 今回の外部資料は参考のみ。MusicBeeの機能・形式は採用していない。
+
+
+## Foundation 45 — identifier validation and provider boundaries
+
+**調査日:** 2026-12-07  
+**焦点:** provider-native identifiers, URL parsing, allowlist validation, and runtime availability.
+
+| 参考資料 | 分野 | 確認した考え方 | EVE PLAYERへの示唆 | 採否 |
+|---|---|---|---|---|
+| [YouTube Data API — videos resource](https://developers.google.com/youtube/v3/docs/videos) | Video API | `id`はYouTubeが動画を一意に識別するresource ID | IDの意味は確認できるが、ページにない文字種/大小文字規則を推定しない | IDの意味づけのみ参考 |
+| [OWASP Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html) | Application security | parse後にfieldごとの型/長さ/構造/配列上限を検証し、allowlistで拒否する | URL抽出後のID検証、Provider enum、record schema、上限を一元化する | 原則を参考採用 |
+| [MDN — Input validation](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Input_validation) | Web platform | allowlist validationを基本とし、client-side validationだけに依存しない | 保存データ/移行データもtrust boundaryとして再検証する | 原則を参考採用 |
+
+ニコニコIDのprefixについて第三者資料に複数の例があったが、公式の現行仕様として裏付けられていないため、許可形式の根拠には採用しない。旧v4.26の実装事実は`sm`/`so`に限定して記録する。
+
+### Foundation 45の判断
+- ProviderとIDを複合識別子候補として扱い、ID形状だけでProviderを推測しない。
+- URL parse/ID抽出とProvider別形式検証を別ステップにし、抽出後に必ず再検証する。
+- 構文上有効なIDと動画の存在/公開/埋め込み/再生可否を分離する。
+- 外部資料は検証設計の原則としてのみ採用し、YouTube/NicoNicoの未確認仕様を補完しない。
